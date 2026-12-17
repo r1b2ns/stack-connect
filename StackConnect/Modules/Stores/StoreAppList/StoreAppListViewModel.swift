@@ -319,8 +319,8 @@ final class StoreAppListViewModel: StoreAppListViewModelProtocol {
         do {
             uiState.annotations[app.id] = try await repository.setFavorite(value, app: app)
             uiState.toastMessage = ToastMessage(
-                value ? String(localized: "Added to favorites") : String(localized: "Removed from favorites"),
-                icon: value ? "star.fill" : "star"
+                StackPinAction.toast(isPinned: value),
+                icon: StackPinAction.toastSystemImage(isPinned: value)
             )
             analytics.track(.action(.toggleFavorite, on: .storeAppList, result: .success, parameters: parameters))
         } catch {

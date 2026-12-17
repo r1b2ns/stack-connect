@@ -352,6 +352,8 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case codeContributors = "code_contributors"
     /// Repository home: the branch card's Code row (the code browser).
     case codeFiles = "code_files"
+    /// Repository home: "Fork of owner/name" (opens the original repository).
+    case codeForkParent = "code_fork_parent"
     /// Code browser: a folder or file row.
     case codeFileEntry = "code_file_entry"
     /// Code browser: "Open on GitHub / GitLab / Azure DevOps" of a file

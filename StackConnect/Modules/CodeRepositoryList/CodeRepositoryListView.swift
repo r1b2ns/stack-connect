@@ -191,7 +191,7 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
                     buildRepositoryButton(repository)
                 }
             } header: {
-                Label(String(localized: "Favorites"), systemImage: "star.fill")
+                Label(StackPinAction.pinnedSectionTitle, systemImage: StackPinAction.pinnedSystemImage)
             } footer: {
                 // Every shown repository is a favorite: the host's
                 // location goes under this section.
@@ -241,7 +241,7 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
                     buildRepositoryButton(repository)
                 }
             } header: {
-                Label(String(localized: "Favorites"), systemImage: "star.fill")
+                Label(StackPinAction.pinnedSectionTitle, systemImage: StackPinAction.pinnedSystemImage)
                     .accessibilityIdentifier("codeRepositoryList.favorites")
             } footer: {
                 if let host = state.host {
@@ -395,7 +395,7 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
                 if isRunningOnMac, canArchive(repository) {
                     buildInlineArchiveButton(repository)
                 }
-                buildFavoriteStar(repository)
+                buildPinButton(repository)
             }
         }
         .foregroundStyle(.primary)
@@ -423,19 +423,19 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
         !state.isDiscoveryEnabled || state.isAccountRepository(repository)
     }
 
-    /// Star toggle in the row, like the app lists'.
-    private func buildFavoriteStar(_ repository: CodeRepository) -> some View {
+    /// Pin toggle in the row, like the app lists..
+    private func buildPinButton(_ repository: CodeRepository) -> some View {
         let isFavorite = state.isFavorite(repository)
         return StackTrackedButton(.favorite, on: .codeRepositoryList) {
             Task { await viewModel.toggleFavorite(repository) }
         } label: {
-            Image(systemName: isFavorite ? "star.fill" : "star")
+            Image(systemName: StackPinAction.stateSystemImage(isPinned: isFavorite))
                 .font(.caption)
-                .foregroundStyle(isFavorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(isFavorite ? AnyShapeStyle(StackPinAction.tint) : AnyShapeStyle(.tertiary))
         }
         .buttonStyle(.borderless)
-        .help(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"))
-        .accessibilityLabel(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"))
+        .help(StackPinAction.title(isPinned: isFavorite))
+        .accessibilityLabel(StackPinAction.title(isPinned: isFavorite))
         .accessibilityIdentifier("codeRepository.favorite.\(repository.fullPath)")
     }
 
@@ -458,10 +458,10 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
         return StackTrackedButton(.favorite, on: .codeRepositoryList) {
             Task { await viewModel.toggleFavorite(repository) }
         } label: {
-            Label(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                  systemImage: isFavorite ? "star.slash.fill" : "star.fill")
+            Label(StackPinAction.title(isPinned: isFavorite),
+                  systemImage: StackPinAction.actionSystemImage(isPinned: isFavorite))
         }
-        .tint(.yellow)
+        .tint(StackPinAction.tint)
     }
 
     private func buildArchiveButton(_ repository: CodeRepository) -> some View {
@@ -495,7 +495,7 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
 
 /// `{host tile} {name / namespace · branch} ——— {CI pill} {PR count}
 /// {archived badge} {accessory} {chevron}`. The accessory holds the list's
-/// inline buttons (favorite star, Mac archive / unarchive).
+/// inline buttons (favorite pin, Mac archive / unarchive).
 struct CodeRepositoryRow<Accessory: View>: View {
 
     let repository: CodeRepository

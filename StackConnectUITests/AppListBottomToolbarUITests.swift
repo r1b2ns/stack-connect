@@ -84,14 +84,14 @@ final class AppListBottomToolbarUITests: XCTestCase {
         trailhead.tap()
 
         let favorite = app.navigationBars.buttons["appDetail.favorite"].firstMatch
-        XCTAssertTrue(favorite.waitForExistence(timeout: 15), "The favorite star is in the navigation bar")
+        XCTAssertTrue(favorite.waitForExistence(timeout: 15), "The pin is in the navigation bar")
         XCTAssertTrue(favorite.isHittable)
-        let toggled = favorite.label == "Favorite" ? "Unfavorite" : "Favorite"
+        let toggled = favorite.label == "Pin" ? "Unpin" : "Pin"
         favorite.tap()
         let toggledStar = app.navigationBars.buttons.matching(
             NSPredicate(format: "identifier == %@ AND label == %@", "appDetail.favorite", toggled)
         ).firstMatch
-        XCTAssertTrue(toggledStar.waitForExistence(timeout: 10), "Tapping the star toggles the favorite")
+        XCTAssertTrue(toggledStar.waitForExistence(timeout: 10), "Tapping the pin toggles it")
 
         let actions = app.navigationBars.buttons["appDetail.actions"].firstMatch
         XCTAssertTrue(actions.exists, "The actions menu is in the navigation bar")

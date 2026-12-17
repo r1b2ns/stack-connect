@@ -126,7 +126,7 @@ enum CodeFeedCopy {
         switch host {
         case .gitlab:
             return String(localized: "code.feed.activity.footer.gitlab",
-                          defaultValue: "GitLab has no feed of people you follow: activity comes from the events of your favorite and starred projects.",
+                          defaultValue: "GitLab has no feed of people you follow: activity comes from the events of your pinned and starred projects.",
                           comment: "Feed, GitLab: footer of the Activity.")
         case .github, .azureDevOps:
             return String(localized: "code.feed.activity.footer.github",
@@ -142,7 +142,7 @@ enum CodeFeedCopy {
                                    comment: "Feed: the Activity has no event under the selected chip.")
 
     static let gitLabNoProjects = String(localized: "code.feed.activity.noProjects.gitlab",
-                                         defaultValue: "Mark projects as favorites or star them on GitLab to see their activity here.",
+                                         defaultValue: "Pin projects in StackConnect or star them on GitLab to see their activity here.",
                                          comment: "Feed, GitLab: the Activity has no project to read events from.")
 
     // MARK: Fine-grained token

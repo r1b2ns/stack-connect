@@ -27,10 +27,15 @@ struct CodeRepositoryExtras: Hashable, Sendable {
     var isWatching: Bool?
     /// The repository this one is a fork of ("owner/name").
     var forkedFrom: String?
+    /// That parent as the host described it alongside (GitHub `parent`,
+    /// GitLab `forked_from_project`), so the header opens it without another
+    /// read; `nil` when the host left it out (the home then reads it by
+    /// `forkedFrom`, `CodeRepositoryLookup`).
+    var parent: CodeRepository?
 
     init(stars: Int? = nil, forks: Int? = nil, watchers: Int? = nil, license: String? = nil, website: URL? = nil,
          language: String? = nil, openIssues: Int? = nil, isStarred: Bool? = nil, isWatching: Bool? = nil,
-         forkedFrom: String? = nil) {
+         forkedFrom: String? = nil, parent: CodeRepository? = nil) {
         self.stars = stars
         self.forks = forks
         self.watchers = watchers
@@ -41,6 +46,7 @@ struct CodeRepositoryExtras: Hashable, Sendable {
         self.isStarred = isStarred
         self.isWatching = isWatching
         self.forkedFrom = forkedFrom
+        self.parent = parent
     }
 
     static let empty = CodeRepositoryExtras()

@@ -543,10 +543,10 @@ final class AppDetailViewModel: AppDetailViewModelProtocol {
         uiState.app.isFavorite.toggle()
         do {
             try await storage.save(uiState.app, id: "\(uiState.account.id).\(uiState.app.id)")
-            let text = uiState.app.isFavorite
-                ? String(localized: "Added to favorites")
-                : String(localized: "Removed from favorites")
-            uiState.toastMessage = ToastMessage(text, icon: uiState.app.isFavorite ? "star.fill" : "star")
+            uiState.toastMessage = ToastMessage(
+                StackPinAction.toast(isPinned: uiState.app.isFavorite),
+                icon: StackPinAction.toastSystemImage(isPinned: uiState.app.isFavorite)
+            )
             Log.print.info("[AppDetail] Toggled favorite for \(self.uiState.app.name): \(self.uiState.app.isFavorite)")
             track(.toggleFavorite, .success, parameters: [AnalyticsParameterKey.enabled: .bool(uiState.app.isFavorite)])
         } catch {

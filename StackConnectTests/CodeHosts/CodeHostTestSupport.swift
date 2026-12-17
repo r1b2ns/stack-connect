@@ -202,8 +202,11 @@ final class MockCodeHostProvider: CodeHostProviding, CodeClosedPullRequestReadin
     func recordWatchedKnown(_ known: [CodeRepository]) {
         lock.withLock { _watchedKnown.append(known) }
     }
+    /// `repository(path:)` answers, keyed by path; missing ⇒ `.notFound`
+    /// (as if the provider had no lookup).
+    var lookupResults: [String: Result<CodeRepository, CodeHostError>] = [:]
     private var _discoveryCalls: [String] = []
-    /// "extras", "readme", "releases@<cursor>", "release:<tag>", "contributors",
+    /// "extras", "readme", "lookup:<path>", "releases@<cursor>", "release:<tag>", "contributors",
     /// "starred", "watched", "search:<query>|<sort>|<cursor>", in order.
     var discoveryCalls: [String] { lock.withLock { _discoveryCalls } }
 

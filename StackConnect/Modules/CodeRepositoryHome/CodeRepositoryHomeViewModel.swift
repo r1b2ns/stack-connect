@@ -24,6 +24,19 @@ protocol CodeRepositoryHomeViewModelProtocol: ObservableObject {
     /// Star / Watch / Fork / Project (flag `codeDiscovery`, plan
     /// `code-repositories-and-feed.md` phase 4).
     var repositoryActions: CodeRepositoryActionCenter { get }
+    /// The toast after pinning or hiding from the toolbar.
+    var toastMessage: ToastMessage? { get set }
+    /// The toolbar's pin: StackConnect's own flag (the repository list's
+    /// Pinned section), not the host's star of the action row.
+    func toggleFavorite() async
+    /// The "…" menu's Show / Hide: hides the repository from its list (or
+    /// brings it back).
+    func toggleArchive() async
+    /// "Fork of owner/name" tapped: the parent (original) repository, to
+    /// open in the app with the same account. Taken from the extras when
+    /// the host described it, else read by its path; `nil` (with a toast)
+    /// when it can't be read, e.g. a private parent the token can't see.
+    func openParentRepository() async -> CodeRepository?
 }
 
 // MARK: - Menu
@@ -97,6 +110,12 @@ struct CodeRepositoryHomeUiState {
 
     /// Stars, forks, license, website; `nil` until read (or unsupported).
     var extras: CodeRepositoryExtras?
+    /// The account's provider can read a repository by its path
+    /// (`CodeRepositoryLookup`): a fork's parent the extras only named can
+    /// still be opened.
+    var canLookUpRepositories = false
+    /// The fork's parent is being read after a tap on "Fork of …".
+    var isOpeningParent = false
     /// The latest release (the Releases row's value); `nil` while unknown
     /// or when there's none.
     var latestRelease: CodeRelease?
@@ -115,6 +134,15 @@ struct CodeRepositoryHomeUiState {
 
     var isLoading = false
     var hasLoaded = false
+
+    /// The user's pin / hidden flags of the repository
+    /// (`CodeRepositoryAnnotationStore`); `nil` until read or when it has none.
+    var annotation: RecordAnnotation?
+
+    /// Pinned to the top of the repository list (the toolbar's pin).
+    var isPinned: Bool { annotation?.isFavorite ?? false }
+    /// Hidden from the repository list (the "…" menu's Show / Hide).
+    var isHidden: Bool { annotation?.isArchived ?? false }
 
     init(repository: CodeRepository, account: AccountModel) {
         self.repository = repository
@@ -137,6 +165,18 @@ struct CodeRepositoryHomeUiState {
     /// The README section: while it loads, then only when there is one.
     var showsReadme: Bool {
         repository.host.supports(.readme) && (!hasLoadedReadme || readme != nil)
+    }
+
+    /// The path of the repository this one is a fork of ("owner/name").
+    var parentPath: String? {
+        extras?.forkedFrom.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// "Fork of …" opens the parent: the host described it, or it can be
+    /// read by its path.
+    var canOpenParent: Bool {
+        guard parentPath != nil else { return false }
+        return extras?.parent != nil || canLookUpRepositories
     }
 
     /// "v2.6.0", the Releases row's value.
@@ -174,6 +214,7 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
     nonisolated static let recentCommitCount = 3
 
     @Published private(set) var uiState: CodeRepositoryHomeUiState
+    @Published var toastMessage: ToastMessage?
     let refSelection: CodeRefSelection
     let ciActions: CodeCIActionCenter
     let repositoryActions: CodeRepositoryActionCenter
@@ -183,6 +224,8 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
     private let featureFlags: FeatureFlags
+    private let notificationCenter: NotificationCenter
+    private let annotationStore: CodeRepositoryAnnotationStore
     private var provider: (any CodeHostProviding)?
     private var browser: (any CodeHostBrowsing)?
     /// The reload after a branch or tag was picked (tests await it).
@@ -214,6 +257,8 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.analytics = analytics
+        self.notificationCenter = notificationCenter
+        self.annotationStore = CodeRepositoryAnnotationStore(storage: self.storage)
         let providers = providers ?? BackendEnvironment.codeHostProviders
         self.providers = providers
         let runner = CodeCIActionRunner(account: account, repository: repository, featureFlags: featureFlags, keychain: keychain,
@@ -251,6 +296,19 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
                 }
             }
             .store(in: &cancellables)
+        // The list (or another screen) pinned or hid repositories of this
+        // account: the toolbar follows.
+        notificationCenter.publisher(for: .codeRepositoryAnnotationsDidChange)
+            .compactMap { $0.object as? String }
+            .filter { $0 == account.id }
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    Task { await self.loadAnnotation() }
+                }
+            }
+            .store(in: &cancellables)
         // A pull request merged from its detail: one less open.
         notificationCenter.publisher(for: .codePullRequestMerged)
             .compactMap(CodePullRequestMergedEvent.init)
@@ -282,11 +340,97 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
     func load() async {
         guard !uiState.hasLoaded, !uiState.isLoading else { return }
         await seedFromCache()
+        await loadAnnotation()
         async let access: Void = ciActions.loadWriteAccess()
         async let projects: Void = repositoryActions.load()
         await performLoad()
         await access
         await projects
+    }
+
+    // MARK: - Pin / Hide
+
+    /// Re-reads the repository's pin / hidden flags (kept when the read fails).
+    func loadAnnotation() async {
+        do {
+            uiState.annotation = try await annotationStore.annotations(accountId: uiState.account.id)[uiState.repository.id]
+        } catch {
+            Log.print.error("[CodeRepositoryHome] Reading the annotation failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    func toggleFavorite() async {
+        analytics.track(.buttonTap(.favorite, on: .codeRepositoryHome))
+        let value = !uiState.isPinned
+        let parameters = [AnalyticsParameterKey.enabled: AnalyticsValue.bool(value)]
+        do {
+            guard await accountExists() else { return }
+            uiState.annotation = try await annotationStore.setFavorite(value, repository: uiState.repository, accountId: uiState.account.id)
+            toastMessage = ToastMessage(StackPinAction.toast(isPinned: value),
+                                        icon: StackPinAction.toastSystemImage(isPinned: value))
+            notificationCenter.post(name: .codeRepositoryAnnotationsDidChange, object: uiState.account.id)
+            analytics.track(.action(.toggleFavorite, on: .codeRepositoryHome, result: .success, parameters: parameters))
+        } catch {
+            Log.print.error("[CodeRepositoryHome] Pin failed: \(error.localizedDescription, privacy: .public)")
+            analytics.track(.action(.toggleFavorite, on: .codeRepositoryHome, result: .failure, parameters: parameters))
+        }
+    }
+
+    func toggleArchive() async {
+        analytics.track(.buttonTap(uiState.isHidden ? .unarchive : .archive, on: .codeRepositoryHome))
+        let value = !uiState.isHidden
+        let parameters = [AnalyticsParameterKey.enabled: AnalyticsValue.bool(value)]
+        do {
+            guard await accountExists() else { return }
+            uiState.annotation = try await annotationStore.setArchived(value, repository: uiState.repository, accountId: uiState.account.id)
+            toastMessage = ToastMessage(StackHideAction.repositoryToast(isHidden: value),
+                                        icon: StackHideAction.toastSystemImage(isHidden: value))
+            notificationCenter.post(name: .codeRepositoryAnnotationsDidChange, object: uiState.account.id)
+            analytics.track(.action(.toggleArchive, on: .codeRepositoryHome, result: .success, parameters: parameters))
+        } catch {
+            Log.print.error("[CodeRepositoryHome] Hide failed: \(error.localizedDescription, privacy: .public)")
+            analytics.track(.action(.toggleArchive, on: .codeRepositoryHome, result: .failure, parameters: parameters))
+        }
+    }
+
+    /// `false` once the account was removed: no flag is written for it, so
+    /// `AccountCascadeDeleter` leaves no orphan annotation behind (like the
+    /// repository list).
+    private func accountExists() async -> Bool {
+        guard (try? await storage.fetch(AccountModel.self, id: uiState.account.id)) != nil else {
+            Log.print.notice("[CodeRepositoryHome] Flag not saved: the account is gone")
+            return false
+        }
+        return true
+    }
+
+    // MARK: - Fork parent
+
+    func openParentRepository() async -> CodeRepository? {
+        guard let path = uiState.parentPath, !uiState.isOpeningParent else { return nil }
+        if let parent = uiState.extras?.parent {
+            return parent
+        }
+        guard let lookup = capability((any CodeRepositoryLookup).self) else {
+            Log.print.notice("[CodeRepositoryHome] Fork parent not opened: no repository lookup")
+            toastMessage = ToastMessage(CodeDiscoveryCopy.parentUnavailable(path), icon: "exclamationmark.triangle.fill")
+            return nil
+        }
+        uiState.isOpeningParent = true
+        defer { uiState.isOpeningParent = false }
+        switch await Self.lookUp(path, lookup: lookup) {
+        case .success(let parent):
+            return parent
+        case .failure(let error):
+            Log.print.error("[CodeRepositoryHome] Fork parent lookup failed: \(error.category, privacy: .public)")
+            let message: String
+            switch error {
+            case .notFound, .missingScope: message = CodeDiscoveryCopy.parentUnavailable(path)
+            default:                       message = error.message(host: uiState.repository.host)
+            }
+            toastMessage = ToastMessage(message, icon: "exclamationmark.triangle.fill")
+            return nil
+        }
     }
 
     // MARK: - Write actions
@@ -377,6 +521,9 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         async let issues: Void = loadOpenIssueCount()
 
         if let extras = await extras {
+            if extras.parent == nil, extras.forkedFrom != nil {
+                uiState.canLookUpRepositories = capability((any CodeRepositoryLookup).self) != nil
+            }
             uiState.extras = extras
             await repositoryActions.apply(extras)
         }
@@ -482,6 +629,14 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
     }
 
     // MARK: - Host calls (off the main actor)
+
+    private nonisolated static func lookUp(_ path: String, lookup: any CodeRepositoryLookup) async -> Result<CodeRepository, CodeHostError> {
+        do {
+            return .success(try await lookup.repository(path: path))
+        } catch {
+            return .failure(CodeHostError.from(error))
+        }
+    }
 
     private nonisolated static func latestRun(provider: any CodeHostProviding, repository: CodeRepository,
                                               ref: CodeRef) async -> Result<CodePipelineRun?, CodeHostError> {

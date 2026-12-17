@@ -180,11 +180,19 @@ struct GitHubRepositoryStats: Decodable {
             case spdxId = "spdx_id"
         }
     }
+    /// `parent` is a full repository: read whole when it decodes, else
+    /// only its name (the home then reads it on tap).
     struct Parent: Decodable {
         let fullName: String?
+        let repository: GitHubRepository?
 
         enum CodingKeys: String, CodingKey {
             case fullName = "full_name"
+        }
+
+        init(from decoder: Decoder) throws {
+            fullName = try decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(String.self, forKey: .fullName)
+            repository = try? GitHubRepository(from: decoder)
         }
     }
 
@@ -216,7 +224,8 @@ struct GitHubRepositoryStats: Decodable {
             website: CodeHostWebURL.parse(homepage),
             language: language,
             openIssues: openIssuesCount,
-            forkedFrom: parent?.fullName
+            forkedFrom: parent?.fullName,
+            parent: parent?.repository.map { GitHubCodeHostProvider.map($0) }
         )
     }
 }

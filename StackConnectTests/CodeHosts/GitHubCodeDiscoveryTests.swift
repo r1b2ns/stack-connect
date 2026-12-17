@@ -47,6 +47,37 @@ final class GitHubCodeDiscoveryTests: XCTestCase {
         XCTAssertEqual(extras.isWatching, false)
     }
 
+    func testAForkCarriesItsParentRepositoryWhenGitHubDescribesIt() async throws {
+        transport.on("/repos/octocat/hello", body: """
+        {"id":1,"parent":{"id":77,"name":"hello","full_name":"upstream/hello","private":false,"visibility":"public",
+         "default_branch":"develop","html_url":"https://github.com/upstream/hello","description":"The original"}}
+        """)
+        transport.on("/user/starred/octocat/hello", status: 404, body: "")
+        transport.on("/repos/octocat/hello/subscription", status: 404, body: "")
+
+        let extras = try await sut.repositoryExtras(of: repository)
+
+        XCTAssertEqual(extras.forkedFrom, "upstream/hello")
+        let parent = try XCTUnwrap(extras.parent)
+        XCTAssertEqual(parent.host, .github)
+        XCTAssertEqual(parent.externalId, "77")
+        XCTAssertEqual(parent.fullPath, "upstream/hello")
+        XCTAssertEqual(parent.defaultBranch, "develop")
+        XCTAssertEqual(parent.visibility, .public)
+        XCTAssertEqual(parent.summary, "The original")
+    }
+
+    func testAParentWithOnlyItsNameIsNamedButNotDescribed() async throws {
+        transport.on("/repos/octocat/hello", body: #"{"id":1,"parent":{"full_name":"upstream/hello"}}"#)
+        transport.on("/user/starred/octocat/hello", status: 404, body: "")
+        transport.on("/repos/octocat/hello/subscription", status: 404, body: "")
+
+        let extras = try await sut.repositoryExtras(of: repository)
+
+        XCTAssertEqual(extras.forkedFrom, "upstream/hello")
+        XCTAssertNil(extras.parent, "Not enough to open it: the home looks it up by path")
+    }
+
     func testAnUnnamedLicenseFallsBackToItsNameAndAnEmptyHomepageIsNoWebsite() async throws {
         transport.on("/repos/octocat/hello", body: """
         {"homepage":"","license":{"spdx_id":"NOASSERTION","name":"Other"}}

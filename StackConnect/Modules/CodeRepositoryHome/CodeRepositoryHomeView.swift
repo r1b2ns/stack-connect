@@ -51,6 +51,19 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
         .listStyle(.insetGrouped)
         .navigationTitle(repository.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // Pin (StackConnect's own; the host's Star stays in the action
+            // row) and Show / Hide, like the App Store Connect app detail.
+            // No "+": the action row has Add to Project.
+            StackPinHideToolbar(
+                isPinned: state.isPinned,
+                isHidden: state.isHidden,
+                identifierPrefix: "codeRepositoryHome",
+                onTogglePin: { Task { await viewModel.toggleFavorite() } },
+                onToggleHide: { Task { await viewModel.toggleArchive() } }
+            )
+        }
+        .toast(message: $viewModel.toastMessage)
         .trackScreen(.codeRepositoryHome)
         .task { await viewModel.load() }
         .refreshable { await viewModel.refresh() }
@@ -121,10 +134,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("codeRepositoryHome.name")
                 if let forkedFrom = info.forkedFrom {
-                    Label(forkedFrom, systemImage: "arrow.triangle.branch")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("codeRepositoryHome.forkedFrom")
+                    buildForkedFrom(forkedFrom)
                 }
             }
 
@@ -135,6 +145,46 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("codeRepositoryHome.summary")
             }
+        }
+    }
+
+    /// "Fork of owner/name": a link (tinted, with a chevron) to the original
+    /// repository when it can be opened, plain secondary text otherwise.
+    /// A borderless button, so only the line itself takes the tap, not the
+    /// whole header row.
+    @ViewBuilder
+    private func buildForkedFrom(_ title: String) -> some View {
+        if state.canOpenParent {
+            StackTrackedButton(.codeForkParent, on: .codeRepositoryHome) {
+                Task {
+                    guard let parent = await viewModel.openParentRepository() else { return }
+                    coordinator.navigateToCodeRepositoryDetail(repository: parent, account: state.account)
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Label(title, systemImage: "arrow.triangle.branch")
+                    if state.isOpeningParent {
+                        ProgressView()
+                            .controlSize(.mini)
+                    } else {
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .accessibilityHidden(true)
+                    }
+                }
+                .font(.footnote)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .tint(.accentColor)
+            .disabled(state.isOpeningParent)
+            .accessibilityHint(CodeDiscoveryCopy.openParentHint)
+            .accessibilityIdentifier("codeRepositoryHome.forkedFrom")
+        } else {
+            Label(title, systemImage: "arrow.triangle.branch")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("codeRepositoryHome.forkedFrom")
         }
     }
 

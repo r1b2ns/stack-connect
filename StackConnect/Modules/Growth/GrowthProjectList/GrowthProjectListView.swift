@@ -145,10 +145,10 @@ struct GrowthProjectListView<ViewModel: GrowthProjectListViewModelProtocol>: Vie
                         .font(.body)
                         .fontWeight(.medium)
                     if viewModel.uiState.isFavorite(project) {
-                        Image(systemName: "star.fill")
+                        Image(systemName: StackPinAction.pinnedSystemImage)
                             .font(.caption2)
-                            .foregroundStyle(.yellow)
-                            .accessibilityLabel(String(localized: "Favorite"))
+                            .foregroundStyle(StackPinAction.tint)
+                            .accessibilityLabel(StackPinAction.pinnedTitle)
                     }
                 }
 
@@ -211,10 +211,10 @@ struct GrowthProjectListView<ViewModel: GrowthProjectListViewModelProtocol>: Vie
         return StackTrackedButton(.favorite, on: .growthProjectList) {
             Task { await viewModel.toggleFavorite(project) }
         } label: {
-            Label(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                  systemImage: isFavorite ? "star.slash" : "star")
+            Label(StackPinAction.title(isPinned: isFavorite),
+                  systemImage: StackPinAction.actionSystemImage(isPinned: isFavorite))
         }
-        .tint(.yellow)
+        .tint(StackPinAction.tint)
     }
 
     private func buildArchiveButton(_ project: GrowthProject) -> some View {

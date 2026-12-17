@@ -61,6 +61,17 @@ extension MockCodeHostProvider: CodeRepositoryStarring, CodeRepositoryWatching, 
     }
 }
 
+/// A repository by its path (a fork's parent opened from its home).
+/// Unanswered paths throw `.notFound`, so screens that look a repository up
+/// behave as with no lookup at all.
+extension MockCodeHostProvider: CodeRepositoryLookup {
+
+    func repository(path: String) async throws -> CodeRepository {
+        recordDiscoveryCall("lookup:\(path)")
+        return try (lookupResults[path] ?? .failure(.notFound)).get()
+    }
+}
+
 // MARK: - Fixtures
 
 enum CodeExtrasFixtures {

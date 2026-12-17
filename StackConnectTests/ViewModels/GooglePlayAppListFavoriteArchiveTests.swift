@@ -113,7 +113,8 @@ final class GooglePlayAppListFavoriteArchiveTests: XCTestCase {
         XCTAssertEqual(sut.uiState.favoriteApps.map(\.packageName), ["com.b"])
         let cached = try await cachedApps()
         XCTAssertEqual(cached?.first { $0.packageName == "com.b" }?.isFavorite, true)
-        XCTAssertEqual(sut.uiState.toastMessage?.text, String(localized: "Added to favorites"))
+        XCTAssertEqual(sut.uiState.toastMessage?.text, StackPinAction.toast(isPinned: true))
+        XCTAssertEqual(sut.uiState.toastMessage?.icon, "pin.fill")
         XCTAssertEqual(analytics.taps(of: .favorite), [.buttonTap(.favorite, on: .googlePlayAppList)])
         XCTAssertEqual(analytics.actions(of: .toggleFavorite), [
             .action(.toggleFavorite, on: .googlePlayAppList, result: .success, parameters: [AnalyticsParameterKey.enabled: .bool(true)])
@@ -128,7 +129,8 @@ final class GooglePlayAppListFavoriteArchiveTests: XCTestCase {
         await sut.toggleFavorite(app: app)
 
         XCTAssertTrue(sut.uiState.favoriteApps.isEmpty)
-        XCTAssertEqual(sut.uiState.toastMessage?.text, String(localized: "Removed from favorites"))
+        XCTAssertEqual(sut.uiState.toastMessage?.text, StackPinAction.toast(isPinned: false))
+        XCTAssertEqual(sut.uiState.toastMessage?.icon, "pin.slash.fill")
         let cached = try await cachedApps()
         XCTAssertEqual(cached?.first?.isFavorite, false)
     }
@@ -273,6 +275,55 @@ final class GooglePlayAppListFavoriteArchiveTests: XCTestCase {
 
         XCTAssertEqual(sources.map(\.app.packageName), ["com.live"])
     }
+
+    // MARK: - Detail toolbar
+
+    /// The app detail's pin and Hide (`GooglePlayAppDetailViewModel`) write
+    /// the stored list and post `googlePlayAppFlagsDidChange`: the open list
+    /// re-reads the flags, so the app moves to Pinned / out of the list.
+    func testTheListReflectsThePinAndHideOfTheAppDetail() async throws {
+        let center = NotificationCenter()
+        try await seedCache([item("com.a", title: "Alpha"), item("com.b", title: "Bravo"), item("com.c", title: "Charlie")])
+        connection.fetchAppsHandler = { [playApp("com.a", name: "Alpha"), playApp("com.b", name: "Bravo"), playApp("com.c", name: "Charlie")] }
+        let list = GooglePlayAppListViewModel(
+            account: account, keychain: keychain, storage: storage,
+            connectionFactory: connection.appListFactory,
+            connectivity: MockConnectivityProviding(online: true),
+            analytics: analytics,
+            firstAppsLoaded: FirstAppsLoadedTracker(defaults: UserDefaults(suiteName: defaultsSuiteName) ?? .standard, analytics: analytics),
+            notificationCenter: center,
+            dashboardDidChange: { _ in }
+        )
+        await list.load()
+        let bravo = try XCTUnwrap(list.uiState.apps.first { $0.packageName == "com.b" })
+        let charlie = try XCTUnwrap(list.uiState.apps.first { $0.packageName == "com.c" })
+
+        let pinDetail = GooglePlayAppDetailViewModel(app: bravo, account: account, storage: storage, analytics: analytics,
+                                                     notificationCenter: center, dashboardDidChange: { _ in })
+        await pinDetail.toggleFavorite()
+        let hideDetail = GooglePlayAppDetailViewModel(app: charlie, account: account, storage: storage, analytics: analytics,
+                                                      notificationCenter: center, dashboardDidChange: { _ in })
+        await hideDetail.toggleArchive()
+
+        let deadline = Date().addingTimeInterval(2)
+        while list.uiState.favoriteApps.isEmpty || list.uiState.visibleApps.count != 2, Date() < deadline {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertEqual(list.uiState.favoriteApps.map(\.packageName), ["com.b"], "pinned on top")
+        XCTAssertEqual(list.uiState.regularApps.map(\.packageName), ["com.a"])
+        XCTAssertFalse(list.uiState.visibleApps.contains { $0.packageName == "com.c" }, "hidden")
+    }
+
+    func testReloadFlagsReadsTheStoredFlags() async throws {
+        let sut = try await loadedSUT([item("com.a", title: "Alpha"), item("com.b", title: "Bravo")])
+        try await GooglePlayAppFlagStore(storage: storage).write(packageName: "com.a", accountId: account.id, isFavorite: true)
+        try await GooglePlayAppFlagStore(storage: storage).write(packageName: "com.b", accountId: account.id, isArchived: true)
+
+        await sut.reloadFlags()
+
+        XCTAssertEqual(sut.uiState.favoriteApps.map(\.packageName), ["com.a"])
+        XCTAssertEqual(sut.uiState.visibleApps.map(\.packageName), ["com.a"])
+    }
 }
 
 // MARK: - Background sync
@@ -299,6 +350,7 @@ final class GooglePlayAccountSyncArchiveTests: XCTestCase {
         XCTAssertFalse(connection.reviewsPageRequests.contains { $0.packageName == "com.arch" })
         XCTAssertTrue(connection.reviewsPageRequests.contains { $0.packageName == "com.live" })
     }
+
 }
 
 // MARK: - Fixtures

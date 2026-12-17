@@ -37,7 +37,7 @@ struct StackProjectItemRow: View {
 
     let item: StackProjectResolvedItem
     var showsChevron = true
-    /// A favorite of the project: a star before the chevron.
+    /// A favorite of the project: a pin before the chevron.
     var isFavorite = false
 
     var body: some View {
@@ -67,10 +67,10 @@ struct StackProjectItemRow: View {
             Spacer(minLength: 8)
 
             if isFavorite {
-                Image(systemName: "star.fill")
+                Image(systemName: StackPinAction.pinnedSystemImage)
                     .font(.caption)
-                    .foregroundStyle(.yellow)
-                    .accessibilityLabel(String(localized: "Favorite"))
+                    .foregroundStyle(StackPinAction.tint)
+                    .accessibilityLabel(StackPinAction.pinnedTitle)
             }
 
             if showsChevron && item.route != nil {
@@ -110,14 +110,14 @@ extension StackAccountGroupHeader {
         )
     }
 
-    /// The header of a project's Favorites section: a star, "Favorites" and
+    /// The header of a project's Pinned section: a pin, "Pinned" and
     /// the item count, like the store sections
     /// (`projectGroup.header.favorites`).
     init(projectFavoritesCount count: Int, isExpanded: Bool = true, onToggle: (() -> Void)? = nil) {
         self.init(
-            title: String(localized: "Favorites"),
-            iconName: "star.fill",
-            color: .yellow,
+            title: StackPinAction.pinnedSectionTitle,
+            iconName: StackPinAction.pinnedSystemImage,
+            color: StackPinAction.tint,
             identifier: StackProjectUiState.favoritesSectionId,
             count: count,
             countText: StackProjectCopy.itemCount(count),

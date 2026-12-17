@@ -44,6 +44,34 @@ final class GitLabCodeDiscoveryTests: XCTestCase {
         XCTAssertEqual(transport.requests(to: base).first?.queryValue("license"), "true")
     }
 
+    func testAForkCarriesItsParentProjectWhenGitLabDescribesIt() async throws {
+        transport.on("\(base)/notification_settings", body: #"{"level":"global"}"#)
+        transport.on(base, body: """
+        {"id":42,"forked_from_project":{"id":7,"name":"App","path_with_namespace":"upstream/app","default_branch":"main",
+         "web_url":"https://gitlab.com/upstream/app","visibility":"public","last_activity_at":"2026-12-01T10:00:00Z"}}
+        """)
+
+        let extras = try await sut.repositoryExtras(of: repository)
+
+        XCTAssertEqual(extras.forkedFrom, "upstream/app")
+        let parent = try XCTUnwrap(extras.parent)
+        XCTAssertEqual(parent.host, .gitlab)
+        XCTAssertEqual(parent.externalId, "7", "GitLab calls take the project id")
+        XCTAssertEqual(parent.fullPath, "upstream/app")
+        XCTAssertEqual(parent.defaultBranch, "main")
+        XCTAssertEqual(parent.visibility, .public)
+    }
+
+    func testAParentWithOnlyItsPathIsNamedButNotDescribed() async throws {
+        transport.on("\(base)/notification_settings", body: #"{"level":"global"}"#)
+        transport.on(base, body: #"{"id":42,"forked_from_project":{"path_with_namespace":"upstream/app"}}"#)
+
+        let extras = try await sut.repositoryExtras(of: repository)
+
+        XCTAssertEqual(extras.forkedFrom, "upstream/app")
+        XCTAssertNil(extras.parent)
+    }
+
     func testReadmeIsTheRawFileAtTheDefaultBranch() async throws {
         transport.on("\(base)/repository/files/README.md/raw", body: "# App")
 

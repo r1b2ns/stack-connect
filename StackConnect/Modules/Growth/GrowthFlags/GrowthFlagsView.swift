@@ -171,10 +171,10 @@ struct GrowthFlagsView<ViewModel: GrowthFlagsViewModelProtocol>: View {
                         .font(.body)
                         .fontWeight(.medium)
                     if viewModel.uiState.favoriteFlagIds.contains(flag.id) {
-                        Image(systemName: "star.fill")
+                        Image(systemName: StackPinAction.pinnedSystemImage)
                             .font(.caption2)
-                            .foregroundStyle(.yellow)
-                            .accessibilityLabel(String(localized: "Favorite"))
+                            .foregroundStyle(StackPinAction.tint)
+                            .accessibilityLabel(StackPinAction.pinnedTitle)
                     }
                 }
 
@@ -215,10 +215,10 @@ struct GrowthFlagsView<ViewModel: GrowthFlagsViewModelProtocol>: View {
         return StackTrackedButton(.favorite, on: .growthFlags) {
             Task { await viewModel.toggleFavorite(flag) }
         } label: {
-            Label(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                  systemImage: isFavorite ? "star.slash" : "star")
+            Label(StackPinAction.title(isPinned: isFavorite),
+                  systemImage: StackPinAction.actionSystemImage(isPinned: isFavorite))
         }
-        .tint(.yellow)
+        .tint(StackPinAction.tint)
     }
 
     // MARK: - Toolbar

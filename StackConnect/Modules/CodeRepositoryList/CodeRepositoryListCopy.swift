@@ -74,21 +74,21 @@ enum CodeRepositoryListCopy {
         }
     }
 
-    /// The favorites footer: they are local, the host's star is elsewhere.
+    /// The Pinned section's footer: pins are local, the host's star is elsewhere.
     static func favoritesFooter(host: CodeHostKind) -> String {
         switch host {
         case .github:
             return String(localized: "code.repositories.favoritesFooter.github",
-                          defaultValue: "Favorites live only in StackConnect, at the top of the list. GitHub's star is under “Starred”.",
-                          comment: "Code host account, repository list, GitHub: footer of the Favorites section. “Starred” is the chip of starred repositories.")
+                          defaultValue: "Pinned repositories live only in StackConnect, at the top of the list. GitHub's star is under “Starred”.",
+                          comment: "Code host account, repository list, GitHub: footer of the Pinned section. “Starred” is the chip of starred repositories.")
         case .gitlab:
             return String(localized: "code.repositories.favoritesFooter.gitlab",
-                          defaultValue: "Favorites live only in StackConnect, at the top of the list. GitLab's star is under “Starred”.",
-                          comment: "Code host account, repository list, GitLab: footer of the Favorites section. “Starred” is the chip of starred projects.")
+                          defaultValue: "Pinned repositories live only in StackConnect, at the top of the list. GitLab's star is under “Starred”.",
+                          comment: "Code host account, repository list, GitLab: footer of the Pinned section. “Starred” is the chip of starred projects.")
         case .azureDevOps:
             return String(localized: "code.repositories.favoritesFooter.azure",
-                          defaultValue: "Favorites live only in StackConnect, at the top of the list.",
-                          comment: "Code host account, repository list, Azure DevOps: footer of the Favorites section.")
+                          defaultValue: "Pinned repositories live only in StackConnect, at the top of the list.",
+                          comment: "Code host account, repository list, Azure DevOps: footer of the Pinned section.")
         }
     }
 

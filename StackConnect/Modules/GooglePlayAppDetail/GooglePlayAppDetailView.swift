@@ -52,6 +52,16 @@ struct GooglePlayAppDetailView<ViewModel: GooglePlayAppDetailViewModelProtocol, 
                 }
             }
             .toolbar {
+                // Pin and Show / Hide, like the App Store Connect app detail.
+                if viewModel.uiState.isAppInScope {
+                    StackPinHideToolbar(
+                        isPinned: app.isFavorite,
+                        isHidden: app.isArchived,
+                        identifierPrefix: "googlePlayAppDetail",
+                        onTogglePin: { Task { await viewModel.toggleFavorite() } },
+                        onToggleHide: { Task { await viewModel.toggleArchive() } }
+                    )
+                }
                 if viewModel.uiState.isAppInScope && writes.canPerform(.add) {
                     ToolbarItem(placement: .topBarTrailing) {
                         StackTrackedButton(.newRelease, on: .googlePlayAppDetail) {
@@ -64,6 +74,7 @@ struct GooglePlayAppDetailView<ViewModel: GooglePlayAppDetailViewModelProtocol, 
                 }
             }
             .googlePlayReleaseWrites(writes)
+            .toast(message: $viewModel.uiState.toastMessage)
             .trackScreen(.googlePlayAppDetail)
             .alert(
                 String(localized: "Permission Denied"),

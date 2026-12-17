@@ -357,6 +357,28 @@ final class AppDetailViewModelTests: XCTestCase {
         ])
     }
 
+    /// The app's own favorite shows as a pin (not a star): the toast and
+    /// the toolbar's state follow `StackPinAction`.
+    func testToggleFavoriteShowsThePinToastAndUnpinsOnTheSecondTap() async {
+        let sut = makeSUT()
+
+        await sut.toggleFavorite()
+
+        XCTAssertTrue(sut.uiState.app.isFavorite)
+        XCTAssertEqual(sut.uiState.toastMessage?.text, StackPinAction.toast(isPinned: true))
+        XCTAssertEqual(sut.uiState.toastMessage?.icon, "pin.fill")
+        XCTAssertEqual(StackPinAction.stateSystemImage(isPinned: sut.uiState.app.isFavorite), "pin.fill")
+        XCTAssertEqual(StackPinAction.title(isPinned: sut.uiState.app.isFavorite), StackPinAction.unpinTitle)
+
+        await sut.toggleFavorite()
+
+        XCTAssertFalse(sut.uiState.app.isFavorite)
+        XCTAssertEqual(sut.uiState.toastMessage?.text, StackPinAction.toast(isPinned: false))
+        XCTAssertEqual(sut.uiState.toastMessage?.icon, "pin.slash.fill")
+        XCTAssertEqual(StackPinAction.stateSystemImage(isPinned: false), "pin")
+        XCTAssertEqual(StackPinAction.title(isPinned: false), StackPinAction.pinTitle)
+    }
+
     func testToggleArchiveTracksFailureWhenSaveFails() async {
         let sut = makeSUT()
         await mockStorage.failSave(AppModel.self)

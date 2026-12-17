@@ -200,14 +200,14 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             }
 
-            // Favorites first, like the App Store list.
+            // Pinned apps first, like the App Store list.
             if !viewModel.uiState.favoriteApps.isEmpty {
                 Section {
                     ForEach(viewModel.uiState.favoriteApps) { app in
                         buildAppButton(app)
                     }
                 } header: {
-                    Label(String(localized: "Favorites"), systemImage: "star.fill")
+                    Label(StackPinAction.pinnedSectionTitle, systemImage: StackPinAction.pinnedSystemImage)
                 }
             }
 
@@ -251,11 +251,11 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
                 Task { await viewModel.toggleFavorite(app: app) }
             } label: {
                 Label(
-                    app.isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                    systemImage: app.isFavorite ? "star.slash.fill" : "star.fill"
+                    StackPinAction.title(isPinned: app.isFavorite),
+                    systemImage: StackPinAction.actionSystemImage(isPinned: app.isFavorite)
                 )
             }
-            .tint(.yellow)
+            .tint(StackPinAction.tint)
         }
     }
 
@@ -297,7 +297,7 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
                 buildInlineArchiveButton(app)
             }
 
-            buildFavoriteStar(app)
+            buildPinButton(app)
 
             Image(systemName: "chevron.right")
                 .font(.caption)
@@ -319,17 +319,17 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
     }
 
     /// Star toggle, like the App Store list's.
-    private func buildFavoriteStar(_ app: GooglePlayAppItem) -> some View {
+    private func buildPinButton(_ app: GooglePlayAppItem) -> some View {
         Button {
             Task { await viewModel.toggleFavorite(app: app) }
         } label: {
-            Image(systemName: app.isFavorite ? "star.fill" : "star")
+            Image(systemName: StackPinAction.stateSystemImage(isPinned: app.isFavorite))
                 .font(.caption)
-                .foregroundStyle(app.isFavorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(app.isFavorite ? AnyShapeStyle(StackPinAction.tint) : AnyShapeStyle(.tertiary))
         }
         .buttonStyle(.borderless)
-        .help(app.isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"))
-        .accessibilityLabel(app.isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"))
+        .help(StackPinAction.title(isPinned: app.isFavorite))
+        .accessibilityLabel(StackPinAction.title(isPinned: app.isFavorite))
     }
 
     /// One line per track with a release ("● Production · In review (4.2.0)"),
@@ -365,8 +365,8 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
             Task { await viewModel.toggleFavorite(app: app) }
         } label: {
             Label(
-                app.isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                systemImage: app.isFavorite ? "star.slash.fill" : "star.fill"
+                StackPinAction.title(isPinned: app.isFavorite),
+                systemImage: StackPinAction.actionSystemImage(isPinned: app.isFavorite)
             )
         }
         Button {

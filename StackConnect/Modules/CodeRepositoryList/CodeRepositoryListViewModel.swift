@@ -630,8 +630,8 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
             guard await accountExists() else { return }
             uiState.annotations[repository.id] = try await annotationStore.setFavorite(value, repository: repository, accountId: uiState.account.id)
             uiState.toastMessage = ToastMessage(
-                value ? String(localized: "Added to favorites") : String(localized: "Removed from favorites"),
-                icon: value ? "star.fill" : "star"
+                StackPinAction.toast(isPinned: value),
+                icon: StackPinAction.toastSystemImage(isPinned: value)
             )
             notificationCenter.post(name: .codeRepositoryAnnotationsDidChange, object: uiState.account.id)
             analytics.track(.action(.toggleFavorite, on: .codeRepositoryList, result: .success, parameters: parameters))

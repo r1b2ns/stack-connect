@@ -28,6 +28,17 @@ enum CodeDiscoveryCopy {
                comment: "Repository home header: the repository is a fork; the placeholder is the original repository's path, e.g. octocat/hello-world.")
     }
 
+    /// The fork's parent couldn't be opened (private, gone, or the token
+    /// can't see it).
+    static func parentUnavailable(_ parent: String) -> String {
+        String(localized: "code.home.forkedFrom.unavailable", defaultValue: "Couldn't open \(parent). It may be private or this account may not have access.",
+               comment: "Toast on the repository home when tapping the original repository of a fork fails; the placeholder is its path, e.g. octocat/hello-world.")
+    }
+
+    /// VoiceOver hint of "Fork of …": it opens the original repository.
+    static let openParentHint = String(localized: "code.home.forkedFrom.hint", defaultValue: "Opens the original repository",
+                                       comment: "VoiceOver hint of the repository home's \"Fork of owner/name\" button.")
+
     /// VoiceOver: "128 stars".
     static func stars(_ count: String) -> String {
         String(localized: "code.home.stars", defaultValue: "\(count) stars",

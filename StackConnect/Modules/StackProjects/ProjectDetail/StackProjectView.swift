@@ -185,10 +185,10 @@ struct StackProjectView<ViewModel: StackProjectViewModelProtocol>: View {
         return Button {
             Task { await viewModel.toggleFavorite(item) }
         } label: {
-            Label(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                  systemImage: isFavorite ? "star.slash.fill" : "star.fill")
+            Label(StackPinAction.title(isPinned: isFavorite),
+                  systemImage: StackPinAction.actionSystemImage(isPinned: isFavorite))
         }
-        .tint(.yellow)
+        .tint(StackPinAction.tint)
         .accessibilityIdentifier(isFavorite ? "project.unfavorite" : "project.favorite")
     }
 

@@ -174,11 +174,19 @@ struct GitLabProjectStats: Decodable {
         let name: String?
         let nickname: String?
     }
+    /// `forked_from_project` is a full project: read whole when it
+    /// decodes, else only its path (the home then reads it on tap).
     struct Parent: Decodable {
         let pathWithNamespace: String?
+        let project: GitLabProject?
 
         enum CodingKeys: String, CodingKey {
             case pathWithNamespace = "path_with_namespace"
+        }
+
+        init(from decoder: Decoder) throws {
+            pathWithNamespace = try decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(String.self, forKey: .pathWithNamespace)
+            project = try? GitLabProject(from: decoder)
         }
     }
 
@@ -202,7 +210,8 @@ struct GitLabProjectStats: Decodable {
             forks: forksCount,
             license: license?.nickname ?? license?.name ?? license?.key?.uppercased(),
             openIssues: openIssuesCount,
-            forkedFrom: forkedFromProject?.pathWithNamespace
+            forkedFrom: forkedFromProject?.pathWithNamespace,
+            parent: forkedFromProject?.project.map { GitLabCodeHostProvider.map($0) }
         )
     }
 }

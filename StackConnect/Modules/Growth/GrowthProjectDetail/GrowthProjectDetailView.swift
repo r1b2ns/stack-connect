@@ -127,8 +127,8 @@ struct GrowthProjectDetailView<ViewModel: GrowthProjectDetailViewModelProtocol>:
             StackTrackedButton(.favorite, on: .growthProjectDetail) {
                 Task { await viewModel.toggleFavorite() }
             } label: {
-                Label(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                      systemImage: isFavorite ? "star.slash" : "star")
+                Label(StackPinAction.title(isPinned: isFavorite),
+                      systemImage: StackPinAction.actionSystemImage(isPinned: isFavorite))
             }
         }
     }

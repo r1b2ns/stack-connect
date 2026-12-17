@@ -149,13 +149,14 @@ final class StoreAppDetailViewModel: StoreAppDetailViewModelProtocol {
     }
 
     func toggleFavorite() async {
+        analytics.track(.buttonTap(.favorite, on: .storeAppDetail))
         let value = !uiState.isFavorite
         let parameters = [AnalyticsParameterKey.enabled: AnalyticsValue.bool(value)]
         do {
             uiState.annotation = try await repository.setFavorite(value, app: uiState.app)
             uiState.toastMessage = ToastMessage(
-                value ? String(localized: "Added to favorites") : String(localized: "Removed from favorites"),
-                icon: value ? "star.fill" : "star"
+                StackPinAction.toast(isPinned: value),
+                icon: StackPinAction.toastSystemImage(isPinned: value)
             )
             analytics.track(.action(.toggleFavorite, on: .storeAppDetail, result: .success, parameters: parameters))
         } catch {
@@ -164,6 +165,7 @@ final class StoreAppDetailViewModel: StoreAppDetailViewModelProtocol {
     }
 
     func toggleArchive() async {
+        analytics.track(.buttonTap(uiState.isArchived ? .unarchive : .archive, on: .storeAppDetail))
         let value = !uiState.isArchived
         let parameters = [AnalyticsParameterKey.enabled: AnalyticsValue.bool(value)]
         do {

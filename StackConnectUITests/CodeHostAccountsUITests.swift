@@ -52,12 +52,12 @@ final class CodeHostAccountsUITests: XCTestCase {
         // Favorite.
         let ledger = app.buttons["codeRepository.northwind-labs/ledger-pocket"].firstMatch
         XCTAssertTrue(ledger.waitForExistence(timeout: 15), "The fake repositories are listed")
-        XCTAssertFalse(app.staticTexts["Favorites"].firstMatch.exists, "No Favorites section yet")
+        XCTAssertFalse(app.staticTexts["Pinned"].firstMatch.exists, "No Pinned section yet")
         ledger.swipeLeft()
-        let favorite = swipeAction("Favorite")
-        XCTAssertTrue(favorite.waitForExistence(timeout: 5), "The Favorite swipe action")
+        let favorite = swipeAction("Pin")
+        XCTAssertTrue(favorite.waitForExistence(timeout: 5), "The Pin swipe action")
         favorite.tap()
-        XCTAssertTrue(app.staticTexts["Favorites"].firstMatch.waitForExistence(timeout: 5), "The Favorites section")
+        XCTAssertTrue(app.staticTexts["Pinned"].firstMatch.waitForExistence(timeout: 5), "The Pinned section")
         XCTAssertLessThan(ledger.frame.minY, app.buttons["codeRepository.northwind-labs/trailhead-ios"].firstMatch.frame.minY,
                           "The favorite moves to the top")
 
@@ -94,7 +94,7 @@ final class CodeHostAccountsUITests: XCTestCase {
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(tokens.waitForExistence(timeout: 10), "The shown repository is back in the list")
-        XCTAssertTrue(app.staticTexts["Favorites"].firstMatch.exists, "The favorite stays")
+        XCTAssertTrue(app.staticTexts["Pinned"].firstMatch.exists, "The favorite stays")
     }
 
     // MARK: - Wizard
@@ -161,8 +161,8 @@ final class CodeHostAccountsUITests: XCTestCase {
         account.tap()
     }
 
-    /// A row's swipe action button (not a row's inline star, which shares
-    /// the "Favorite" label).
+    /// A row's swipe action button (not a row's inline pin, which shares
+    /// the "Pin" label).
     private func swipeAction(_ label: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label == %@ AND NOT (identifier BEGINSWITH %@)", label, "codeRepository.")).firstMatch
     }

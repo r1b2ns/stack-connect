@@ -86,7 +86,8 @@ final class CodeRepositoryAnnotationsTests: XCTestCase {
         XCTAssertEqual(sut.uiState.favoriteRepositories, [two])
         XCTAssertEqual(sut.uiState.regularRepositories, [one])
         XCTAssertTrue(sut.uiState.isFavorite(two))
-        XCTAssertEqual(sut.uiState.toastMessage?.text, String(localized: "Added to favorites"))
+        XCTAssertEqual(sut.uiState.toastMessage?.text, StackPinAction.toast(isPinned: true))
+        XCTAssertEqual(sut.uiState.toastMessage?.icon, "pin.fill")
         let stored = try await annotations(account)
         XCTAssertEqual(stored[two.id]?.isFavorite, true, "saved")
         XCTAssertEqual(stored[two.id]?.accountId, account.id)
@@ -104,7 +105,8 @@ final class CodeRepositoryAnnotationsTests: XCTestCase {
 
         XCTAssertTrue(sut.uiState.favoriteRepositories.isEmpty)
         XCTAssertEqual(sut.uiState.regularRepositories, [one, two])
-        XCTAssertEqual(sut.uiState.toastMessage?.text, String(localized: "Removed from favorites"))
+        XCTAssertEqual(sut.uiState.toastMessage?.text, StackPinAction.toast(isPinned: false))
+        XCTAssertEqual(sut.uiState.toastMessage?.icon, "pin.slash.fill")
         let stored = try await annotations(account)
         XCTAssertEqual(stored[two.id]?.isFavorite, false)
         XCTAssertEqual(analytics.actions(of: .toggleFavorite).last,

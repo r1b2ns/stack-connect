@@ -695,35 +695,14 @@ struct AppDetailView<ViewModel: AppDetailViewModelProtocol>: View {
                 .accessibilityLabel(String(localized: "Create Platform"))
             }
         }
-        // Favorite and archive live in the navigation bar: a bottom toolbar
-        // would be drawn over the tab bar on iOS 26 (HIG).
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            Button {
-                Task { await viewModel.toggleFavorite() }
-            } label: {
-                Image(systemName: viewModel.uiState.app.isFavorite ? "star.fill" : "star")
-                    .foregroundStyle(viewModel.uiState.app.isFavorite ? .yellow : .secondary)
-            }
-            .accessibilityLabel(viewModel.uiState.app.isFavorite
-                ? String(localized: "Unfavorite")
-                : String(localized: "Favorite"))
-            .accessibilityIdentifier("appDetail.favorite")
-
-            Menu {
-                Button {
-                    Task { await viewModel.toggleArchive() }
-                } label: {
-                    Label(
-                        StackHideAction.title(isHidden: viewModel.uiState.app.isArchived),
-                        systemImage: StackHideAction.systemImage(isHidden: viewModel.uiState.app.isArchived)
-                    )
-                }
-            } label: {
-                Image(systemName: "ellipsis.circle")
-            }
-            .accessibilityLabel(String(localized: "Actions"))
-            .accessibilityIdentifier("appDetail.actions")
-        }
+        // Pin and hide live in the navigation bar (`StackPinHideToolbar`).
+        StackPinHideToolbar(
+            isPinned: viewModel.uiState.app.isFavorite,
+            isHidden: viewModel.uiState.app.isArchived,
+            identifierPrefix: "appDetail",
+            onTogglePin: { Task { await viewModel.toggleFavorite() } },
+            onToggleHide: { Task { await viewModel.toggleArchive() } }
+        )
     }
 }
 

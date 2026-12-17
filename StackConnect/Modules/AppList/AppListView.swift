@@ -9,7 +9,8 @@ struct AppListSwipeActionsTip: Tip {
     }
 
     var message: Text? {
-        Text("Swipe left on any app to hide it or mark it as favorite.")
+        Text(String(localized: "appList.tip.swipeActions", defaultValue: "Swipe left on any app to hide it or pin it to the top.",
+                    comment: "Tip on the app lists: the swipe actions of an app row. “Pin” keeps the app in the Pinned section at the top."))
     }
 
     var image: Image? {
@@ -214,7 +215,7 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
                         buildAppButton(app)
                     }
                 } header: {
-                    Label(String(localized: "Favorites"), systemImage: "star.fill")
+                    Label(StackPinAction.pinnedSectionTitle, systemImage: StackPinAction.pinnedSystemImage)
                 }
             }
 
@@ -249,8 +250,8 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
                 Task { await viewModel.toggleFavorite(app: app) }
             } label: {
                 Label(
-                    app.isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                    systemImage: app.isFavorite ? "star.slash.fill" : "star.fill"
+                    StackPinAction.title(isPinned: app.isFavorite),
+                    systemImage: StackPinAction.actionSystemImage(isPinned: app.isFavorite)
                 )
             }
             Button {
@@ -271,11 +272,11 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
                 Task { await viewModel.toggleFavorite(app: app) }
             } label: {
                 Label(
-                    app.isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                    systemImage: app.isFavorite ? "star.slash.fill" : "star.fill"
+                    StackPinAction.title(isPinned: app.isFavorite),
+                    systemImage: StackPinAction.actionSystemImage(isPinned: app.isFavorite)
                 )
             }
-            .tint(.yellow)
+            .tint(StackPinAction.tint)
         }
     }
 
@@ -302,7 +303,7 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
                 buildInlineActions(app)
             }
 
-            buildFavoriteStar(app)
+            buildPinButton(app)
             
             Image(systemName: "chevron.right")
                 .font(.caption)
@@ -324,19 +325,19 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
         }
     }
 
-    // MARK: - Favorite Star
+    // MARK: - Pin
 
-    private func buildFavoriteStar(_ app: AppModel) -> some View {
+    private func buildPinButton(_ app: AppModel) -> some View {
         Button {
             Task { await viewModel.toggleFavorite(app: app) }
         } label: {
-            Image(systemName: app.isFavorite ? "star.fill" : "star")
+            Image(systemName: StackPinAction.stateSystemImage(isPinned: app.isFavorite))
                 .font(.caption)
-                .foregroundStyle(app.isFavorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(app.isFavorite ? AnyShapeStyle(StackPinAction.tint) : AnyShapeStyle(.tertiary))
         }
         .buttonStyle(.borderless)
-        .help(app.isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"))
-        .accessibilityLabel(app.isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"))
+        .help(StackPinAction.title(isPinned: app.isFavorite))
+        .accessibilityLabel(StackPinAction.title(isPinned: app.isFavorite))
     }
 
     private func buildStatusBadge(state: AppStoreState, version: String?) -> some View {
