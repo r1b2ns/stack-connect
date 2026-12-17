@@ -244,6 +244,9 @@ struct CodePipelineJob: Codable, Identifiable, Hashable, Sendable {
     /// The host has no such job yet: listed from the workflow file (GitHub)
     /// or the timeline's phase / stage (Azure DevOps). It has no log.
     var isPlaceholder: Bool? = nil
+    /// GitHub: the run attempt the job belongs to (`run_attempt`). `nil`
+    /// elsewhere and in older caches.
+    var attempt: Int? = nil
 
     var status: CodePipelineStatus {
         CodePipelineStatus(state: state, conclusion: conclusion)

@@ -203,6 +203,8 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
     /// How often a live run is read again (`pollWhileLive`).
     private let pollInterval: Duration
     private var provider: (any CodeHostProviding)?
+    /// Sends a live GitHub run's jobs to the relay for its CI Live Activity.
+    private let jobsReporter: (any CIRunJobsReporting)?
     /// The excerpt being read, if any (tests await it).
     private(set) var excerptTask: Task<Void, Never>?
     private var cancellables = Set<AnyCancellable>()
@@ -219,9 +221,11 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
         featureFlags: FeatureFlags = .shared,
         accessCache: CodeHostWriteAccessCache? = nil,
         pasteboard: CodePasteboardWriting = SystemCodePasteboard(),
-        copiedDuration: Duration = .seconds(1.5)
+        copiedDuration: Duration = .seconds(1.5),
+        jobsReporter: (any CIRunJobsReporting)? = nil
     ) {
         self.uiState = PipelineRunDetailUiState(run: run, repository: repository, account: account)
+        self.jobsReporter = jobsReporter
         self.initialJobId = initialJobId
         self.pasteboard = pasteboard
         self.copiedDuration = copiedDuration
@@ -416,6 +420,8 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
         do {
             uiState.jobs = try await provider.pipelineJobs(of: uiState.run, in: repository)
             uiState.jobsError = nil
+            (jobsReporter ?? CIRunJobsReporter.shared).report(jobs: uiState.jobs, of: uiState.run, in: repository,
+                                                              accountId: uiState.account.id)
         } catch {
             let codeHostError = CodeHostError.from(error)
             Log.print.error("[PipelineRunDetail] Jobs failed: \(codeHostError.category, privacy: .public)")

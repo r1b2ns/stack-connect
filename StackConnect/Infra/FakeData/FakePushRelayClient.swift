@@ -186,6 +186,10 @@ final class FakePushRelayClient: PushRelayClienting {
 
     func registerActivityToken(runKey: String, token: String) async throws {}
 
+    func reportRunJobs(_ report: PushRelayRunJobs) async throws -> PushRelayRunJobsResult {
+        PushRelayRunJobsResult(ok: true, merged: 0, updated: 0)
+    }
+
     func createHook(_ request: PushRelayHookRequest) async throws -> PushRelayHook {
         guard request.host == CodeHostKind.github.rawValue else { throw PushRelayError.notSupported }
         let existing = hooksById.values.first { $0.repositoryId == request.repositoryId }

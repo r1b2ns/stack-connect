@@ -96,6 +96,8 @@ final class CIWebhookRegistrarTests: XCTestCase {
         for status in [403, 404] {
             setUpTransport()
             transport.on(hooksPath, method: "GET", status: status, body: #"{"message":"Not Found"}"#)
+            // A refused list falls back to creating, refused too.
+            transport.on(hooksPath, method: "POST", status: status, body: #"{"message":"Not Found"}"#)
             do {
                 _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
                 XCTFail("Expected missingPermission for \(status)")

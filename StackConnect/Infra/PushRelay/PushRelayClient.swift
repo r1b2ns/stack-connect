@@ -93,6 +93,11 @@ protocol PushRelayClienting: AnyObject {
     /// update token (hex) of an app review activity
     /// (`AppReviewActivityAttributes.activityKey`).
     func registerReviewActivityToken(activityKey: String, token: String) async throws
+    /// `POST /v1/run-jobs`: the full job list of a GitHub run followed by a
+    /// CI Live Activity on this device (`CIRunJobsReporter`). 404 (the relay
+    /// doesn't follow the run) throws `.notFound`.
+    @discardableResult
+    func reportRunJobs(_ report: PushRelayRunJobs) async throws -> PushRelayRunJobsResult
     /// `POST /v1/hooks`.
     func createHook(_ request: PushRelayHookRequest) async throws -> PushRelayHook
     /// `GET /v1/hooks`.
@@ -380,6 +385,16 @@ final class PushRelayClient: PushRelayClienting {
         }
         _ = try await send("POST", "/v1/activity-tokens", body: Body(activityKey: activityKey, token: token))
         Log.print.info("[PushRelay] Review activity token sent: \(token.logPrefix, privacy: .public)")
+    }
+
+    // MARK: - Run jobs
+
+    @discardableResult
+    func reportRunJobs(_ report: PushRelayRunJobs) async throws -> PushRelayRunJobsResult {
+        let data = try await send("POST", "/v1/run-jobs", body: report)
+        let result = (try? JSONDecoder().decode(PushRelayRunJobsResult.self, from: data)) ?? PushRelayRunJobsResult()
+        Log.print.info("[PushRelay] Run jobs sent: \(report.jobs.count, privacy: .public) jobs, merged \(result.merged ?? 0, privacy: .public), updated \(result.updated ?? 0, privacy: .public)")
+        return result
     }
 
     // MARK: - App Store Connect hooks

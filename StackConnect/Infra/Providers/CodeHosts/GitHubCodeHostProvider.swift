@@ -465,6 +465,7 @@ struct GitHubCodeHostProvider: CodeHostProviding {
         )
         // `waiting`: an environment's protection rule waits for a reviewer.
         if job.status == "waiting" { mapped.hold = .manualApproval }
+        mapped.attempt = job.runAttempt
         return mapped
     }
 
@@ -621,12 +622,15 @@ struct GitHubJob: Decodable {
     let completedAt: String?
     let htmlURL: String?
     let steps: [Step]?
+    /// The attempt of the run the job belongs to.
+    var runAttempt: Int? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, name, status, conclusion, steps
         case startedAt = "started_at"
         case completedAt = "completed_at"
         case htmlURL = "html_url"
+        case runAttempt = "run_attempt"
     }
 }
 

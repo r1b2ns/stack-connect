@@ -478,3 +478,58 @@ extension String {
         "\(prefix(8))…"
     }
 }
+
+// MARK: - Run jobs
+
+/// `POST /v1/run-jobs`: the full job list of a GitHub run as the app read it
+/// from the GitHub API, so the relay's CI Live Activity knows the jobs whose
+/// webhook events it missed (a webhook created after the run started).
+/// GitHub only. The relay answers 404 (`unknown run`, `no hook for this
+/// repository`) when it doesn't follow the run: harmless.
+struct PushRelayRunJobs: Encodable, Equatable, Sendable {
+
+    /// The relay's job states (its `JobState`).
+    enum State: String, Encodable, Equatable, Sendable {
+        case queued, waiting, manual, running, succeeded, failed, cancelled, skipped, neutral
+    }
+
+    struct Job: Encodable, Equatable, Sendable {
+        /// The GitHub job id (1–64 characters).
+        let id: String
+        /// Non-blank, at most `maxNameLength` characters.
+        let name: String
+        let state: State
+        /// Unix seconds; `nil` before the job started (sent as `null`).
+        let startedAt: Int?
+
+        enum CodingKeys: String, CodingKey { case id, name, state, startedAt }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(id, forKey: .id)
+            try container.encode(name, forKey: .name)
+            try container.encode(state, forKey: .state)
+            try container.encode(startedAt, forKey: .startedAt)
+        }
+    }
+
+    /// The relay's limits.
+    static let maxJobs = 100
+    static let maxNameLength = 256
+    static let maxIdLength = 64
+    static let attemptRange = 1...10_000
+
+    /// `CIRunActivityAttributes.runKey`.
+    let runKey: String
+    let attempt: Int
+    let jobs: [Job]
+}
+
+/// The relay's answer to `POST /v1/run-jobs`.
+struct PushRelayRunJobsResult: Decodable, Equatable, Sendable {
+    var ok: Bool?
+    /// Jobs the relay added to its run.
+    var merged: Int?
+    /// Jobs whose state it changed.
+    var updated: Int?
+}

@@ -299,6 +299,15 @@ final class MockPushRelayClient: PushRelayClienting {
         activityTokensSent.append((runKey, token))
     }
 
+    var runJobsError: PushRelayError?
+    private(set) var runJobsReports: [PushRelayRunJobs] = []
+
+    func reportRunJobs(_ report: PushRelayRunJobs) async throws -> PushRelayRunJobsResult {
+        runJobsReports.append(report)
+        if let runJobsError { throw runJobsError }
+        return PushRelayRunJobsResult(ok: true, merged: 0, updated: report.jobs.count)
+    }
+
     func createHook(_ request: PushRelayHookRequest) async throws -> PushRelayHook {
         createdHooks.append(request)
         if let createHookError { throw createHookError }

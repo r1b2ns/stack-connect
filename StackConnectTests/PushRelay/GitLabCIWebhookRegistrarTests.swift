@@ -142,7 +142,9 @@ final class GitLabCIWebhookRegistrarTests: XCTestCase {
     }
 
     func testForbiddenIsMissingPermission() async {
+        // A refused list falls back to creating, refused too.
         transport.on(hooksPath, method: "GET", status: 403, body: #"{"message":"403 Forbidden"}"#)
+        transport.on(hooksPath, method: "POST", status: 403, body: #"{"message":"403 Forbidden"}"#)
 
         do {
             _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)

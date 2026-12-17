@@ -683,25 +683,75 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
         }
     }
 
-    /// `config.url` already on the host: updated (events, secret, active);
-    /// else created.
+    /// The repository's webhook for `hook.url` (`RelayWebhookPlan`): the one
+    /// already delivering there is updated (events, secret, active); else a
+    /// relay webhook left on a former relay host is updated to the new URL
+    /// instead of piling up a new one; else one is created. Then the other
+    /// leftover relay webhooks go, best effort. GitHub / GitLab: a token
+    /// that can't list the webhooks (403 / 404) creates one; one that can't
+    /// update a leftover creates one too, and can't-delete leaves it.
     private func reconcile(_ hook: PushRelayHook, in repository: CodeRepository, events: [String],
                            manager: any CodeHostWebhookManaging) async throws {
-        let existing = try await manager.webhooks(in: repository)
-        let match = existing.first(where: { $0.url == hook.url })
+        let host = repository.host
+        let existing: [CodeHostWebhook]
+        do {
+            existing = try await manager.webhooks(in: repository)
+        } catch let error where host != .azureDevOps && Self.isPermissionRefusal(error) {
+            Log.print.notice("[PushRelay] Webhooks not listed on \(host.rawValue, privacy: .public) (permission): creating one")
+            existing = []
+        }
+        let plan = RelayWebhookPlan.make(relayURL: hook.url, existing: existing, host: host)
+        var toDelete = plan.delete
         try await Self.withoutSecurityEventsOnRefusal(events) { events in
             let config = CodeHostWebhookConfig(url: hook.url, secret: hook.secret, events: events)
-            if let match {
+            if let match = plan.update {
                 do {
                     try await manager.updateWebhook(id: match.id, in: repository, config: config)
+                    if plan.reusesLeftover {
+                        Log.print.info("[PushRelay] Webhook of a former relay host updated in place on \(host.rawValue, privacy: .public)")
+                    }
                 } catch AzureServiceHookError.deleteRefused {
                     // Every missing subscription was created; those Azure
                     // refused to delete stay (the relay drops muted events).
                     Log.print.notice("[PushRelay] Azure DevOps refused to delete some subscriptions while reconciling: kept")
+                } catch let error where plan.reusesLeftover && Self.isPermissionRefusal(error) {
+                    // The leftover can't be edited (or is gone): a new one,
+                    // and the leftover is deleted below if allowed.
+                    Log.print.notice("[PushRelay] Former relay webhook not updated (permission): creating one")
+                    _ = try await manager.createWebhook(in: repository, config: config)
+                    if !toDelete.contains(match) { toDelete.insert(match, at: 0) }
                 }
             } else {
                 _ = try await manager.createWebhook(in: repository, config: config)
             }
+        }
+        await deleteLeftoverWebhooks(toDelete, in: repository, host: host, manager: manager)
+    }
+
+    /// Relay webhooks no longer in use on the repository, best effort: a
+    /// refusal is logged and the webhook stays.
+    private func deleteLeftoverWebhooks(_ hooks: [CodeHostWebhook], in repository: CodeRepository, host: CodeHostKind,
+                                        manager: any CodeHostWebhookManaging) async {
+        guard !hooks.isEmpty else { return }
+        var deleted = 0
+        for leftover in hooks {
+            do {
+                try await manager.deleteWebhook(id: leftover.id, in: repository)
+                deleted += 1
+            } catch {
+                let category = CodeHostError.from(error).analyticsFailure.category.rawValue
+                Log.print.notice("[PushRelay] Leftover relay webhook not deleted on \(host.rawValue, privacy: .public): \(category, privacy: .public)")
+            }
+        }
+        Log.print.info("[PushRelay] Leftover relay webhooks deleted on \(host.rawValue, privacy: .public): \(deleted, privacy: .public) of \(hooks.count, privacy: .public)")
+    }
+
+    /// 403 / 404 on the hooks endpoints: no webhook permission (or the
+    /// webhook is gone).
+    private static func isPermissionRefusal(_ error: Error) -> Bool {
+        switch CodeHostError.from(error) {
+        case .missingScope, .notFound: return true
+        default:                       return false
         }
     }
 
