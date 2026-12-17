@@ -280,6 +280,9 @@ enum NowWidgetsCopy {
         case .betaFeedback:
             return String(localized: "now.widgets.connect.appStoreConnect", defaultValue: "Connect App Store Connect to see this widget.",
                           comment: "Now: preview of a Widgets gallery entry that needs an App Store Connect account, when none is connected.")
+        case .pipelinesHealth, .pullRequests:
+            return String(localized: "now.widgets.connect.codeHost", defaultValue: "Connect GitHub, GitLab or Azure DevOps to see this widget.",
+                          comment: "Now: preview of a Widgets gallery entry that needs a code host account, when none is connected. GitHub, GitLab and Azure DevOps are product names.")
         case .realtime, .stability, .remoteConfig:
             return String(localized: "now.widgets.connect.firebase", defaultValue: "Connect Firebase to see this widget.",
                           comment: "Now: preview of a Widgets gallery entry that needs a Firebase account, when none is connected.")
@@ -357,7 +360,11 @@ enum NowWidgetsCopy {
             return String(localized: "now.widgets.description.projectSpotlight",
                           defaultValue: "The version, CI/CD and reviews of one project you choose.",
                           comment: "Now: Widgets gallery description of the Project Spotlight widget.")
-        case .ratings, .expirations, .pipelinesHealth, .pullRequests:
+        case .pipelinesHealth:
+            return String(localized: "now.widgets.description.pipelinesHealth",
+                          defaultValue: "The latest runs of each watched repository and how many passed.",
+                          comment: "Now: Widgets gallery description of the CI/CD Health widget.")
+        case .ratings, .expirations, .pullRequests:
             return ""
         }
     }

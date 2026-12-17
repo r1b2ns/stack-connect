@@ -50,7 +50,7 @@ final class NowWidgetsViewModelTests: XCTestCase {
     func testOnlyGroupsWithAnOfferedKindShowWithLiveFirst() {
         let sut = makeSUT()
 
-        XCTAssertEqual(sut.uiState.sections.map(\.group), [.essentials, .stores, .growth], "Code and Projects wait for their Phase D task")
+        XCTAssertEqual(sut.uiState.sections.map(\.group), [.essentials, .stores, .code, .growth], "Projects only with a project")
         XCTAssertEqual(sut.uiState.sections.first?.entries.map(\.kind), [.live, .attention, .numbers, .activity, .reviews])
     }
 

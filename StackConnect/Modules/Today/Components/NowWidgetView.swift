@@ -123,6 +123,7 @@ enum NowWidgetCopy {
         case .stability:    return "checkmark.shield.fill"
         case .remoteConfig: return "slider.horizontal.3"
         case .projectSpotlight: return "folder.fill"
+        case .pipelinesHealth: return "arrow.triangle.2.circlepath"
         default:            return "square.grid.2x2"
         }
     }
@@ -137,6 +138,7 @@ enum NowWidgetCopy {
         case .stability:    return .green
         case .remoteConfig: return .teal
         case .projectSpotlight: return .blue
+        case .pipelinesHealth: return .purple
         default:            return .accentColor
         }
     }
@@ -166,6 +168,9 @@ enum NowWidgetCopy {
         case .remoteConfig:
             return String(localized: "now.widget.title.remoteConfig", defaultValue: "Remote Config",
                           comment: "Now: title of the widget that shows a Firebase project's active Remote Config template. Remote Config is a Firebase product name. The project's name follows it.")
+        case .pipelinesHealth:
+            return String(localized: "now.widget.title.pipelinesHealth", defaultValue: "CI/CD Health",
+                          comment: "Now: title of the widget that shows the recent CI/CD runs of each watched repository.")
         case .projectSpotlight:
             return String(localized: "now.widget.title.projectSpotlight", defaultValue: "Project Spotlight",
                           comment: "Now: title of the widget that shows one of the user's projects: its current version, CI/CD and reviews. The project's name follows it.")

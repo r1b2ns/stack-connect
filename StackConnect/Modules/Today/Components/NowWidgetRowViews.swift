@@ -55,6 +55,14 @@ struct NowWidgetRowView: View {
         case .projectFact(let fact):
             NowWidgetLineView(title: NowProjectFactCopy.title(fact), trailing: NowProjectFactCopy.trailing(fact),
                               trailingTint: NowProjectFactCopy.tint(fact), subtitle: NowProjectFactCopy.subtitle(fact))
+        case .pipelineHealth(let item):
+            NowWidgetLineView(title: item.repository.name, isPrivate: item.repository.visibility != .public,
+                              trailing: NowRunStatusCopy.status(item.latest), trailingTint: NowRunStatusCopy.tint(item.latest),
+                              subtitle: NowPipelinesHealthCopy.subtitle(item)) {
+                if !item.strip.isEmpty {
+                    NowRunStripView(statuses: item.strip)
+                }
+            }
         }
     }
 
@@ -218,6 +226,27 @@ struct NowPrivateLockView: View {
     }
 }
 
+/// A repository's latest runs as a strip of small bars, oldest first: green
+/// passed, red failed, grey otherwise. Part of its row (no own VoiceOver
+/// element: the row's text says the pass rate).
+struct NowRunStripView: View {
+
+    let statuses: [CodePipelineStatus]
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(Array(statuses.enumerated()), id: \.offset) { _, status in
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(NowRunStatusCopy.tint(status))
+                    .frame(height: 8)
+                    .frame(maxWidth: 28)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Copy
 
 enum NowWidgetRowCopy {
@@ -311,6 +340,59 @@ enum NowProjectFactCopy {
     /// "4.6".
     static func rating(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(1)).locale(.app))
+    }
+}
+
+enum NowRunStatusCopy {
+
+    /// A run's status in one word.
+    static func status(_ status: CodePipelineStatus) -> String {
+        switch status {
+        case .queued:
+            return String(localized: "now.run.queued", defaultValue: "Queued",
+                          comment: "Now, a CI/CD run waiting to start.")
+        case .running:
+            return String(localized: "now.run.running", defaultValue: "Running",
+                          comment: "Now, a CI/CD run in progress.")
+        case .succeeded:
+            return String(localized: "now.run.passed", defaultValue: "Passed",
+                          comment: "Now, a CI/CD run that succeeded.")
+        case .failed:
+            return String(localized: "now.run.failed", defaultValue: "Failed",
+                          comment: "Now, a CI/CD run that failed.")
+        case .cancelled:
+            return String(localized: "now.run.cancelled", defaultValue: "Cancelled",
+                          comment: "Now, a CI/CD run that was cancelled.")
+        case .skipped, .neutral:
+            return String(localized: "now.run.skipped", defaultValue: "Skipped",
+                          comment: "Now, a CI/CD run that was skipped or ended without a result.")
+        }
+    }
+
+    static func tint(_ status: CodePipelineStatus) -> Color {
+        switch status {
+        case .succeeded:          return .green
+        case .failed:             return .red
+        case .running:            return .blue
+        case .queued, .cancelled, .skipped, .neutral: return Color(.systemGray3)
+        }
+    }
+}
+
+enum NowPipelinesHealthCopy {
+
+    /// "main · 90% passed · GitHub", the branch left out when the strip
+    /// mixes every branch.
+    static func subtitle(_ item: NowPipelineHealthItem) -> String {
+        var parts: [String] = []
+        if let branch = item.branch, !branch.isEmpty { parts.append(branch) }
+        if let rate = item.passRate {
+            let percent = rate.formatted(.percent.precision(.fractionLength(0)).locale(.app))
+            parts.append(String(localized: "now.pipelines.passRate", defaultValue: "\(percent) passed",
+                                comment: "Now, CI/CD Health widget: the share of a repository's latest runs that passed. The argument is a percentage such as 90%."))
+        }
+        parts.append(item.repository.host.displayName)
+        return parts.joined(separator: " · ")
     }
 }
 

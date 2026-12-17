@@ -23,6 +23,32 @@ enum NowWidgetRowContent: Hashable {
     case betaFeedback(NowBetaFeedbackItem)
     /// One line of a project's spotlight (Project spotlight).
     case projectFact(NowProjectFact)
+    /// One repository's recent runs (CI/CD health).
+    case pipelineHealth(NowPipelineHealthItem)
+}
+
+// MARK: - CI/CD health
+
+/// One repository's recent CI runs.
+struct NowPipelineHealthItem: Hashable {
+    let repository: CodeRepository
+    /// The branch of the strip (the default one); `nil` when the strip mixes
+    /// every branch (the default one had no run).
+    let branch: String?
+    /// The latest completed runs, oldest first.
+    let strip: [CodePipelineStatus]
+    /// The latest run's status, a live one included.
+    let latest: CodePipelineStatus
+    let latestDate: Date
+
+    /// The share of the strip that passed (failed and passed runs only);
+    /// `nil` without either.
+    var passRate: Double? {
+        let passed = strip.filter { $0 == .succeeded }.count
+        let failed = strip.filter { $0 == .failed }.count
+        guard passed + failed > 0 else { return nil }
+        return Double(passed) / Double(passed + failed)
+    }
 }
 
 // MARK: - Project spotlight
@@ -211,6 +237,8 @@ struct NowWidgetData: Hashable {
     var releaseRadar: [NowWidgetRow] = []
     /// Beta feedback's rows, newest first.
     var betaFeedback: [NowWidgetRow] = []
+    /// CI/CD health's rows: failing repositories first.
+    var pipelinesHealth: [NowWidgetRow] = []
     /// The account types the user has connected (the gallery's "Connect …"
     /// entries, Q5).
     var connectedProviders: Set<ProviderType> = []
@@ -237,6 +265,7 @@ struct NowWidgetData: Hashable {
         switch configuration.kind {
         case .releaseRadar: return .rows(releaseRadar)
         case .betaFeedback: return .rows(betaFeedback)
+        case .pipelinesHealth: return .rows(pipelinesHealth)
         case .realtime:
             return project(for: configuration.target) { $0.metrics?.realtimeTotal != nil }.map(NowWidgetBody.realtime)
         case .stability:
@@ -284,6 +313,7 @@ struct NowWidgetData: Hashable {
         switch kind {
         case .releaseRadar: return releaseRadar
         case .betaFeedback: return betaFeedback
+        case .pipelinesHealth: return pipelinesHealth
         default:            return []
         }
     }
@@ -310,6 +340,7 @@ struct NowWidgetDataReader: NowWidgetDataReading {
         data.firebaseProjects = await NowFirebaseProjectsReader(snapshot: snapshot).projects(context: context, storage: storage)
         let codeHost = await NowCodeHostData.load(storage: storage, context: context, featureFlags: featureFlags)
         let reviews = await NowStoreReviewsReader.rows(storage: storage, context: context)
+        data.pipelinesHealth = NowPipelinesHealthReader.rows(codeHost)
         data.projectsEnabled = featureFlags.isEnabled(.projects)
         data.projects = await NowProjectSpotlightReader(storage: storage, featureFlags: featureFlags)
             .spotlights(context: context, releaseRadar: data.releaseRadar, codeHost: codeHost, reviews: reviews)
