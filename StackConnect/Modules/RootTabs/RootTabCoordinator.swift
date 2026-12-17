@@ -18,14 +18,14 @@ enum RootTab: String, CaseIterable, Hashable {
     /// The Settings screen as a tab root.
     case settings
 
-    /// The tab's title. The first tab is "Today" while flag `today` is ON
-    /// (its root is the Today feed), "Apps" otherwise; its raw value never
+    /// The tab's title. The first tab is "Now" while flag `today` is ON
+    /// (its root is the Now board), "Apps" otherwise; its raw value never
     /// changes (saved selection, analytics).
     func title(featureFlags: FeatureFlags) -> String {
         switch self {
         case .accounts:
             return featureFlags.isEnabled(.today)
-                ? String(localized: "today.tab.title", defaultValue: "Today", comment: "Today tab title and screen title (flag today): the feed of what is live, what needs attention and the numbers of every account. Kept as \"Today\" in every language (product name).")
+                ? String(localized: "today.tab.title", defaultValue: "Now", comment: "Now tab title and screen title (flag today): the board of widgets with what is live, what needs attention and the numbers of every account. Kept as \"Now\" in every language (product name).")
                 : String(localized: "Apps")
         case .projects:      return StackProjectCopy.title
         case .authenticator: return String(localized: "Authenticator", comment: "Authenticator tab title and screen title.")
@@ -33,11 +33,11 @@ enum RootTab: String, CaseIterable, Hashable {
         }
     }
 
-    /// The tab's SF Symbol: `sun.max` for Today (flag `today` ON),
+    /// The tab's SF Symbol: `dot.radiowaves.left.and.right` for Now (flag `today` ON),
     /// `apps.iphone` for Apps.
     func systemImage(featureFlags: FeatureFlags) -> String {
         switch self {
-        case .accounts:      return featureFlags.isEnabled(.today) ? "sun.max" : "apps.iphone"
+        case .accounts:      return featureFlags.isEnabled(.today) ? "dot.radiowaves.left.and.right" : "apps.iphone"
         case .projects:      return "square.stack.3d.up"
         case .authenticator: return "lock.shield"
         case .settings:      return "gearshape"

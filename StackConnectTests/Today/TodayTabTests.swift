@@ -29,11 +29,11 @@ final class TodayTabTests: XCTestCase {
         XCTAssertEqual(RootTab.accounts.systemImage(featureFlags: flags), "apps.iphone")
     }
 
-    func testFirstTabIsTodayWithTheFlagOn() {
+    func testFirstTabIsNowWithTheFlagOn() {
         let flags = FeatureFlags.testing([.today: true])
 
-        XCTAssertEqual(RootTab.accounts.title(featureFlags: flags), "Today")
-        XCTAssertEqual(RootTab.accounts.systemImage(featureFlags: flags), "sun.max")
+        XCTAssertEqual(RootTab.accounts.title(featureFlags: flags), "Now")
+        XCTAssertEqual(RootTab.accounts.systemImage(featureFlags: flags), "dot.radiowaves.left.and.right")
     }
 
     func testTheFirstTabKeepsItsRawValueAndAnalyticsDestination() {
@@ -56,8 +56,8 @@ final class TodayTabTests: XCTestCase {
         let off = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: .testing([.today: false]))
 
         XCTAssertTrue(on.showsToday)
-        XCTAssertEqual(on.title(for: .accounts), "Today")
-        XCTAssertEqual(on.systemImage(for: .accounts), "sun.max")
+        XCTAssertEqual(on.title(for: .accounts), "Now")
+        XCTAssertEqual(on.systemImage(for: .accounts), "dot.radiowaves.left.and.right")
         XCTAssertFalse(off.showsToday)
         XCTAssertEqual(off.systemImage(for: .accounts), "apps.iphone")
     }

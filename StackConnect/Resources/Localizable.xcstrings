@@ -368272,90 +368272,90 @@
       }
     },
     "today.tab.title" : {
-      "comment" : "Today tab title and screen title (flag today): the feed of what is live, what needs attention and the numbers of every account. Kept as \"Today\" in every language (product name).",
+      "comment" : "Now tab title and screen title (flag today): the board of widgets with what is live, what needs attention and the numbers of every account. Kept as \"Now\" in every language (product name).",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "Now"
           }
         }
       }

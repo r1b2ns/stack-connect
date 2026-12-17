@@ -201,7 +201,7 @@ enum FeatureFlag: String, CaseIterable {
     case projectsTab = "featureFlag.projectsTab"
 
     /// Gates Today (plan `today.md`): the first tab of the compact tab bar
-    /// is titled "Today" (`sun.max`) and its root is the Today feed — what is
+    /// is titled "Now" (`dot.radiowaves.left.and.right`) and its root is the Now board — what is
     /// live, what needs attention, the numbers and the new reviews across
     /// every connected account, built from stored data only — instead of the
     /// Apps Home. The Apps Home stays, unchanged, as "All apps and accounts",

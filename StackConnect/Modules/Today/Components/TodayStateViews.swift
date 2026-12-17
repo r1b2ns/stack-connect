@@ -82,7 +82,7 @@ struct TodayNoAccountsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            StackIconTile(systemName: "sun.max.fill", color: .orange, size: 44, font: .title2)
+            StackIconTile(systemName: "dot.radiowaves.left.and.right", color: .blue, size: 44, font: .title2)
             Text(String(localized: "today.empty.title", defaultValue: "Your day across every account",
                         comment: "Today with no account: title of the card that explains the screen."))
                 .font(.title3.weight(.semibold))
@@ -171,7 +171,7 @@ struct TodayAllAppsRow: View {
 enum TodayCopy {
     /// The screen title, same text as the tab (`RootTab.title(featureFlags:)`).
     static var title: String {
-        String(localized: "today.tab.title", defaultValue: "Today", comment: "Today tab title and screen title (flag today): the feed of what is live, what needs attention and the numbers of every account. Kept as \"Today\" in every language (product name).")
+        String(localized: "today.tab.title", defaultValue: "Now", comment: "Now tab title and screen title (flag today): the board of widgets with what is live, what needs attention and the numbers of every account. Kept as \"Now\" in every language (product name).")
     }
 
     /// Stands for an author the host doesn't name.
