@@ -364,7 +364,11 @@ enum NowWidgetsCopy {
             return String(localized: "now.widgets.description.pipelinesHealth",
                           defaultValue: "The latest runs of each watched repository and how many passed.",
                           comment: "Now: Widgets gallery description of the CI/CD Health widget.")
-        case .ratings, .expirations, .pullRequests:
+        case .pullRequests:
+            return String(localized: "now.widgets.description.pullRequests",
+                          defaultValue: "Open pull and merge requests, those waiting for your review first.",
+                          comment: "Now: Widgets gallery description of the Pull Requests widget.")
+        case .ratings, .expirations:
             return ""
         }
     }

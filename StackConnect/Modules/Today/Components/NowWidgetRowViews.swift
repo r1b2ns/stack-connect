@@ -63,6 +63,10 @@ struct NowWidgetRowView: View {
                     NowRunStripView(statuses: item.strip)
                 }
             }
+        case .pullRequest(let item):
+            NowWidgetLineView(title: NowPullRequestCopy.title(item), isPrivate: item.repository.visibility != .public,
+                              trailing: NowPullRequestCopy.trailing(item), trailingTint: NowPullRequestCopy.tint(item),
+                              subtitle: NowPullRequestCopy.subtitle(item))
         }
     }
 
@@ -392,6 +396,48 @@ enum NowPipelinesHealthCopy {
                                 comment: "Now, CI/CD Health widget: the share of a repository's latest runs that passed. The argument is a percentage such as 90%."))
         }
         parts.append(item.repository.host.displayName)
+        return parts.joined(separator: " · ")
+    }
+}
+
+enum NowPullRequestCopy {
+
+    /// "#212 Fix login with passkey" ("!88 …" on GitLab).
+    static func title(_ item: NowPullRequestItem) -> String {
+        "\(item.repository.host.pullRequestReference(item.pull.number)) \(item.pull.title)"
+    }
+
+    /// "To Review", "Draft", else how long it has been open.
+    static func trailing(_ item: NowPullRequestItem) -> String? {
+        if item.role == .reviewRequested {
+            return String(localized: "now.pullRequest.toReview", defaultValue: "To Review",
+                          comment: "Now, Pull Requests widget: a pull request the user is asked to review.")
+        }
+        if item.pull.isDraft {
+            return String(localized: "now.pullRequest.draft", defaultValue: "Draft",
+                          comment: "Now, Pull Requests widget: a draft pull request.")
+        }
+        return item.pull.createdAt?.formatted(.relative(presentation: .named, unitsStyle: .abbreviated).locale(.app))
+    }
+
+    static func tint(_ item: NowPullRequestItem) -> Color {
+        item.role == .reviewRequested ? .blue : .secondary
+    }
+
+    /// "orbit-ios · Awaiting your review", "orbit-ios · Opened by you",
+    /// "orbit-ios · octocat".
+    static func subtitle(_ item: NowPullRequestItem) -> String {
+        var parts = [item.repository.name]
+        switch item.role {
+        case .reviewRequested:
+            parts.append(String(localized: "now.pullRequest.awaitingReview", defaultValue: "Awaiting your review",
+                                comment: "Now, Pull Requests widget: the user is asked to review this pull request."))
+        case .mine:
+            parts.append(String(localized: "now.pullRequest.mine", defaultValue: "Opened by you",
+                                comment: "Now, Pull Requests widget: the user opened this pull request."))
+        case .other:
+            if let author = item.pull.author, !author.isEmpty { parts.append(author) }
+        }
         return parts.joined(separator: " · ")
     }
 }

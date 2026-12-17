@@ -25,6 +25,26 @@ enum NowWidgetRowContent: Hashable {
     case projectFact(NowProjectFact)
     /// One repository's recent runs (CI/CD health).
     case pipelineHealth(NowPipelineHealthItem)
+    /// One open pull / merge request (Pull requests).
+    case pullRequest(NowPullRequestItem)
+}
+
+// MARK: - Pull requests
+
+/// One open pull / merge request and what it asks of the token owner.
+struct NowPullRequestItem: Hashable {
+
+    enum Role: Hashable {
+        /// The token owner is asked to review it.
+        case reviewRequested
+        /// The token owner opened it.
+        case mine
+        case other
+    }
+
+    let pull: CodePullRequest
+    let repository: CodeRepository
+    let role: Role
 }
 
 // MARK: - CI/CD health
@@ -239,6 +259,8 @@ struct NowWidgetData: Hashable {
     var betaFeedback: [NowWidgetRow] = []
     /// CI/CD health's rows: failing repositories first.
     var pipelinesHealth: [NowWidgetRow] = []
+    /// Pull requests' rows: awaiting the user's review first.
+    var pullRequests: [NowWidgetRow] = []
     /// The account types the user has connected (the gallery's "Connect …"
     /// entries, Q5).
     var connectedProviders: Set<ProviderType> = []
@@ -266,6 +288,7 @@ struct NowWidgetData: Hashable {
         case .releaseRadar: return .rows(releaseRadar)
         case .betaFeedback: return .rows(betaFeedback)
         case .pipelinesHealth: return .rows(pipelinesHealth)
+        case .pullRequests: return .rows(pullRequests)
         case .realtime:
             return project(for: configuration.target) { $0.metrics?.realtimeTotal != nil }.map(NowWidgetBody.realtime)
         case .stability:
@@ -314,6 +337,7 @@ struct NowWidgetData: Hashable {
         case .releaseRadar: return releaseRadar
         case .betaFeedback: return betaFeedback
         case .pipelinesHealth: return pipelinesHealth
+        case .pullRequests: return pullRequests
         default:            return []
         }
     }
@@ -341,6 +365,7 @@ struct NowWidgetDataReader: NowWidgetDataReading {
         let codeHost = await NowCodeHostData.load(storage: storage, context: context, featureFlags: featureFlags)
         let reviews = await NowStoreReviewsReader.rows(storage: storage, context: context)
         data.pipelinesHealth = NowPipelinesHealthReader.rows(codeHost)
+        data.pullRequests = NowPullRequestsReader.rows(codeHost)
         data.projectsEnabled = featureFlags.isEnabled(.projects)
         data.projects = await NowProjectSpotlightReader(storage: storage, featureFlags: featureFlags)
             .spotlights(context: context, releaseRadar: data.releaseRadar, codeHost: codeHost, reviews: reviews)
