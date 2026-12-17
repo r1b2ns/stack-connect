@@ -53,6 +53,11 @@ struct NowWidgetListView<ViewModel: NowWidgetListViewModelProtocol>: View {
         .onAppear { viewModel.appeared() }
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
+        .nowUndoToast(state.undo) {
+            viewModel.undoDismiss()
+        } onExpire: { undo in
+            viewModel.expireUndo(undo)
+        }
         .accessibilityIdentifier("nowWidgetList.\(state.kind.analyticsValue)")
     }
 
@@ -78,8 +83,18 @@ struct NowWidgetListView<ViewModel: NowWidgetListViewModelProtocol>: View {
             .padding(.top, 40)
         } else {
             LazyVStack(alignment: .leading, spacing: 12) {
+                if state.isDismissible {
+                    Text(NowSwipeCopy.help)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+                        .accessibilityIdentifier("nowWidgetList.swipeHelp")
+                }
                 ForEach(state.items) { item in
                     buildCard(item)
+                        .nowSwipeToDismiss(isEnabled: item.card.section.isDismissible) { method in
+                            viewModel.dismiss(item, method: method)
+                        }
                 }
             }
         }
@@ -90,14 +105,10 @@ struct NowWidgetListView<ViewModel: NowWidgetListViewModelProtocol>: View {
         switch item.card.content {
         case .review(let review):
             TodayReviewCardView(item: item, review: review, fillsWidth: true) { open(item) }
-        case .delivery(let delivery):
-            TodayDeliveryCardView(item: item, delivery: delivery) { open(item) }
-        case .pipelineRun(let pipeline) where pipeline.run.isLive:
-            TodayRunCardView(item: item, pipeline: pipeline) { open(item) }
         case .metric(let metric):
             TodayMetricTileView(metric: metric, action: item.card.destination == .none ? nil : { open(item) })
         default:
-            TodayEventCardView(item: item) { open(item) }
+            TodayFeedCardView(item: item) { open(item) }
         }
     }
 

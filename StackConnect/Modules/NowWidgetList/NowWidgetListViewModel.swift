@@ -14,6 +14,13 @@ protocol NowWidgetListViewModelProtocol: ObservableObject {
     /// navigating is the View's job.
     @discardableResult
     func open(_ item: TodayFeedCard) -> TodayDestination
+    /// Dismisses a Live or Needs attention item (plan `now-tab.md` §3); the
+    /// same ids as Now, so it leaves Now too. The Undo toast shows.
+    func dismiss(_ item: TodayFeedCard, method: NowDismissMethod)
+    /// Undo of the toast's dismissal: the item shows again.
+    func undoDismiss()
+    /// The toast's time is up (`undo` is the one it showed).
+    func expireUndo(_ undo: NowDismissUndo)
 }
 
 // MARK: - UiState
@@ -23,8 +30,13 @@ struct NowWidgetListUiState {
     /// Every item of the widget, newest first, not limited.
     var items: [TodayFeedCard] = []
     var hasLoaded = false
+    /// The Undo toast after a dismissal; `nil` when none shows.
+    var undo: NowDismissUndo?
 
     var isEmpty: Bool { items.isEmpty }
+    /// Live and Needs attention items can be swiped away (the help line
+    /// under the title says so).
+    var isDismissible: Bool { kind.section?.isDismissible ?? false }
 }
 
 // MARK: - Implementation
@@ -47,6 +59,8 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
     private var cards: [TodayCard] = []
     /// `newSince` as the opening, with the ids opened so far.
     private var readState: TodayReadState
+    /// The dismissal saves, in order. Internal for tests.
+    private(set) var pendingDismissalSave: Task<Void, Never>?
 
     init(
         kind: NowWidgetKind,
@@ -107,6 +121,37 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
         }
         rebuild()
         return item.card.destination
+    }
+
+    func dismiss(_ item: TodayFeedCard, method: NowDismissMethod) {
+        guard item.card.section.isDismissible, !readState.isDismissed(item.id) else { return }
+        analytics.track(NowCardDismissal.event(item.card, method: method, on: .nowWidgetList))
+        readState.dismiss(item.id)
+        saveDismissal(item.id, dismissed: true)
+        rebuild()
+        uiState.undo = NowDismissUndo(cardId: item.id)
+    }
+
+    func undoDismiss() {
+        guard let undo = uiState.undo else { return }
+        uiState.undo = nil
+        readState.undismiss(undo.cardId)
+        saveDismissal(undo.cardId, dismissed: false)
+        rebuild()
+    }
+
+    func expireUndo(_ undo: NowDismissUndo) {
+        guard uiState.undo == undo else { return }
+        uiState.undo = nil
+    }
+
+    private func saveDismissal(_ cardId: String, dismissed: Bool) {
+        let previous = pendingDismissalSave
+        let store = readStateStore
+        pendingDismissalSave = Task {
+            await previous?.value
+            await NowCardDismissal.save(cardId, dismissed: dismissed, store: store)
+        }
     }
 
     // MARK: - Building

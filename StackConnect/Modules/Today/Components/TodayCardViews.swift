@@ -41,6 +41,28 @@ private struct TodaySectionLabelStyle: LabelStyle {
     }
 }
 
+// MARK: - Feed card
+
+/// A Live, Needs attention or Activity card in the view its content needs:
+/// a delivery's tracker card, a live run's card, or the event card. Now and
+/// the full lists share it.
+struct TodayFeedCardView: View {
+
+    let item: TodayFeedCard
+    let action: () -> Void
+
+    var body: some View {
+        switch item.card.content {
+        case .delivery(let delivery):
+            TodayDeliveryCardView(item: item, delivery: delivery, action: action)
+        case .pipelineRun(let pipeline) where pipeline.run.isLive:
+            TodayRunCardView(item: item, pipeline: pipeline, action: action)
+        default:
+            TodayEventCardView(item: item, action: action)
+        }
+    }
+}
+
 // MARK: - Event card
 
 /// A Live, Needs attention or Activity card: icon, title, status, time and
@@ -49,6 +71,9 @@ struct TodayEventCardView: View {
 
     let item: TodayFeedCard
     let action: () -> Void
+    /// The swipe the card sits in (Live, Needs attention): a tap ending a
+    /// swipe, or on an open one, does not open the card.
+    @Environment(\.nowSwipeTapGate) private var tapGate
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var presentation: TodayCardPresentation { TodayCardPresentation(card: item.card) }
@@ -56,7 +81,7 @@ struct TodayEventCardView: View {
     private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        Button(action: action) {
+        Button { tapGate.perform(action) } label: {
             buildContent()
                 .stackSurface()
         }

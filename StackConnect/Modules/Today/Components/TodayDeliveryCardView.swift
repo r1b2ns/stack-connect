@@ -13,10 +13,13 @@ struct TodayDeliveryCardView: View {
     let item: TodayFeedCard
     let delivery: Delivery
     let action: () -> Void
+    /// The swipe the card sits in (Live, Needs attention): a tap ending a
+    /// swipe, or on an open one, does not open the card.
+    @Environment(\.nowSwipeTapGate) private var tapGate
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        Button(action: action) {
+        Button { tapGate.perform(action) } label: {
             buildContent()
                 .stackSurface()
         }

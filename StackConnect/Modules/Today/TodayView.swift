@@ -57,6 +57,9 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     @State private var hasAppeared = false
 
     private var isRegularWidth: Bool { horizontalSizeClass == .regular }
+    /// Swipe to dismiss on Live and Needs attention; edit mode (Phase C)
+    /// turns it off.
+    private var isSwipeEnabled: Bool { true }
 
     var body: some View {
         if embedsNavigationStack {
@@ -118,6 +121,11 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         }
         .onChange(of: scenePhase) { _, phase in
             viewModel.setVisible(isOnScreen && phase == .active)
+        }
+        .nowUndoToast(viewModel.uiState.undo) {
+            viewModel.undoDismiss()
+        } onExpire: { undo in
+            viewModel.expireUndo(undo)
         }
         .homePresentations(viewModel: homeViewModel)
         .homeAddAccountPresentation(coordinator: coordinator)
@@ -218,13 +226,10 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
                 buildReviewCarousel(section.cards, isTwoColumns: isTwoColumns)
             case .live, .attention, .activity:
                 ForEach(section.cards) { item in
-                    if case .delivery(let delivery) = item.card.content {
-                        TodayDeliveryCardView(item: item, delivery: delivery) { open(item) }
-                    } else if case .pipelineRun(let pipeline) = item.card.content, pipeline.run.isLive {
-                        TodayRunCardView(item: item, pipeline: pipeline) { open(item) }
-                    } else {
-                        TodayEventCardView(item: item) { open(item) }
-                    }
+                    TodayFeedCardView(item: item) { open(item) }
+                        .nowSwipeToDismiss(isEnabled: isSwipeEnabled && item.card.section.isDismissible) { method in
+                            viewModel.dismiss(item, method: method)
+                        }
                 }
             }
         } footer: {

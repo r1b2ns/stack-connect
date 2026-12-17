@@ -52,6 +52,14 @@ protocol TodayViewModelProtocol: ObservableObject {
     /// View's job.
     @discardableResult
     func openAllApps() -> TodayDestination
+    /// Dismisses a Live or Needs attention card (plan `now-tab.md` §3): it
+    /// leaves Now and the full lists, the next card moves up, the Undo toast
+    /// shows. Only hides it: nothing changes in the store or code host.
+    func dismiss(_ card: TodayFeedCard, method: NowDismissMethod)
+    /// Undo of the toast's dismissal: the card shows again.
+    func undoDismiss()
+    /// The toast's time is up (`undo` is the one it showed).
+    func expireUndo(_ undo: NowDismissUndo)
     /// Adds a widget at the end of Now and saves the layout. `false` when the
     /// same widget is already there or its kind isn't offered yet.
     @discardableResult
@@ -81,6 +89,8 @@ struct TodayUiState {
     var newSince: Date?
     /// Now's widgets and their order (plan `now-tab.md` §2).
     var layout = NowWidgetLayout.makeDefault()
+    /// The Undo toast after a dismissal; `nil` when none shows.
+    var undo: NowDismissUndo?
 
     /// The widgets on screen: the layout's, in its order, each with its
     /// section; a widget without cards is not shown.
@@ -126,6 +136,9 @@ final class TodayViewModel: TodayViewModelProtocol {
     /// The read state with `lastOpenedAt` as it was when Today appeared, so
     /// "new" marks stay while the user looks (the stored one moves to now).
     private var readState = TodayReadState.empty
+    /// The dismissal saves, in order (a dismissal and its Undo must not
+    /// land the other way round). Internal for tests.
+    private(set) var pendingDismissalSave: Task<Void, Never>?
     /// The last input, to rebuild the feed without reading storage again
     /// (a card opened, "See all").
     private var lastInput: TodayFeedBuilder.Input?
@@ -340,6 +353,37 @@ final class TodayViewModel: TodayViewModelProtocol {
         switch kind {
         case .reviews: return .allReviews
         default:       return .nowWidgetList(kind, newSince: readState.lastOpenedAt)
+        }
+    }
+
+    func dismiss(_ card: TodayFeedCard, method: NowDismissMethod) {
+        guard card.card.section.isDismissible, !readState.isDismissed(card.id) else { return }
+        analytics.track(NowCardDismissal.event(card.card, method: method, on: .today))
+        readState.dismiss(card.id)
+        saveDismissal(card.id, dismissed: true)
+        rebuild { $0.readState = readState }
+        uiState.undo = NowDismissUndo(cardId: card.id)
+    }
+
+    func undoDismiss() {
+        guard let undo = uiState.undo else { return }
+        uiState.undo = nil
+        readState.undismiss(undo.cardId)
+        saveDismissal(undo.cardId, dismissed: false)
+        rebuild { $0.readState = readState }
+    }
+
+    func expireUndo(_ undo: NowDismissUndo) {
+        guard uiState.undo == undo else { return }
+        uiState.undo = nil
+    }
+
+    private func saveDismissal(_ cardId: String, dismissed: Bool) {
+        let previous = pendingDismissalSave
+        let store = readStateStore
+        pendingDismissalSave = Task {
+            await previous?.value
+            await NowCardDismissal.save(cardId, dismissed: dismissed, store: store)
         }
     }
 

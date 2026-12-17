@@ -50,6 +50,11 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// "All apps and accounts" at the top of Now (opens the Accounts list).
     /// No parameters.
     case nowAllAppsOpened = "now_all_apps_opened"
+    /// A Live or Needs attention card was dismissed (swipe), with `widget`
+    /// (`live`, `attention`), `kind` (the card kind, as `today_card_opened`),
+    /// `provider` and `method` (`full_swipe`, `button`, `voiceover`); the
+    /// screen (`today` or `now_widget_list`) is `screen_name`.
+    case nowCardDismissed = "now_card_dismissed"
     /// The delivery tracker was opened, with `kind` (the store of its builds,
     /// or of its apps before a build matched: `testflight`, `google_play`,
     /// `app_distribution`, or `mixed`) and `state` (`running`, `waiting`, `processing`, `ready`,

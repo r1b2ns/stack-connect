@@ -33,6 +33,10 @@ enum TodaySection: Int, CaseIterable, Hashable, Sendable {
     /// Numbers is a summary and has none.
     var allowsSeeAll: Bool { NowWidgetKind(section: self).isList }
 
+    /// Cards of Live and Needs attention can be swiped away (plan
+    /// `now-tab.md` §3); the others can't.
+    var isDismissible: Bool { self == .live || self == .attention }
+
     /// Whether a card of the section can be marked "new" (§9 rule 7). Numbers
     /// are always current, never new.
     var marksNew: Bool { self != .numbers }
