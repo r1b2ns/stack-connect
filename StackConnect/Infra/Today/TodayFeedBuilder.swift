@@ -158,7 +158,9 @@ enum TodayFeedBuilder {
             )
         }
 
-        let unique = deduplicated(withoutSuperseded(input.cards))
+        // Dismissed cards leave before anything is counted or cut, so the
+        // next card moves up into the widget (plan `now-tab.md` §3.1).
+        let unique = withoutDismissed(deduplicated(withoutSuperseded(input.cards)), readState: input.readState)
         var sections: [TodayFeedSection] = []
         var newCount = 0
         for section in TodaySection.allCases {
@@ -235,6 +237,14 @@ enum TodayFeedBuilder {
         if card.priority != other.priority { return card.priority > other.priority }
         if card.date != other.date { return card.date > other.date }
         return card.id < other.id
+    }
+
+    /// Cards the user dismissed (Live, Needs attention) leave Now and the
+    /// full lists alike.
+    static func withoutDismissed(_ cards: [TodayCard], readState: TodayReadState) -> [TodayCard] {
+        guard !readState.dismissedCardIds.isEmpty else { return cards }
+        let dismissed = Set(readState.dismissedCardIds)
+        return cards.filter { !dismissed.contains($0.id) }
     }
 
     /// Rule 7: after the last opening and never opened. Before the first

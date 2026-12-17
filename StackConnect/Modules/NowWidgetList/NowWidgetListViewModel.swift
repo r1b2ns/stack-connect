@@ -84,7 +84,8 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
             cards = []
         }
         let stored = await readStateStore.load()
-        readState = TodayReadState(lastOpenedAt: newSince, seenCardIds: stored.seenCardIds)
+        readState = TodayReadState(lastOpenedAt: newSince, seenCardIds: stored.seenCardIds,
+                                   dismissedCardIds: stored.dismissedCardIds)
         rebuild()
         uiState.hasLoaded = true
     }
@@ -119,7 +120,9 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
     }
 
     private func rebuild() {
-        uiState.items = cards.map { card in
+        // The dismissed ids Now uses: a card dismissed on either screen is
+        // gone from both.
+        uiState.items = TodayFeedBuilder.withoutDismissed(cards, readState: readState).map { card in
             TodayFeedCard(card: card, isNew: TodayFeedBuilder.isNew(card, readState: readState))
         }
     }

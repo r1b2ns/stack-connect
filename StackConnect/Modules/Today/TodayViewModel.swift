@@ -192,9 +192,11 @@ final class TodayViewModel: TodayViewModelProtocol {
 
     func reappeared() async {
         let stored = await readStateStore.load()
-        // Seen ids from the store, the opening kept: "new" still means after
-        // Today's previous opening.
-        readState = TodayReadState(lastOpenedAt: readState.lastOpenedAt, seenCardIds: stored.seenCardIds)
+        // Seen and dismissed ids from the store (a full list may have
+        // changed them), the opening kept: "new" still means after Today's
+        // previous opening.
+        readState = TodayReadState(lastOpenedAt: readState.lastOpenedAt, seenCardIds: stored.seenCardIds,
+                                   dismissedCardIds: stored.dismissedCardIds)
         rebuild { $0.readState = readState }
     }
 

@@ -8,18 +8,43 @@ import Foundation
 struct TodayReadState: Codable, Hashable, Sendable {
     /// The most card ids kept; the oldest are dropped first.
     static let seenCardIdsCap = 500
+    /// The most dismissed ids kept (plan `now-tab.md` §3.1); the oldest are
+    /// dropped first. Safe because an id names one occurrence of an event
+    /// (§3.2): one old enough to be dropped has long left Live and Needs
+    /// attention.
+    static let dismissedCardIdsCap = 1_000
 
     var lastOpenedAt: Date?
     /// Opened cards, oldest first (an ordered list so the cap drops the
     /// oldest).
     private(set) var seenCardIds: [String]
+    /// Cards swiped away on Now or a full list (Live, Needs attention),
+    /// oldest first. A dismissed card never comes back; a new event has a
+    /// new id, so it shows.
+    private(set) var dismissedCardIds: [String]
 
-    init(lastOpenedAt: Date? = nil, seenCardIds: [String] = []) {
+    init(lastOpenedAt: Date? = nil, seenCardIds: [String] = [], dismissedCardIds: [String] = []) {
         self.lastOpenedAt = lastOpenedAt
         self.seenCardIds = Array(seenCardIds.suffix(Self.seenCardIdsCap))
+        self.dismissedCardIds = Array(dismissedCardIds.suffix(Self.dismissedCardIdsCap))
     }
 
     static let empty = TodayReadState()
+
+    // States saved before dismissing existed have no `dismissedCardIds`:
+    // they still load, with nothing dismissed.
+    private enum CodingKeys: String, CodingKey {
+        case lastOpenedAt, seenCardIds, dismissedCardIds
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            lastOpenedAt: try container.decodeIfPresent(Date.self, forKey: .lastOpenedAt),
+            seenCardIds: try container.decodeIfPresent([String].self, forKey: .seenCardIds) ?? [],
+            dismissedCardIds: try container.decodeIfPresent([String].self, forKey: .dismissedCardIds) ?? []
+        )
+    }
 
     func hasSeen(_ cardId: String) -> Bool {
         seenCardIds.contains(cardId)
@@ -33,6 +58,25 @@ struct TodayReadState: Codable, Hashable, Sendable {
         if seenCardIds.count > Self.seenCardIdsCap {
             seenCardIds.removeFirst(seenCardIds.count - Self.seenCardIdsCap)
         }
+    }
+
+    func isDismissed(_ cardId: String) -> Bool {
+        dismissedCardIds.contains(cardId)
+    }
+
+    /// Dismisses `cardId` (moved to the newest end), dropping the oldest ids
+    /// past the cap.
+    mutating func dismiss(_ cardId: String) {
+        dismissedCardIds.removeAll { $0 == cardId }
+        dismissedCardIds.append(cardId)
+        if dismissedCardIds.count > Self.dismissedCardIdsCap {
+            dismissedCardIds.removeFirst(dismissedCardIds.count - Self.dismissedCardIdsCap)
+        }
+    }
+
+    /// Undo of a dismissal: the card shows again.
+    mutating func undismiss(_ cardId: String) {
+        dismissedCardIds.removeAll { $0 == cardId }
     }
 }
 
