@@ -112,7 +112,7 @@ final class ProjectsListGroupsViewModelTests: XCTestCase {
         let sut = makeSUT()
         await sut.load()
 
-        sut.uiState.query = "volt"
+        sut.uiState.query = "cont"
         XCTAssertEqual(sut.uiState.sections.map(\.title), ["Clients"])
         XCTAssertEqual(sut.uiState.visibleRows.map(\.name), ["Contoso"])
 

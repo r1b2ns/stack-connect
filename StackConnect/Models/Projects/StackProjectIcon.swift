@@ -162,7 +162,7 @@ enum StackProjectIcon: Hashable, Sendable {
 
     // MARK: Initials
 
-    /// "Contoso Mobile" → "VM", "Contoso" → "V": the first letter of the first
+    /// "Contoso Mobile" → "CM", "Contoso" → "C": the first letter of the first
     /// two words, uppercased. `nil` when the name has no letter or digit.
     static func initials(of name: String) -> String? {
         let words = name

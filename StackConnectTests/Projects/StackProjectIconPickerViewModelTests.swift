@@ -52,7 +52,7 @@ final class StackProjectIconPickerViewModelTests: XCTestCase {
         XCTAssertTrue(sut.uiState.isSymbolSelected(StackProjectIcon.defaultSymbol))
         XCTAssertFalse(sut.uiState.isInitialsSelected)
         XCTAssertEqual(sut.uiState.draft.pickerColor, .orange)
-        XCTAssertEqual(sut.uiState.initials, "VM")
+        XCTAssertEqual(sut.uiState.initials, "CM")
     }
 
     // MARK: - Picking
@@ -86,7 +86,7 @@ final class StackProjectIconPickerViewModelTests: XCTestCase {
         sut.selectInitials()
 
         XCTAssertEqual(sut.uiState.draft.appearance.icon, .initials)
-        XCTAssertEqual(sut.uiState.tile.content, .initials("VM"))
+        XCTAssertEqual(sut.uiState.tile.content, .initials("CM"))
         XCTAssertTrue(sut.uiState.isInitialsSelected)
     }
 

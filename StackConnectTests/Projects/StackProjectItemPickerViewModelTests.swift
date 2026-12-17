@@ -223,7 +223,7 @@ final class StackProjectItemPickerViewModelTests: XCTestCase {
         await sut.load()
         XCTAssertTrue(sut.uiState.showsAddAccountRow)
 
-        sut.uiState.query = "volt"
+        sut.uiState.query = "cont"
 
         XCTAssertFalse(sut.uiState.showsAddAccountRow)
     }

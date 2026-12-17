@@ -75,8 +75,8 @@ final class StackProjectIconModelTests: XCTestCase {
     // MARK: - Initials
 
     func testInitials() {
-        XCTAssertEqual(StackProjectIcon.initials(of: "Contoso Mobile"), "VM")
-        XCTAssertEqual(StackProjectIcon.initials(of: "contoso"), "V")
+        XCTAssertEqual(StackProjectIcon.initials(of: "Contoso Mobile"), "CM")
+        XCTAssertEqual(StackProjectIcon.initials(of: "contoso"), "C")
         XCTAssertEqual(StackProjectIcon.initials(of: "  acme – checkout web  "), "AC")
         XCTAssertNil(StackProjectIcon.initials(of: "  — !! "))
     }
@@ -96,7 +96,7 @@ final class StackProjectIconModelTests: XCTestCase {
 
     func testTheTileOfEachKind() {
         XCTAssertEqual(tile(icon: nil), StackProjectTile(content: .symbol(StackProjectIcon.defaultSymbol), color: .pink))
-        XCTAssertEqual(tile(icon: .initials).content, .initials("VM"))
+        XCTAssertEqual(tile(icon: .initials).content, .initials("CM"))
         XCTAssertEqual(tile(icon: .symbol("leaf.fill")).content, .symbol("leaf.fill"))
         XCTAssertEqual(tile(icon: .photo(fileName: "p.jpg")).content, .photo(URL(fileURLWithPath: "/store/p.jpg")))
         XCTAssertEqual(tile(icon: .app(StackProjectFixtures.iosItem)).content,
@@ -124,7 +124,7 @@ final class StackProjectIconModelTests: XCTestCase {
 
     func testAStagedPhotoWins() {
         let staged = URL(fileURLWithPath: "/staging/s.jpg")
-        let tile = StackProjectTile(name: "V", appearance: StackProjectAppearance(icon: .initials), items: [], stagedPhoto: staged,
+        let tile = StackProjectTile(name: "C", appearance: StackProjectAppearance(icon: .initials), items: [], stagedPhoto: staged,
                                     photoURL: { URL(fileURLWithPath: $0) }, app: { _ in nil })
 
         XCTAssertEqual(tile.content, .photo(staged))

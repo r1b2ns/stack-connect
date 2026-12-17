@@ -70,7 +70,7 @@ final class ProjectsListViewModelTests: XCTestCase {
         let sut = makeSUT(statuses: MockAccountStatusProvider())
         await sut.load()
 
-        sut.uiState.query = "Volt"
+        sut.uiState.query = "Cont"
         XCTAssertFalse(sut.uiState.showsAccountsCard)
 
         sut.clearSearch()
@@ -161,7 +161,7 @@ final class ProjectsListViewModelTests: XCTestCase {
         let sut = makeSUT()
         await sut.load()
 
-        sut.uiState.query = "VOLT"
+        sut.uiState.query = "CONT"
         XCTAssertEqual(sut.uiState.visibleRows.map(\.name), ["Contoso"])
 
         sut.uiState.query = "nothing"
