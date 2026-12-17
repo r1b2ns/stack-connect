@@ -262,6 +262,10 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case syncApps = "sync_apps"
     case toggleArchive = "toggle_archive"
     case toggleFavorite = "toggle_favorite"
+    /// A repository added to a code host account's scope.
+    case importRepository = "import_repository"
+    /// A repository taken out of a code host account's scope.
+    case stopImportingRepository = "stop_importing_repository"
 
     // MARK: App Information / Privacy / Accessibility
     case updateContentRights = "update_content_rights"

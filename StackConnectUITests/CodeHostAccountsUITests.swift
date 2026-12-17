@@ -97,6 +97,55 @@ final class CodeHostAccountsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Pinned"].firstMatch.exists, "The favorite stays")
     }
 
+    // MARK: - Import scope
+
+    /// "Stop Importing" (swipe, confirmed) takes a repository out of the
+    /// account's list; "Not Imported Repositories" (under Hidden
+    /// Repositories) lists it, and "Import" puts it back.
+    func testARepositoryCanStopBeingImportedAndBeImportedAgain() {
+        app = launch(empty: false)
+        openGitHubRepositories()
+
+        let tokens = app.buttons["codeRepository.northwind-labs/design-tokens"].firstMatch
+        XCTAssertTrue(tokens.waitForExistence(timeout: 15), "The fake repositories are listed")
+        XCTAssertFalse(app.buttons["codeRepositoryList.notImportedRepositories"].firstMatch.exists,
+                       "Every repository is imported: no Not Imported row")
+
+        // Stop importing.
+        tokens.swipeLeft()
+        let stop = swipeAction("Stop Importing")
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "The Stop Importing swipe action")
+        stop.tap()
+        let confirm = app.buttons["codeRepositoryList.stopImportingConfirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "The confirmation")
+        confirm.tap()
+        XCTAssertTrue(tokens.waitForNonExistence(timeout: 10), "It leaves the list")
+
+        // The Not Imported screen, from under Hidden Repositories.
+        let notImportedRow = app.buttons["codeRepositoryList.notImportedRepositories"].firstMatch
+        var swipes = 0
+        while !(notImportedRow.exists && notImportedRow.isHittable) && swipes < 4 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(notImportedRow.waitForExistence(timeout: 5), "The Not Imported Repositories row")
+        notImportedRow.tap()
+
+        let row = app.buttons["notImportedCodeRepository.northwind-labs/design-tokens"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "It is listed as not imported")
+        XCTAssertFalse(app.buttons["notImportedCodeRepository.northwind-labs/ledger-pocket"].firstMatch.exists, "Only the left-out ones")
+
+        // Import.
+        let importButton = app.buttons["notImportedCodeRepository.import.northwind-labs/design-tokens"].firstMatch
+        XCTAssertTrue(importButton.waitForExistence(timeout: 5), "The row's Import button")
+        importButton.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["notImportedCodeRepositories.empty"].firstMatch.waitForExistence(timeout: 10),
+                      "Everything is imported again")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(tokens.waitForExistence(timeout: 10), "It is back in the list")
+    }
+
     // MARK: - Wizard
 
     func testEveryCodeHostIsOfferedByTheWizard() {

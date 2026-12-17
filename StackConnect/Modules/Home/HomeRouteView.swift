@@ -155,6 +155,8 @@ struct HomeRouteView: View {
             CodeRunsViewFactory.build(repository: repository, account: account, scope: scope, filter: filter)
         case .archivedCodeRepositories(let account):
             ArchivedCodeRepositoriesViewFactory.build(account: account)
+        case .notImportedCodeRepositories(let account):
+            NotImportedCodeRepositoriesViewFactory.build(account: account)
         case .pipelineRunDetail(let run, let repository, let account, let jobId):
             PipelineRunDetailViewFactory.build(run: run, repository: repository, account: account, jobId: jobId)
         case .codeFeed(let account):
@@ -169,10 +171,10 @@ struct HomeRouteView: View {
             TodayActivityViewFactory.build(newSince: newSince)
         case .nowWidgetList(let kind, let newSince):
             NowWidgetListViewFactory.build(kind: kind, newSince: newSince)
-        case .pullRequestComments(let target, let account):
-            PullRequestCommentsViewFactory.build(target: target, account: account)
         case .nowPipelineRuns:
             NowWidgetListViewFactory.buildPipelineRuns()
+        case .pullRequestComments(let target, let account):
+            PullRequestCommentsViewFactory.build(target: target, account: account)
         case .storeAppDetail(let app, let account):
             StoreAppDetailViewFactory.build(app: app, account: account)
         case .storeReleases(let app, let account):

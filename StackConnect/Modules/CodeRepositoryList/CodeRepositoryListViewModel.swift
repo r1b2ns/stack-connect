@@ -30,6 +30,9 @@ protocol CodeRepositoryListViewModelProtocol: ObservableObject {
     func setSearchSort(_ sort: CodeRepositorySearchSort)
     /// `result`'s row appeared: the next page when it is the last one.
     func loadMoreSearchResultsIfNeeded(after result: CodeDiscoveredRepository) async
+    /// Takes `repository` out of the account's scope (confirmed first): it
+    /// leaves the list, nothing changes on the host.
+    func stopImporting(_ repository: CodeRepository) async
 }
 
 // MARK: - Discovery
@@ -88,6 +91,8 @@ struct CodeRepositoryListUiState {
     /// The user's favorite / archived flags, keyed by `CodeRepository.id`.
     var annotations: [String: RecordAnnotation] = [:]
     var toastMessage: ToastMessage?
+    /// "Stop Importing" in flight, keyed by `CodeRepository.id`.
+    var stoppingImportIds: Set<String> = []
 
     // Discovery (`FeatureFlags.allowsCodeDiscovery`); unused when OFF.
     var isDiscoveryEnabled = false
@@ -143,6 +148,12 @@ struct CodeRepositoryListUiState {
             return CodeRepositorySearch.filter(rows, query: searchQuery)
         }
         return rows.filter { !isFavorite($0) }
+    }
+
+    /// "Not Imported Repositories" shows only for a narrowed scope: with
+    /// none (`nil`) every repository the token reaches is imported.
+    var showsNotImportedRepositories: Bool {
+        account.appsBundles?.isEmpty == false
     }
 
     /// Every repository is archived: the empty state offers the archived
@@ -287,6 +298,7 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
     private let now: () -> Date
     private let featureFlags: FeatureFlags
     private let searchDebounce: Duration
+    private let importer: any CodeRepositoryImporting
     private var cancellables = Set<AnyCancellable>()
     /// The pending / running search on the whole host (tests await it).
     private(set) var searchTask: Task<Void, Never>?
@@ -308,6 +320,7 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
         featureFlags: FeatureFlags = .shared,
         flagChanges: AnyPublisher<Void, Never>? = nil,
         searchDebounce: Duration = CodeRepositoryListViewModel.defaultSearchDebounce,
+        importer: (any CodeRepositoryImporting)? = nil,
         now: @escaping () -> Date = Date.init
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -322,6 +335,9 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
         self.now = now
         self.featureFlags = featureFlags
         self.searchDebounce = searchDebounce
+        self.importer = importer ?? CodeRepositoryImportService.live(
+            storage: storage, keychain: keychain, providers: self.providers, notificationCenter: notificationCenter
+        )
         uiState.locationLabel = CodeHostCredentials.load(accountId: account.id, keychain: keychain)?.locationLabel
         uiState.isDiscoveryEnabled = featureFlags.allowsCodeDiscovery
 
@@ -340,6 +356,16 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 Task { await self?.loadAnnotations() }
+            }
+            .store(in: &cancellables)
+        // A repository imported (Not Imported Repositories) or no longer
+        // imported (a repository's settings): the account and its list
+        // follow, from storage.
+        notificationCenter.publisher(for: .codeRepositoryScopeDidChange)
+            .filter { ($0.object as? String) == accountId }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                Task { await self?.scopeDidChange() }
             }
             .store(in: &cancellables)
         // Starred / watched (or forked) from a repository home: the Starred
@@ -668,6 +694,40 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
             return false
         }
         return true
+    }
+
+    // MARK: - Scope
+
+    func stopImporting(_ repository: CodeRepository) async {
+        guard !uiState.stoppingImportIds.contains(repository.id) else { return }
+        uiState.stoppingImportIds.insert(repository.id)
+        defer { uiState.stoppingImportIds.remove(repository.id) }
+        do {
+            let account = try await importer.stopImporting(repository, account: uiState.account)
+            uiState.account = account
+            uiState.repositories.removeAll { CodeRepository.isSameId($0.id, repository.id) }
+            uiState.summaries[repository.id] = nil
+            uiState.toastMessage = ToastMessage(NotImportedCodeRepositoriesCopy.stoppedToast, icon: NotImportedCodeRepositoriesCopy.stopImportingSystemImage)
+            analytics.track(.action(.stopImportingRepository, on: .codeRepositoryList, result: .success))
+        } catch {
+            let message = (error as? CodeRepositoryImportError)?.message(host: uiState.host ?? .github)
+                ?? CodeHostError.from(error).message(host: uiState.host ?? .github)
+            uiState.toastMessage = ToastMessage(message, icon: "exclamationmark.triangle.fill")
+            analytics.track(.action(.stopImportingRepository, on: .codeRepositoryList, result: .failure))
+        }
+    }
+
+    /// The scope changed elsewhere: the stored account, and the stored list
+    /// within it (no host call).
+    func scopeDidChange() async {
+        guard let stored: AccountModel = try? await storage.fetch(AccountModel.self, id: uiState.account.id) else { return }
+        uiState.account = stored
+        if let cached = await loadCache() {
+            uiState.repositories = cached.repositories.filter(stored.allowsRepository)
+            uiState.summaries = cached.summaries
+        } else {
+            uiState.repositories = uiState.repositories.filter(stored.allowsRepository)
+        }
     }
 
     // MARK: - Row extras

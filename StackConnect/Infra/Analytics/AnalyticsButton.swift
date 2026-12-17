@@ -548,6 +548,13 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case unarchive = "unarchive"
     case favorite = "favorite"
     case archivedApps = "archived_apps"
+    /// A code host account's "Not Imported Repositories" row.
+    case notImportedRepositories = "not_imported_repositories"
+    /// "Import" on a repository not in the account's scope.
+    case importRepository = "import_repository"
+    /// "Stop Importing" on one of the account's repositories (opens the
+    /// confirmation).
+    case stopImportingRepository = "stop_importing_repository"
 
     // MARK: App Detail
     case appInformation = "app_information"

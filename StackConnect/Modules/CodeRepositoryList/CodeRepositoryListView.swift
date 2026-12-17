@@ -38,6 +38,8 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var reconnectCoordinator: AccountReconnectCoordinator
     @EnvironmentObject private var homeCoordinator: HomeCoordinator
+    /// The repository whose "Stop Importing" waits for its confirmation.
+    @State private var repositoryToStopImporting: CodeRepository?
 
     private var state: CodeRepositoryListUiState { viewModel.uiState }
 
@@ -67,6 +69,19 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
                 message: String(localized: "Syncing repositories…", comment: "Code host account: toast while the repository list refreshes.")
             )
             .toast(message: $viewModel.uiState.toastMessage)
+            .alert(
+                repositoryToStopImporting.map(NotImportedCodeRepositoriesCopy.stopImportingConfirmTitle) ?? "",
+                isPresented: Binding(get: { repositoryToStopImporting != nil }, set: { if !$0 { repositoryToStopImporting = nil } }),
+                presenting: repositoryToStopImporting
+            ) { repository in
+                Button(NotImportedCodeRepositoriesCopy.stopImportingTitle, role: .destructive) {
+                    Task { await viewModel.stopImporting(repository) }
+                }
+                .accessibilityIdentifier("codeRepositoryList.stopImportingConfirm")
+                Button(NotImportedCodeRepositoriesCopy.cancel, role: .cancel) {}
+            } message: { _ in
+                Text(NotImportedCodeRepositoriesCopy.stopImportingConfirmMessage)
+            }
     }
 
     private var isRunningOnMac: Bool {
@@ -176,10 +191,29 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
                     accessibilityIdentifier: ArchivedCodeRepositoriesCopy.accessibilityIdentifier
                 ) {
                     homeCoordinator.navigateToArchivedCodeRepositories(state.account)
+                } extraRows: {
+                    if state.showsNotImportedRepositories {
+                        buildNotImportedRow()
+                    }
                 }
             }
         }
         .listStyle(.insetGrouped)
+    }
+
+    /// "Not Imported Repositories ›", under "Hidden Repositories".
+    private func buildNotImportedRow() -> some View {
+        StackTrackedButton(.notImportedRepositories, on: .codeRepositoryList) {
+            homeCoordinator.navigateToNotImportedCodeRepositories(state.account)
+        } label: {
+            StackListRow(
+                icon: NotImportedCodeRepositoriesCopy.systemImage,
+                iconColor: .blue,
+                title: NotImportedCodeRepositoriesCopy.title
+            )
+        }
+        .foregroundStyle(.primary)
+        .accessibilityIdentifier(NotImportedCodeRepositoriesCopy.accessibilityIdentifier)
     }
 
     /// Favorites, then the repositories: the list without discovery.
@@ -402,6 +436,7 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
         .accessibilityIdentifier("codeRepository.\(repository.fullPath)")
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if canArchive(repository) {
+                buildStopImportingButton(repository)
                 buildArchiveButton(repository)
             }
             buildFavoriteButton(repository)
@@ -410,6 +445,8 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
             buildFavoriteButton(repository)
             if canArchive(repository) {
                 buildArchiveButton(repository)
+                Divider()
+                buildStopImportingButton(repository)
             }
         }
         .task { await viewModel.loadSummaryIfNeeded(for: repository) }
@@ -473,6 +510,19 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
                   systemImage: StackHideAction.systemImage(isHidden: isArchived))
         }
         .tint(.gray)
+    }
+
+    /// Takes the repository out of the account's scope, after the alert.
+    /// Only the account's own repositories (as hide).
+    private func buildStopImportingButton(_ repository: CodeRepository) -> some View {
+        StackTrackedButton(.stopImportingRepository, on: .codeRepositoryList) {
+            repositoryToStopImporting = repository
+        } label: {
+            Label(NotImportedCodeRepositoriesCopy.stopImportingTitle, systemImage: NotImportedCodeRepositoriesCopy.stopImportingSystemImage)
+        }
+        .tint(.red)
+        .disabled(state.stoppingImportIds.contains(repository.id))
+        .accessibilityIdentifier("codeRepositoryList.stopImporting.\(repository.fullPath)")
     }
 
     /// A failed sync above a cached list (an expired token, a rate limit).

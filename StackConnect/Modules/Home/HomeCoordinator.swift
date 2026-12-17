@@ -151,6 +151,9 @@ enum HomeRoute: Hashable {
     case codeRuns(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope, filter: CodeRunsFilter = .all)
     /// A code host account's archived repositories (unarchive).
     case archivedCodeRepositories(AccountModel)
+    /// The repositories a code host account's token reaches that are not in
+    /// its scope (import).
+    case notImportedCodeRepositories(AccountModel)
     /// One CI run: jobs, failing step excerpt (Today, flag `today`).
     /// `jobId`: the job opened first (the Feed's failing job).
     case pipelineRunDetail(run: CodePipelineRun, repository: CodeRepository, account: AccountModel, jobId: String? = nil)
@@ -169,11 +172,11 @@ enum HomeRoute: Hashable {
     case todayActivity(newSince: Date?)
     /// A Now widget's full list ("See all · N", flag `today`).
     case nowWidgetList(kind: NowWidgetKind, newSince: Date?)
+    /// The CI runs Now's Pipelines number counts (flag `today`).
+    case nowPipelineRuns
     /// A pull / merge request's comments, read only (Today, flag `today`).
     case pullRequestComments(target: TodayPullRequestTarget, account: AccountModel)
     case googlePlayAppDetail(app: GooglePlayAppItem, account: AccountModel)
-    /// The CI runs Now's Pipelines number counts (flag `today`).
-    case nowPipelineRuns
     case googlePlayStoreListings(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListingDetail(listing: GooglePlayStoreListingModel, isDefaultLanguage: Bool)
     case googlePlayTracks(app: GooglePlayAppItem, account: AccountModel)
@@ -532,6 +535,10 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
 
     func navigateToArchivedCodeRepositories(_ account: AccountModel) {
         push(HomeRoute.archivedCodeRepositories(account))
+    }
+
+    func navigateToNotImportedCodeRepositories(_ account: AccountModel) {
+        push(HomeRoute.notImportedCodeRepositories(account))
     }
 
     func navigateToFirebaseProjectList(_ account: AccountModel) {

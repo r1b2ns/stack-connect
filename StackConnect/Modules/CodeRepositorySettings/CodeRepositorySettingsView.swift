@@ -136,6 +136,7 @@ struct CodeRepositorySettingsView<ViewModel: CodeRepositorySettingsViewModelProt
                 CodeRepositorySettingsAzureSections(viewModel: viewModel, settings: settings) { sheet = $0 }
             }
             CodeRepositorySettingsDangerZone(viewModel: viewModel, settings: settings) { sheet = $0 }
+            CodeRepositoryImportSection(repository: state.repository, account: state.account, toastMessage: $viewModel.toastMessage)
             buildOpenOnWebSection()
         }
         .listStyle(.insetGrouped)

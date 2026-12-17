@@ -242,6 +242,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case codeRepositoryDetail = "code_repository_detail"
     /// A code host account's archived repositories (unarchive).
     case archivedCodeRepositories = "archived_code_repositories"
+    /// The repositories a code host account's token reaches that are not in
+    /// its scope (import one).
+    case notImportedCodeRepositories = "not_imported_code_repositories"
     /// Code navigation (flag `codeBrowsing`): a repository's home (selected
     /// branch, latest run, menu, recent commits), in place of
     /// `codeRepositoryDetail`.
