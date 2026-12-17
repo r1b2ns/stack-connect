@@ -431,6 +431,8 @@ enum TodayDestination: Hashable {
     case googlePlayTracks(app: GooglePlayAppItem, accountId: String)
     /// A TestFlight feedback's detail (Beta feedback).
     case betaFeedback(BetaFeedbackModel, appId: String, accountId: String)
+    /// A provisioning profile's detail (Expirations).
+    case profile(ProvisioningProfileModel, accountId: String)
     /// A StackConnect project's screen (Project spotlight).
     case project(id: UUID)
     /// A repository's CI runs (Project spotlight, CI/CD health).
@@ -468,6 +470,7 @@ enum TodayDestination: Hashable {
         case .googlePlayRelease:         return "google_play_release_detail"
         case .googlePlayTracks:          return "google_play_tracks"
         case .betaFeedback:              return "test_flight_feedback_detail"
+        case .profile:                   return "profile_detail"
         case .project:                   return "stack_project"
         case .codeRuns:                  return "code_runs"
         case .ratingsReviews:            return "ratings_reviews"

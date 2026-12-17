@@ -277,7 +277,7 @@ enum NowWidgetsCopy {
     /// Never names App Store and Google Play together.
     static func connectPreview(_ kind: NowWidgetKind) -> String {
         switch kind {
-        case .betaFeedback:
+        case .betaFeedback, .expirations:
             return String(localized: "now.widgets.connect.appStoreConnect", defaultValue: "Connect App Store Connect to see this widget.",
                           comment: "Now: preview of a Widgets gallery entry that needs an App Store Connect account, when none is connected.")
         case .pipelinesHealth, .pullRequests:
@@ -368,7 +368,11 @@ enum NowWidgetsCopy {
             return String(localized: "now.widgets.description.pullRequests",
                           defaultValue: "Open pull and merge requests, those waiting for your review first.",
                           comment: "Now: Widgets gallery description of the Pull Requests widget.")
-        case .ratings, .expirations:
+        case .expirations:
+            return String(localized: "now.widgets.description.expirations",
+                          defaultValue: "Certificates and provisioning profiles that expire within 30 days.",
+                          comment: "Now: Widgets gallery description of the Expirations widget.")
+        case .ratings:
             return ""
         }
     }

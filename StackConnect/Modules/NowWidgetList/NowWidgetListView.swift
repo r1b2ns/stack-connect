@@ -172,6 +172,10 @@ enum NowWidgetListCopy {
             return String(localized: "now.widgetList.empty.remoteConfig",
                           defaultValue: "No Remote Config template read for this project yet.",
                           comment: "Now, Remote Config widget whose Firebase project's template was not read yet.")
+        case .expirations:
+            return String(localized: "now.widgetList.empty.expirations",
+                          defaultValue: "No certificate or provisioning profile expires in the next 30 days.",
+                          comment: "Now, Expirations widget or full list with nothing expiring soon.")
         case .pullRequests:
             return String(localized: "now.widgetList.empty.pullRequests",
                           defaultValue: "No open pull or merge requests in your watched repositories.",

@@ -67,6 +67,9 @@ struct NowWidgetRowView: View {
             NowWidgetLineView(title: NowPullRequestCopy.title(item), isPrivate: item.repository.visibility != .public,
                               trailing: NowPullRequestCopy.trailing(item), trailingTint: NowPullRequestCopy.tint(item),
                               subtitle: NowPullRequestCopy.subtitle(item))
+        case .expiration(let item):
+            NowWidgetLineView(title: NowExpirationCopy.title(item), trailing: NowExpirationCopy.date(item),
+                              trailingTint: NowExpirationCopy.tint(item), subtitle: NowExpirationCopy.subtitle(item))
         }
     }
 
@@ -439,6 +442,63 @@ enum NowPullRequestCopy {
             if let author = item.pull.author, !author.isEmpty { parts.append(author) }
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+enum NowExpirationCopy {
+
+    static func title(_ item: NowExpirationItem) -> String {
+        switch item.asset {
+        case .certificate(let certificate, _): return certificate.displayName.isEmpty ? certificate.name : certificate.displayName
+        case .profile(let profile):            return profile.name
+        }
+    }
+
+    /// The expiry day ("Dec 23").
+    static func date(_ item: NowExpirationItem) -> String {
+        item.expiresAt.formatted(.dateTime.day().month(.abbreviated).locale(.app))
+    }
+
+    /// Red expired or within 7 days, orange otherwise.
+    static func tint(_ item: NowExpirationItem) -> Color {
+        item.isUrgent ? .red : .orange
+    }
+
+    /// "Expires in 6 days · Certificate · 3 profiles depend on it",
+    /// "Expired 2 days ago · iOS App Store profile".
+    static func subtitle(_ item: NowExpirationItem) -> String {
+        var parts = [expiry(item)]
+        switch item.asset {
+        case .certificate(let certificate, let dependents):
+            parts.append(String(localized: "now.expiration.certificate", defaultValue: "Certificate",
+                                comment: "Now, Expirations widget: the row is a signing certificate."))
+            parts.append(certificate.typeDisplayName)
+            if dependents > 0 { parts.append(TodayCardPresentation.dependentsLine(dependents)) }
+        case .profile(let profile):
+            parts.append(String(localized: "now.expiration.profile", defaultValue: "Provisioning profile",
+                                comment: "Now, Expirations widget: the row is a provisioning profile."))
+            parts.append(profile.typeDisplayName)
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The same words as Today's certificate card.
+    static func expiry(_ item: NowExpirationItem) -> String {
+        let days = abs(item.daysLeft)
+        if item.isExpired {
+            if days == 0 {
+                return String(localized: "today.certificate.expiredToday", defaultValue: "Expired today",
+                              comment: "Today Needs attention card: an App Store Connect certificate expired today.")
+            }
+            return String(localized: "today.certificate.expiredAgo", defaultValue: "Expired \(days) days ago",
+                          comment: "Today Needs attention card: an App Store Connect certificate expired. The argument is a number of days (1 or more).")
+        }
+        if days == 0 {
+            return String(localized: "today.certificate.expiresToday", defaultValue: "Expires today",
+                          comment: "Today Needs attention card: an App Store Connect certificate expires today.")
+        }
+        return String(localized: "today.certificate.expiresIn", defaultValue: "Expires in \(days) days",
+                      comment: "Today Needs attention card: an App Store Connect certificate expires soon. The argument is a number of days (1 or more).")
     }
 }
 

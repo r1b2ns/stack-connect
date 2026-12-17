@@ -27,6 +27,30 @@ enum NowWidgetRowContent: Hashable {
     case pipelineHealth(NowPipelineHealthItem)
     /// One open pull / merge request (Pull requests).
     case pullRequest(NowPullRequestItem)
+    /// A certificate or provisioning profile that expires soon (Expirations).
+    case expiration(NowExpirationItem)
+}
+
+// MARK: - Expirations
+
+/// An App Store Connect certificate or provisioning profile near its expiry
+/// (or past it).
+struct NowExpirationItem: Hashable {
+
+    enum Asset: Hashable {
+        /// With how many profiles depend on it.
+        case certificate(CertificateModel, dependentProfiles: Int)
+        case profile(ProvisioningProfileModel)
+    }
+
+    let asset: Asset
+    let expiresAt: Date
+    /// Whole days until the expiry day; negative once expired.
+    let daysLeft: Int
+    let isExpired: Bool
+
+    /// Expired, or 7 days or less left.
+    var isUrgent: Bool { isExpired || daysLeft <= CertificatesTodayProvider.urgentDays }
 }
 
 // MARK: - Pull requests
@@ -261,6 +285,8 @@ struct NowWidgetData: Hashable {
     var pipelinesHealth: [NowWidgetRow] = []
     /// Pull requests' rows: awaiting the user's review first.
     var pullRequests: [NowWidgetRow] = []
+    /// Expirations' rows: soonest first.
+    var expirations: [NowWidgetRow] = []
     /// The account types the user has connected (the gallery's "Connect …"
     /// entries, Q5).
     var connectedProviders: Set<ProviderType> = []
@@ -289,6 +315,7 @@ struct NowWidgetData: Hashable {
         case .betaFeedback: return .rows(betaFeedback)
         case .pipelinesHealth: return .rows(pipelinesHealth)
         case .pullRequests: return .rows(pullRequests)
+        case .expirations: return .rows(expirations)
         case .realtime:
             return project(for: configuration.target) { $0.metrics?.realtimeTotal != nil }.map(NowWidgetBody.realtime)
         case .stability:
@@ -338,6 +365,7 @@ struct NowWidgetData: Hashable {
         case .betaFeedback: return betaFeedback
         case .pipelinesHealth: return pipelinesHealth
         case .pullRequests: return pullRequests
+        case .expirations: return expirations
         default:            return []
         }
     }
@@ -361,6 +389,7 @@ struct NowWidgetDataReader: NowWidgetDataReading {
         data.connectedProviders = Set(context.accounts.values.map(\.providerType))
         data.releaseRadar = await NowReleaseRadarReader(storage: storage).rows(context: context)
         data.betaFeedback = await NowBetaFeedbackReader(storage: storage).rows(context: context)
+        data.expirations = await NowExpirationsReader(storage: storage).rows(context: context)
         data.firebaseProjects = await NowFirebaseProjectsReader(snapshot: snapshot).projects(context: context, storage: storage)
         let codeHost = await NowCodeHostData.load(storage: storage, context: context, featureFlags: featureFlags)
         let reviews = await NowStoreReviewsReader.rows(storage: storage, context: context)

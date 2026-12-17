@@ -31,7 +31,7 @@ final class NowWidgetNavigationTests: XCTestCase {
     func testEveryWidgetHeaderOpensAScreen() {
         let sut = makeNow()
         let available = NowWidgetKind.allCases.filter(\.isAvailable)
-        XCTAssertEqual(Set(available), [.live, .attention, .numbers, .activity, .reviews, .releaseRadar, .betaFeedback, .realtime, .stability, .remoteConfig, .projectSpotlight, .pipelinesHealth, .pullRequests])
+        XCTAssertEqual(Set(available), [.live, .attention, .numbers, .activity, .reviews, .releaseRadar, .betaFeedback, .realtime, .stability, .remoteConfig, .projectSpotlight, .pipelinesHealth, .pullRequests, .expirations])
 
         for kind in available {
             XCTAssertNotEqual(sut.openHeader(kind), .none, "\(kind) header opens nothing")
@@ -97,7 +97,9 @@ final class NowWidgetNavigationTests: XCTestCase {
             .codeRepositories(accountIds: ["a"]), .codeRepositories(accountIds: ["a", "b"]),
             .testFlight(appId: "1", accountId: "a"), .project(id: UUID()),
             .codeRuns(CodeHostFixtures.repository(), accountId: "a"),
-            .ratingsReviews(appId: "1", bundleId: "b", appName: "A", accountId: "a")
+            .ratingsReviews(appId: "1", bundleId: "b", appName: "A", accountId: "a"),
+            .profile(ProvisioningProfileModel(id: "p", name: "P", profileType: "IOS_APP_STORE", profileState: "ACTIVE", platform: nil,
+                                              uuid: nil, bundleId: nil, createdDate: nil, expirationDate: nil), accountId: "a")
         ]
         let raws = destinations.map(\.analyticsRoute) + NowWidgetElement.allCases.map(\.rawValue)
         for raw in raws {

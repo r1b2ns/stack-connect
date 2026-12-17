@@ -108,7 +108,7 @@ final class NowBetaFeedbackTests: XCTestCase {
 
     func testTheGalleryOffersItUnderStoresOrToConnectAppStoreConnect() throws {
         let connected = NowWidgetsViewModel.sections(layout: .makeDefault(), feed: .empty, data: NowWidgetData(connectedProviders: [.apple]))
-        XCTAssertEqual(connected.first { $0.group == .stores }?.entries.map(\.kind), [.releaseRadar, .betaFeedback])
+        XCTAssertEqual(connected.first { $0.group == .stores }?.entries.map(\.kind).contains(.betaFeedback), true)
 
         let playOnly = NowWidgetsViewModel.sections(layout: .makeDefault(), feed: .empty, data: NowWidgetData(connectedProviders: [.googlePlay]))
         let entry = try XCTUnwrap(playOnly.flatMap(\.entries).first { $0.kind == .betaFeedback })

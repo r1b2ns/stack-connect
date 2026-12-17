@@ -91,6 +91,10 @@ extension HomeCoordinator {
             withAccount(accountId, storage: storage) { account in
                 self.navigateToTestFlightFeedbackDetail(feedback: feedback, appId: appId, account: account)
             }
+        case .profile(let profile, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToProfileDetail(profile: profile, account: account)
+            }
         case .project(let id):
             navigateToProject(id: id)
         case .codeRuns(let repository, let accountId):
