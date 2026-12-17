@@ -145,6 +145,9 @@ enum AnalyticsParameterKey {
     static let widget = "widget"
     /// `now_widget_tap`: what was tapped (`NowWidgetElement` raw value).
     static let element = "element"
+    /// `now_edit_mode_exited`: the widgets added, removed and moved while
+    /// Now's edit mode was on.
+    static let changes = "changes"
     /// The account type behind a Today card (`ProviderType` raw value). On
     /// the account wizard's events (`create_account`, `google_sign_in`,
     /// `apple_id_sign_in`, `account_wizard_finished`, its `screen_view`s):

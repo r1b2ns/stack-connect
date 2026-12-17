@@ -240,6 +240,10 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
     /// (`pushSubscriptionGate(_:)`).
     @Published var pushSubscriptionFlow: PushSubscriptionFlowRequest?
 
+    /// The Widgets gallery of Now presented as a sheet, if any
+    /// (`presentNowWidgets(source:)`, flag `today`).
+    @Published var nowWidgetsRequest: NowWidgetsRequest?
+
     /// The push destination asked for while the flow shows: opened once the
     /// flow ends subscribed, dropped otherwise.
     private(set) var pendingPushDestination: HomeRoute?

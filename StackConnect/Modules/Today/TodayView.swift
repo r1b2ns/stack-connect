@@ -59,9 +59,13 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     @StateObject private var swipeTracker = NowSwipeTracker()
 
     private var isRegularWidth: Bool { horizontalSizeClass == .regular }
-    /// Swipe to dismiss on Live and Needs attention; edit mode (Phase C)
-    /// turns it off.
-    private var isSwipeEnabled: Bool { true }
+    private var isEditing: Bool { viewModel.uiState.isEditing }
+    /// Swipe to dismiss on Live and Needs attention; off in edit mode.
+    private var isSwipeEnabled: Bool { !isEditing }
+    /// A long press enters edit mode once Now shows the user's widgets.
+    private var canEnterEditMode: Bool {
+        !isEditing && viewModel.uiState.hasLoaded && !viewModel.uiState.feed.showsNoAccountsCard
+    }
 
     var body: some View {
         if embedsNavigationStack {
@@ -80,13 +84,26 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     private func buildScreen() -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                buildHeader()
-                if viewModel.uiState.hasLoaded {
-                    TodayAllAppsRow { coordinator.open(viewModel.openAllApps()) }
+                if isEditing {
+                    NowEditHint()
+                } else {
+                    buildHeader()
+                    if viewModel.uiState.hasLoaded {
+                        TodayAllAppsRow { navigate(viewModel.openAllApps()) }
+                    }
+                    buildBanners()
                 }
-                buildBanners()
                 buildContent()
             }
+            // A long press anywhere enters edit mode; taps and scrolling
+            // still reach the content.
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.5).onEnded { _ in
+                    guard canEnterEditMode else { return }
+                    withAnimation(.snappy) { viewModel.enterEditMode() }
+                },
+                including: canEnterEditMode ? .all : .subviews
+            )
             .padding(.horizontal, isRegularWidth ? 24 : 16)
             .padding(.bottom, 24)
             // Very wide windows: the columns stay readable, centered.
@@ -94,9 +111,26 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             .frame(maxWidth: .infinity)
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle(TodayCopy.title)
+        .navigationTitle(isEditing ? NowEditCopy.title : TodayCopy.title)
+        .navigationBarTitleDisplayMode(isEditing ? .inline : .automatic)
+        .toolbar(isEditing ? .hidden : .automatic, for: .tabBar)
         .trackScreen(.today)
         .toolbar { buildToolbar() }
+        .sensoryFeedback(.impact(weight: .medium), trigger: isEditing) { wasEditing, editing in
+            !wasEditing && editing
+        }
+        .nowWidgetRemovalAlert(viewModel.uiState.pendingRemoval) { removal in
+            withAnimation(.snappy) { viewModel.confirmRemoval(removal) }
+        } onCancel: { removal in
+            viewModel.cancelRemoval(removal)
+        } onClose: {
+            viewModel.clearPendingRemoval()
+        }
+        .sheet(item: $coordinator.nowWidgetsRequest) { request in
+            NowWidgetsViewFactory.build(request: request) {
+                coordinator.dismissNowWidgets()
+            }
+        }
         .refreshable { await viewModel.refresh() }
         .onAppear {
             isOnScreen = true
@@ -180,7 +214,9 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
                 TodaySkeletonCard(account: account)
             }
             buildWidgets(TodayLayout.columns(viewModel.uiState.widgets, isRegularWidth: isRegularWidth))
-            if viewModel.uiState.isQuiet {
+            if viewModel.uiState.showsEmptyLayout {
+                NowEmptyLayoutCard { coordinator.presentNowWidgets(source: .emptyState) }
+            } else if viewModel.uiState.isQuiet {
                 TodayQuietCard()
             }
         } else {
@@ -221,8 +257,9 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
 
     private func buildWidget(_ widget: NowFeedWidget, isTwoColumns: Bool) -> some View {
         let section = widget.section
+        let index = viewModel.uiState.layout.widgets.firstIndex { $0.id == widget.id } ?? 0
         return NowWidgetView(kind: widget.kind, onHeaderTap: {
-            swipeTracker.perform { coordinator.open(viewModel.openHeader(widget.kind)) }
+            swipeTracker.perform { navigate(viewModel.openHeader(widget.kind)) }
         }) {
             switch section.section {
             case .numbers:
@@ -240,9 +277,12 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         } footer: {
             if section.canSeeAll {
                 NowWidgetSeeAllButton(kind: widget.kind, total: section.total) {
-                    swipeTracker.perform { coordinator.open(viewModel.seeAll(widget.kind)) }
+                    swipeTracker.perform { navigate(viewModel.seeAll(widget.kind)) }
                 }
             }
+        }
+        .nowEditableWidget(kind: widget.kind, isEditing: isEditing, isAlternatePhase: index.isMultiple(of: 2) == false) {
+            viewModel.askToRemoveWidget(id: widget.id)
         }
     }
 
@@ -278,6 +318,30 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
 
     @ToolbarContentBuilder
     private func buildToolbar() -> some ToolbarContent {
+        if isEditing {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    withAnimation(.snappy) { viewModel.exitEditMode() }
+                } label: {
+                    Text(NowEditCopy.done).fontWeight(.semibold)
+                }
+                .accessibilityIdentifier("now.edit.done")
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    coordinator.presentNowWidgets(source: .editMode)
+                } label: {
+                    Label(NowEditCopy.addWidget, systemImage: "plus")
+                }
+                .accessibilityIdentifier("now.edit.add")
+            }
+        } else {
+            buildBrowsingToolbar()
+        }
+    }
+
+    @ToolbarContentBuilder
+    private func buildBrowsingToolbar() -> some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             StackTrackedButton(.allAppsAndAccounts, on: .today) {
                 coordinator.navigateToAllAppsAndAccounts()
@@ -291,6 +355,13 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     // MARK: - Actions
 
     private func open(_ item: TodayFeedCard) {
-        coordinator.open(viewModel.open(item))
+        navigate(viewModel.open(item))
+    }
+
+    /// Opens a destination; nothing for `.none` (edit mode: nothing
+    /// navigates).
+    private func navigate(_ destination: TodayDestination) {
+        guard destination != .none else { return }
+        coordinator.open(destination)
     }
 }

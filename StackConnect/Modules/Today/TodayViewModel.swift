@@ -78,6 +78,23 @@ protocol TodayViewModelProtocol: ObservableObject {
     /// Today is on screen with the app active (or not): live runs are polled
     /// only then (plan `today.md` §6.4).
     func setVisible(_ visible: Bool)
+
+    // MARK: Edit mode (plan `now-tab.md` §4)
+
+    /// A long press on Now: edit mode on. While it is on, nothing navigates
+    /// and no card can be dismissed.
+    func enterEditMode()
+    /// OK: edit mode off (the changes are already saved).
+    func exitEditMode()
+    /// The red "−" of a widget: asks to confirm its removal (the alert shows
+    /// while `uiState.pendingRemoval` is set).
+    func askToRemoveWidget(id: UUID)
+    /// Remove in the alert: the widget leaves Now and the layout is saved.
+    func confirmRemoval(_ removal: NowWidgetRemoval)
+    /// Cancel in the alert: the widget stays.
+    func cancelRemoval(_ removal: NowWidgetRemoval)
+    /// The alert closed (either button): it no longer shows. Changes nothing.
+    func clearPendingRemoval()
 }
 
 // MARK: - UiState
@@ -96,6 +113,18 @@ struct TodayUiState {
     var layout = NowWidgetLayout.makeDefault()
     /// The Undo toast after a dismissal; `nil` when none shows.
     var undo: NowDismissUndo?
+    /// Browsing, or editing the widgets (long press, OK).
+    var mode: NowMode = .browsing
+    /// The widget whose removal waits for the user's confirmation.
+    var pendingRemoval: NowWidgetRemoval?
+
+    var isEditing: Bool { mode == .editing }
+
+    /// Accounts exist but the user removed every widget: the "Add widgets"
+    /// empty state.
+    var showsEmptyLayout: Bool {
+        hasLoaded && !feed.showsNoAccountsCard && layout.widgets.isEmpty
+    }
 
     /// The widgets on screen: the layout's, in its order, each with its
     /// section; a widget without cards is not shown.
@@ -104,7 +133,7 @@ struct TodayUiState {
     /// Accounts exist and nothing is loading, but no widget has anything to
     /// show: the "all quiet" state.
     var isQuiet: Bool {
-        !feed.showsNoAccountsCard && feed.loadingAccounts.isEmpty && widgets.isEmpty
+        !feed.showsNoAccountsCard && feed.loadingAccounts.isEmpty && widgets.isEmpty && !layout.widgets.isEmpty
     }
 }
 
@@ -147,6 +176,9 @@ final class TodayViewModel: TodayViewModelProtocol {
     /// The last input, to rebuild the feed without reading storage again
     /// (a card opened, "See all").
     private var lastInput: TodayFeedBuilder.Input?
+    /// Widgets added, removed and moved since edit mode was entered
+    /// (`changes` of `now_edit_mode_exited`).
+    private var editChanges = 0
 
     init(
         storage: PersistentStorable? = nil,
@@ -331,6 +363,7 @@ final class TodayViewModel: TodayViewModelProtocol {
 
     @discardableResult
     func open(_ card: TodayFeedCard) -> TodayDestination {
+        guard !uiState.isEditing else { return .none }
         analytics.track(.action(.todayCardOpened, on: .today, parameters: [
             AnalyticsParameterKey.kind: .string(card.card.content.analyticsKind),
             AnalyticsParameterKey.section: .string(card.card.section.analyticsValue),
@@ -352,6 +385,7 @@ final class TodayViewModel: TodayViewModelProtocol {
 
     @discardableResult
     func seeAll(_ kind: NowWidgetKind) -> TodayDestination {
+        guard !uiState.isEditing else { return .none }
         let total = kind.section.flatMap { uiState.feed.section($0)?.total } ?? 0
         analytics.track(.action(.nowWidgetSeeAll, on: .today, parameters: [
             AnalyticsParameterKey.kind: .string(kind.analyticsValue),
@@ -368,13 +402,14 @@ final class TodayViewModel: TodayViewModelProtocol {
 
     @discardableResult
     func openHeader(_ kind: NowWidgetKind) -> TodayDestination {
+        guard !uiState.isEditing else { return .none }
         let destination = NowWidgetTap.headerDestination(kind, newSince: readState.lastOpenedAt)
         analytics.track(NowWidgetTap.event(widget: kind, element: .header, destination: destination, on: .today))
         return destination
     }
 
     func dismiss(_ card: TodayFeedCard, method: NowDismissMethod) {
-        guard card.card.section.isDismissible, !readState.isDismissed(card.id) else { return }
+        guard !uiState.isEditing, card.card.section.isDismissible, !readState.isDismissed(card.id) else { return }
         analytics.track(NowCardDismissal.event(card.card, method: method, on: .today))
         readState.dismiss(card.id)
         saveDismissal(card.id, dismissed: true)
@@ -406,6 +441,7 @@ final class TodayViewModel: TodayViewModelProtocol {
 
     @discardableResult
     func openAllApps() -> TodayDestination {
+        guard !uiState.isEditing else { return .none }
         analytics.track(.action(.nowAllAppsOpened, on: .today))
         return .accountsList
     }
@@ -428,10 +464,53 @@ final class TodayViewModel: TodayViewModelProtocol {
         changeLayout { $0.move(id: id, to: index) }
     }
 
-    /// Applies a change and, when something changed, saves it right away.
+    // MARK: Edit mode
+
+    func enterEditMode() {
+        guard !uiState.isEditing else { return }
+        editChanges = 0
+        uiState.mode = .editing
+        analytics.track(.action(.nowEditModeEntered, on: .today, parameters: [
+            AnalyticsParameterKey.source: .string("long_press")
+        ]))
+    }
+
+    func exitEditMode() {
+        guard uiState.isEditing else { return }
+        uiState.mode = .browsing
+        uiState.pendingRemoval = nil
+        analytics.track(.action(.nowEditModeExited, on: .today, parameters: [
+            AnalyticsParameterKey.changes: .int(editChanges)
+        ]))
+        editChanges = 0
+    }
+
+    func askToRemoveWidget(id: UUID) {
+        guard let widget = uiState.layout.widgets.first(where: { $0.id == id }) else { return }
+        uiState.pendingRemoval = NowWidgetRemoval(id: widget.id, kind: widget.kind, source: .editMode)
+    }
+
+    func confirmRemoval(_ removal: NowWidgetRemoval) {
+        if uiState.pendingRemoval?.id == removal.id { uiState.pendingRemoval = nil }
+        guard removeWidget(id: removal.id) else { return }
+        analytics.track(removal.removedEvent(on: .today))
+    }
+
+    func cancelRemoval(_ removal: NowWidgetRemoval) {
+        if uiState.pendingRemoval?.id == removal.id { uiState.pendingRemoval = nil }
+        analytics.track(removal.cancelledEvent(on: .today))
+    }
+
+    func clearPendingRemoval() {
+        uiState.pendingRemoval = nil
+    }
+
+    /// Applies a change and, when something changed, saves it right away
+    /// (and counts it while edit mode is on).
     private func changeLayout(_ change: (inout NowWidgetLayout) -> Bool) -> Bool {
         var layout = uiState.layout
         guard change(&layout) else { return false }
+        if uiState.isEditing { editChanges += 1 }
         uiState.layout = layout
         hasLoadedLayout = true
         let store = layoutStore

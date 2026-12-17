@@ -61,6 +61,17 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// `TodayDestination.analyticsRoute`); the screen (`today` or
     /// `now_widget_list`) is `screen_name`.
     case nowWidgetTap = "now_widget_tap"
+    /// A long press on Now entered edit mode, with `source` (`long_press`).
+    case nowEditModeEntered = "now_edit_mode_entered"
+    /// OK left Now's edit mode, with `changes` (the widgets added, removed
+    /// and moved while it was on).
+    case nowEditModeExited = "now_edit_mode_exited"
+    /// A widget left Now after the user confirmed, with `kind` (the widget
+    /// kind) and `source` (`edit_mode`, `gallery`).
+    case nowWidgetRemoved = "now_widget_removed"
+    /// The removal of a widget was cancelled, with `kind` and `source`
+    /// (`edit_mode`, `gallery`).
+    case nowWidgetRemoveCancelled = "now_widget_remove_cancelled"
     /// The delivery tracker was opened, with `kind` (the store of its builds,
     /// or of its apps before a build matched: `testflight`, `google_play`,
     /// `app_distribution`, or `mixed`) and `state` (`running`, `waiting`, `processing`, `ready`,
