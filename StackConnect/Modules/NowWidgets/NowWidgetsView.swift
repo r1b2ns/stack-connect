@@ -114,6 +114,15 @@ struct NowWidgetsView<ViewModel: NowWidgetsViewModelProtocol>: View {
                 .padding(.horizontal, 4)
                 .accessibilityAddTraits(.isHeader)
             ForEach(section.entries) { entry in
+                // Hairline between consecutive entries (never before the
+                // first), so each preview reads as one unit with its name and
+                // button. Inset to the content margins, like a list separator.
+                if entry.id != section.entries.first?.id {
+                    Divider()
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 6)
+                        .accessibilityHidden(true)
+                }
                 NowWidgetGalleryEntryView(entry: entry) {
                     withAnimation(.snappy) { viewModel.add(entry.kind) }
                 } onRemove: {
