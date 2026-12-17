@@ -83,7 +83,9 @@ struct FirebaseTodayProvider: TodayCardProviding {
                 source: TodaySource(provider: .firebase, accountId: project.accountId),
                 dedupeKey: nil,
                 content: .metric(TodayMetric(kind: kind, value: value, scope: project.displayName, sampleCount: nil)),
-                destination: .analytics(target)
+                // Users open Growth metrics; active now and crash-free users
+                // the Analytics dashboard (plan `now-tab.md` §4.2).
+                destination: kind == .users ? .growthMetrics(target) : .analytics(target)
             )
         }
     }

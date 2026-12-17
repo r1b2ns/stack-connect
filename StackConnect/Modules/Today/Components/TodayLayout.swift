@@ -1,30 +1,27 @@
 import Foundation
 
-/// How Today lays its sections out (plan `today.md` §10 phase 6): one column
-/// in compact width; in regular width (iPad, a wide window) two columns, what
-/// asks for action now on the leading side (Live, Needs attention) and what
-/// to read on the trailing side (Numbers, Activity, New reviews). A side
-/// left without sections gives its width back: one column again.
+/// How Now lays its widgets out (plan `now-tab.md` §2): one column in compact
+/// width; in regular width (iPad, a wide window) two columns that split the
+/// widget list in the user's order, the first half on the leading side and
+/// the rest on the trailing side. Nothing is pinned: Live goes where the
+/// user put it. A single widget takes the whole width.
 enum TodayLayout {
 
-    struct Columns: Equatable {
-        let leading: [TodayFeedSection]
+    struct Columns<Item> {
+        let leading: [Item]
         /// Empty in a single-column layout.
-        let trailing: [TodayFeedSection]
+        let trailing: [Item]
 
         var isTwoColumns: Bool { !trailing.isEmpty }
     }
 
-    /// The sections that go on the leading side in regular width.
-    static let leadingSections: Set<TodaySection> = [.live, .attention]
-
-    /// `sections` (already in Today's order) split into columns.
-    static func columns(_ sections: [TodayFeedSection], isRegularWidth: Bool) -> Columns {
-        guard isRegularWidth else { return Columns(leading: sections, trailing: []) }
-        let leading = sections.filter { leadingSections.contains($0.section) }
-        let trailing = sections.filter { !leadingSections.contains($0.section) }
-        guard !leading.isEmpty, !trailing.isEmpty else { return Columns(leading: sections, trailing: []) }
-        return Columns(leading: leading, trailing: trailing)
+    /// `items` (already in Now's order) split into columns. VoiceOver reads
+    /// the leading column to its end, then the trailing one, so the reading
+    /// order stays the layout's order.
+    static func columns<Item>(_ items: [Item], isRegularWidth: Bool) -> Columns<Item> {
+        guard isRegularWidth, items.count > 1 else { return Columns(leading: items, trailing: []) }
+        let split = (items.count + 1) / 2
+        return Columns(leading: Array(items[..<split]), trailing: Array(items[split...]))
     }
 
     /// Columns of the numbers grid: one at accessibility text sizes on a
@@ -35,3 +32,5 @@ enum TodayLayout {
         return isRegularWidth && !isTwoColumns ? 3 : 2
     }
 }
+
+extension TodayLayout.Columns: Equatable where Item: Equatable {}

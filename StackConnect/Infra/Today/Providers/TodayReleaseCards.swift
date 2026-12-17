@@ -44,7 +44,7 @@ enum TodayReleaseCards {
 
     private static func card(_ entry: DashboardEntry, kind: TodayReleaseKind, priority: Int) -> TodayCard {
         TodayCard(
-            id: "today.\(entry.id)",
+            id: "today.\(entry.id).\(stateSuffix(kind: kind, entry: entry))",
             section: kind == .rejected ? .attention : .live,
             priority: priority,
             date: date(of: entry),
@@ -54,6 +54,30 @@ enum TodayReleaseCards {
             content: .release(kind, entry),
             destination: .app(entry.target, accountId: entry.accountId, account: entry.account)
         )
+    }
+
+    /// The state the id carries (plan `now-tab.md` §3.2): the id names one
+    /// occurrence of the release's state, so a later state of the same
+    /// version (in review → rejected, rollout 20 % → 50 %, halted) is a new
+    /// card that a dismissal of the earlier one doesn't hide. Internal for
+    /// tests.
+    static func stateSuffix(kind: TodayReleaseKind, entry: DashboardEntry) -> String {
+        switch kind {
+        case .inReview: return "inReview"
+        case .rejected: return "rejected"
+        case .awaitingRelease, .rollout:
+            switch entry.progress {
+            case .rollout(let fraction, let halted, _):
+                let percent = Int((fraction * 100).rounded())
+                return "rollout.\(percent)" + (halted ? ".halted" : "")
+            case .phased(_, _, let paused):
+                // The day is not part of it: a phased release moving to its
+                // next day is the same occurrence.
+                return paused ? "phased.paused" : "phased"
+            case nil:
+                return "awaitingRelease"
+            }
+        }
     }
 
     /// The App Store version's last change; Google Play lists no dates, so a

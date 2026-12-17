@@ -167,6 +167,8 @@ struct HomeRouteView: View {
             RevenueViewFactory.build(target: target)
         case .todayActivity(let newSince):
             TodayActivityViewFactory.build(newSince: newSince)
+        case .nowWidgetList(let kind, let newSince):
+            NowWidgetListViewFactory.build(kind: kind, newSince: newSince)
         case .pullRequestComments(let target, let account):
             PullRequestCommentsViewFactory.build(target: target, account: account)
         case .storeAppDetail(let app, let account):

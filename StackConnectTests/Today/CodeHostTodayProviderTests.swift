@@ -73,6 +73,24 @@ final class CodeHostTodayProviderTests: XCTestCase {
         XCTAssertEqual(accountId, "gh")
     }
 
+    func testARunsFailureHasItsOwnIdAndAnotherRunsFailureIsANewOne() {
+        let live = CodeHostTodayProvider.runCards(snapshot: snapshot(runs: [run("r1", nil, state: .running, minutesAgo: 3)]), now: F.now)
+        XCTAssertEqual(live.map(\.id), ["today.run.gh.\(repository.id).r1"])
+
+        let failed = CodeHostTodayProvider.runCards(snapshot: snapshot(runs: [run("r1", .failed, minutesAgo: 30)]), now: F.now)
+        XCTAssertEqual(failed.map(\.id), ["today.run.gh.\(repository.id).r1.failed"], "The failure is its own occurrence")
+        let failedAgain = CodeHostTodayProvider.runCards(snapshot: snapshot(runs: [run("r1", .failed, minutesAgo: 30)]), now: F.now)
+        XCTAssertEqual(failedAgain.map(\.id), failed.map(\.id), "Same failure: same id")
+
+        let nextFailure = CodeHostTodayProvider.runCards(snapshot: snapshot(runs: [
+            run("r1", .failed, minutesAgo: 60), run("r2", .failed, minutesAgo: 20)
+        ]), now: F.now)
+        XCTAssertEqual(nextFailure.map(\.id), ["today.run.gh.\(repository.id).r2.failed"], "Another run fails: a new id")
+
+        let finished = CodeHostTodayProvider.runCards(snapshot: snapshot(runs: [run("r3", .succeeded, minutesAgo: 30)]), now: F.now)
+        XCTAssertEqual(finished.map(\.id), ["today.run.gh.\(repository.id).r3"], "Activity keeps the run's id")
+    }
+
     func testTheLatestFailedRunOfAWorkflowNeedsAttention() async throws {
         let cards = try await cards([snapshot(runs: [
             run("ok", .succeeded, minutesAgo: 120),

@@ -167,6 +167,13 @@ targets:
             CFBundleTypeRole: Viewer
             CFBundleURLSchemes:
               - stackconnect
+        # A Now widget dragged in edit mode (NowWidgetDragItem): a private
+        # type, so only Now's own widgets can be dropped on Now.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: zeroSixteen.stackconnect.now-widget
+            UTTypeDescription: Now widget
+            UTTypeConformsTo:
+              - public.data
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
           UISceneConfigurations: {}

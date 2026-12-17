@@ -73,7 +73,7 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
         publish(["today_enabled": true])
 
         XCTAssertTrue(sut.showsToday)
-        XCTAssertEqual(sut.systemImage(for: .accounts), "sun.max")
+        XCTAssertEqual(sut.systemImage(for: .accounts), "dot.radiowaves.left.and.right")
         XCTAssertTrue(sut.accountsCoordinator.path.isEmpty)
         XCTAssertEqual(sut.settingsCoordinator.path.count, 1)
     }

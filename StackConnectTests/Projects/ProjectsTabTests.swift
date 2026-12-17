@@ -54,7 +54,7 @@ final class ProjectsTabTests: XCTestCase {
                     XCTAssertEqual(sut.tabs, expected, label)
                     XCTAssertEqual(sut.showsProjectsTab, projects && projectsTab, label)
                     XCTAssertEqual(sut.showsToday, today, "Today keeps the first tab: \(label)")
-                    XCTAssertEqual(sut.title(for: .accounts), today ? "Today" : "Apps", label)
+                    XCTAssertEqual(sut.title(for: .accounts), today ? "Now" : "Apps", label)
                 }
             }
         }

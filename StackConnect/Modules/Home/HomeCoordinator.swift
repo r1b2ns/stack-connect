@@ -167,6 +167,8 @@ enum HomeRoute: Hashable {
     /// Every Activity card of Today, grouped by day, with a host filter
     /// (flag `today`).
     case todayActivity(newSince: Date?)
+    /// A Now widget's full list ("See all · N", flag `today`).
+    case nowWidgetList(kind: NowWidgetKind, newSince: Date?)
     /// A pull / merge request's comments, read only (Today, flag `today`).
     case pullRequestComments(target: TodayPullRequestTarget, account: AccountModel)
     case googlePlayAppDetail(app: GooglePlayAppItem, account: AccountModel)
@@ -237,6 +239,14 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
     /// settings gate (full screen, from its first page), if any
     /// (`pushSubscriptionGate(_:)`).
     @Published var pushSubscriptionFlow: PushSubscriptionFlowRequest?
+
+    /// The Widgets gallery of Now presented as a sheet, if any
+    /// (`presentNowWidgets(source:)`, flag `today`).
+    @Published var nowWidgetsRequest: NowWidgetsRequest?
+
+    /// A Now card or widget row opened a screen of an account that is gone:
+    /// the alert that says so (with the Accounts list as a way out).
+    @Published var missingAccountNotice: TodayMissingAccountNotice?
 
     /// The push destination asked for while the flow shows: opened once the
     /// flow ends subscribed, dropped otherwise.

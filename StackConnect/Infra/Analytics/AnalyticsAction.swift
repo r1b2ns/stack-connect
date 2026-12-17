@@ -43,8 +43,46 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// A Today card was opened, with `kind` (the card kind, a fixed value),
     /// `section` and `provider` (the account type). Never names or ids.
     case todayCardOpened = "today_card_opened"
-    /// "See all" of a Today section, with `section`.
-    case todaySectionSeeAll = "today_section_see_all"
+    /// "See all · N" of a Now list widget, with `kind` (the widget kind) and
+    /// `total` (`NowWidgetTotalBucket`: `1-4`, `5-20`, `21+`). Replaces
+    /// `today_section_see_all`.
+    case nowWidgetSeeAll = "now_widget_see_all"
+    /// "All apps and accounts" at the top of Now (opens the Accounts list).
+    /// No parameters.
+    case nowAllAppsOpened = "now_all_apps_opened"
+    /// A Live or Needs attention card was dismissed (swipe), with `widget`
+    /// (`live`, `attention`), `kind` (the card kind, as `today_card_opened`),
+    /// `provider` and `method` (`full_swipe`, `button`, `voiceover`); the
+    /// screen (`today` or `now_widget_list`) is `screen_name`.
+    case nowCardDismissed = "now_card_dismissed"
+    /// A tap on a Now widget element, with `widget` (the widget kind),
+    /// `element` (`NowWidgetElement`: `header`, `item`, `metric`, `review`,
+    /// `see_all`) and `destination` (the route it opens, a fixed value:
+    /// `TodayDestination.analyticsRoute`); the screen (`today` or
+    /// `now_widget_list`) is `screen_name`.
+    case nowWidgetTap = "now_widget_tap"
+    /// Edit mode was entered, with `source` (`long_press`, `voiceover`,
+    /// `gallery`).
+    case nowEditModeEntered = "now_edit_mode_entered"
+    /// OK left Now's edit mode, with `changes` (the widgets added, removed
+    /// and moved while it was on).
+    case nowEditModeExited = "now_edit_mode_exited"
+    /// A widget left Now after the user confirmed, with `kind` (the widget
+    /// kind) and `source` (`edit_mode`, `gallery`).
+    case nowWidgetRemoved = "now_widget_removed"
+    /// The removal of a widget was cancelled, with `kind` and `source`
+    /// (`edit_mode`, `gallery`).
+    case nowWidgetRemoveCancelled = "now_widget_remove_cancelled"
+    /// A widget was dragged (or moved with VoiceOver) to another place on
+    /// Now, with `kind`, `from_index` and `to_index` (positions in the
+    /// layout, from 0).
+    case nowWidgetMoved = "now_widget_moved"
+    /// The Widgets gallery opened, with `source` (`toolbar`, `edit_mode`,
+    /// `empty_state`).
+    case nowWidgetsOpened = "now_widgets_opened"
+    /// A widget was added to Now from the gallery, with `kind` and `source`
+    /// (how the gallery was opened: `toolbar`, `edit_mode`, `empty_state`).
+    case nowWidgetAdded = "now_widget_added"
     /// The delivery tracker was opened, with `kind` (the store of its builds,
     /// or of its apps before a build matched: `testflight`, `google_play`,
     /// `app_distribution`, or `mixed`) and `state` (`running`, `waiting`, `processing`, `ready`,

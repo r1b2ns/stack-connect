@@ -21,10 +21,12 @@ final class RunningPipelinesWidgetUITests: XCTestCase {
     func testAddingTheWidgetShowsARunningPipelineThatOpensItsDetail() {
         app = launch(today: true)
 
-        // Today → All Apps and Accounts (the Home's widgets).
-        let allApps = app.buttons["today.toolbar.allApps"].firstMatch
-        XCTAssertTrue(allApps.waitForExistence(timeout: 60), "Today's All Apps and Accounts button")
-        allApps.tap()
+        // Now → the Numbers widget's title → All Apps and Accounts (the
+        // Home's widgets). The toolbar button opens the Widgets gallery now.
+        let numbers = element("today.section.numbers.header")
+        XCTAssertTrue(scrollTo(numbers, waitingUpTo: 60), "The Numbers widget's title on Now")
+        numbers.tap()
+        XCTAssertTrue(app.navigationBars["All Apps and Accounts"].waitForExistence(timeout: 10), "The Apps Home, pushed")
 
         openTheRunningPipeline()
     }

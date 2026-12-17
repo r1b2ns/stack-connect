@@ -1,30 +1,65 @@
 import SwiftUI
 
-// MARK: - Section header
+// MARK: - Widget header
 
-/// A section's title with its glyph, and "See all" when the section was cut.
-struct TodaySectionHeader: View {
+/// A widget's title with its glyph, and for a widget that pins a target the
+/// target's name ("Realtime · Orbit"). With `onTap` the whole title is a
+/// button with a chevron (Now's widget headers open the widget's screen,
+/// plan `now-tab.md` §4.2).
+struct NowWidgetHeader: View {
 
-    let section: TodaySection
-    var onSeeAll: (() -> Void)?
+    let kind: NowWidgetKind
+    /// The pinned Firebase project or project, shown after the title.
+    var subtitle: String?
+    var onTap: (() -> Void)?
+
+    private var identifier: String { kind.section?.identifier ?? "now.widget.\(kind.analyticsValue)" }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Label(section.title, systemImage: section.systemImage)
+        if let onTap {
+            Button(action: onTap) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    buildTitle()
+                    Image(systemName: "chevron.right")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .hoverEffect(.highlight)
+            .padding(.horizontal, 4)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("\(identifier).header")
+        } else {
+            HStack(alignment: .firstTextBaseline) {
+                buildTitle()
+                Spacer(minLength: 8)
+            }
+            .padding(.horizontal, 4)
+        }
+    }
+
+    private func buildTitle() -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Label(NowWidgetCopy.title(kind), systemImage: NowWidgetCopy.systemImage(kind))
                 .font(.title3.weight(.semibold))
-                .labelStyle(TodaySectionLabelStyle(tint: section.tint))
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
-            if let onSeeAll {
-                Button(String(localized: "See All"), action: onSeeAll)
-                    .font(.subheadline)
-                    // A 44 pt target around the short label.
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-                    .accessibilityIdentifier("\(section.identifier).seeAll")
+                .foregroundStyle(.primary)
+                .labelStyle(TodaySectionLabelStyle(tint: NowWidgetCopy.tint(kind)))
+                .lineLimit(1)
+                .layoutPriority(1)
+            if let subtitle, !subtitle.isEmpty {
+                Text(verbatim: "· \(subtitle)")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
-        .padding(.horizontal, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -41,6 +76,28 @@ private struct TodaySectionLabelStyle: LabelStyle {
     }
 }
 
+// MARK: - Feed card
+
+/// A Live, Needs attention or Activity card in the view its content needs:
+/// a delivery's tracker card, a live run's card, or the event card. Now and
+/// the full lists share it.
+struct TodayFeedCardView: View {
+
+    let item: TodayFeedCard
+    let action: () -> Void
+
+    var body: some View {
+        switch item.card.content {
+        case .delivery(let delivery):
+            TodayDeliveryCardView(item: item, delivery: delivery, action: action)
+        case .pipelineRun(let pipeline) where pipeline.run.isLive:
+            TodayRunCardView(item: item, pipeline: pipeline, action: action)
+        default:
+            TodayEventCardView(item: item, action: action)
+        }
+    }
+}
+
 // MARK: - Event card
 
 /// A Live, Needs attention or Activity card: icon, title, status, time and
@@ -49,6 +106,10 @@ struct TodayEventCardView: View {
 
     let item: TodayFeedCard
     let action: () -> Void
+    /// The swipe the card sits in (Live, Needs attention): a tap ending a
+    /// swipe, or on an open one, does not open the card.
+    @Environment(\.nowSwipeTapGate) private var tapGate
+    @Environment(\.nowSwipeTracker) private var swipeTracker
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var presentation: TodayCardPresentation { TodayCardPresentation(card: item.card) }
@@ -56,7 +117,7 @@ struct TodayEventCardView: View {
     private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        Button(action: action) {
+        Button { tapGate.perform(action, tracker: swipeTracker) } label: {
             buildContent()
                 .stackSurface()
         }
@@ -195,22 +256,18 @@ struct TodayCardLeadingView: View {
 struct TodayMetricTileView: View {
 
     let metric: TodayMetric
-    let action: (() -> Void)?
+    /// Every tile opens a screen (plan `now-tab.md` §4.2).
+    let action: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var presentation: TodayMetricPresentation { TodayMetricPresentation(metric: metric) }
     private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        if let action {
-            Button(action: action) { buildContent() }
-                .buttonStyle(.plain)
-                .hoverEffect(.highlight)
-                .accessibilityIdentifier("today.metric.\(metric.kind.rawValue)")
-        } else {
-            buildContent()
-                .accessibilityIdentifier("today.metric.\(metric.kind.rawValue)")
-        }
+        Button(action: action) { buildContent() }
+            .buttonStyle(.plain)
+            .hoverEffect(.highlight)
+            .accessibilityIdentifier("today.metric.\(metric.kind.rawValue)")
     }
 
     private func buildContent() -> some View {
@@ -248,6 +305,9 @@ struct TodayReviewCardView: View {
 
     let item: TodayFeedCard
     let review: DashboardReview
+    /// The full-list screen: the card takes the row's width and grows to fit
+    /// (the widget's carousel keeps fixed-size cards).
+    var fillsWidth = false
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -291,8 +351,9 @@ struct TodayReviewCardView: View {
             }
             // Accessibility text sizes: a wider card that grows to fit
             // instead of a fixed height that clips.
-            .frame(width: dynamicTypeSize.isAccessibilitySize ? 300 : 250,
-                   height: dynamicTypeSize.isAccessibilitySize ? nil : 150, alignment: .topLeading)
+            .frame(width: fillsWidth ? nil : (dynamicTypeSize.isAccessibilitySize ? 300 : 250),
+                   height: fillsWidth || dynamicTypeSize.isAccessibilitySize ? nil : 150, alignment: .topLeading)
+            .frame(maxWidth: fillsWidth ? .infinity : nil, alignment: .topLeading)
             .stackSurface(padding: 12)
         }
         .buttonStyle(.plain)
