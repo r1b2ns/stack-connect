@@ -415,6 +415,40 @@ enum CodeRepositorySettingsCopy {
                       comment: "Repository Settings: banner when the person isn't admin and the role is unknown.")
     }
 
+    static let notAdminPartialTitle = String(localized: "code.repoSettings.notAdmin.partialTitle",
+                                             defaultValue: "Some Settings Need More Access",
+                                             comment: "Repository Settings: title of the banner when the person can change some settings but not all.")
+
+    /// The banner when some permissions are missing: what they can't do.
+    static func notAdminPartialMessage(_ denied: Set<CodeRepositorySettingsPermission>) -> String {
+        let actions = CodeRepositorySettingsPermission.allCases.filter(denied.contains).map(permissionAction)
+        let list = actions.formatted(.list(type: .and))
+        return String(localized: "code.repoSettings.notAdmin.partial",
+                      defaultValue: "Your permissions in this repository don't let you \(list). Ask an admin for access.",
+                      comment: "Repository Settings: banner when some permissions are missing. The placeholder lists what the person can't do (rename the repository, edit policies…).")
+    }
+
+    /// What a permission lets the person do, inside a sentence.
+    static func permissionAction(_ permission: CodeRepositorySettingsPermission) -> String {
+        switch permission {
+        case .rename:
+            return String(localized: "code.repoSettings.permission.rename", defaultValue: "rename the repository",
+                          comment: "Repository Settings: a missing permission, inside 'Your permissions … don't let you %@'.")
+        case .editPolicies:
+            return String(localized: "code.repoSettings.permission.editPolicies", defaultValue: "edit policies and the default branch",
+                          comment: "Repository Settings, Azure DevOps: a missing permission, inside 'Your permissions … don't let you %@'.")
+        case .disable:
+            return String(localized: "code.repoSettings.permission.disable", defaultValue: "disable the repository",
+                          comment: "Repository Settings, Azure DevOps: a missing permission, inside 'Your permissions … don't let you %@'.")
+        }
+    }
+
+    static let planNeededTitle = String(localized: "code.repoSettings.plan.title", defaultValue: "Needs a Paid GitHub Plan",
+                                        comment: "Repository Settings, GitHub: title of the notice when branch protection needs a paid plan.")
+    static let planNeededMessage = String(localized: "code.repoSettings.plan.message",
+                                          defaultValue: "Branch protection and rulesets on a private repository need GitHub Pro, Team or Enterprise. You can also make the repository public. The other settings still work.",
+                                          comment: "Repository Settings, GitHub: notice when branch protection needs a paid plan. Pro, Team and Enterprise are GitHub plan names: keep them.")
+
     // MARK: - Sheets: text, topics, default branch
 
     static let websitePlaceholder = String(localized: "code.repoSettings.website.placeholder", defaultValue: "example.com",

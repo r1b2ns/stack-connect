@@ -183,8 +183,11 @@ struct CodeRepositorySettingsView<ViewModel: CodeRepositorySettingsViewModelProt
                 viewModel.updateToken()
             }
         } else if state.showsNotAdminBanner {
-            StackReadOnlyTokenBanner(title: CodeRepositorySettingsCopy.notAdminTitle,
-                                     message: CodeRepositorySettingsCopy.notAdminMessage(role: settings.roleName),
+            // Every setting (the role) or only some (Azure DevOps' permissions).
+            let isPartial = state.access != .notAdmin
+            StackReadOnlyTokenBanner(title: isPartial ? CodeRepositorySettingsCopy.notAdminPartialTitle : CodeRepositorySettingsCopy.notAdminTitle,
+                                     message: isPartial ? CodeRepositorySettingsCopy.notAdminPartialMessage(state.deniedPermissions)
+                                        : CodeRepositorySettingsCopy.notAdminMessage(role: settings.roleName),
                                      buttonTitle: CodeRepositorySettingsCopy.askForAccess, identifier: "codeRepositorySettings.notAdmin",
                                      buttonIdentifier: "codeRepositorySettings.askForAccess", tint: .blue, systemImage: "person.2.fill") {
                 guard let url = CodeHostWebURL.sanitized(state.repository.webURL) else { return }

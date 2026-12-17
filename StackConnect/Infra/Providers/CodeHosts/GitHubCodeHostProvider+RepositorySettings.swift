@@ -27,10 +27,25 @@ extension GitHubCodeHostProvider: CodeRepositorySettingsManaging {
         if let alerts = try? await dependabotAlertsEnabled(repository) {
             settings.flags[.dependabotAlerts] = alerts
         }
-        settings.github?.activeRulesets = try? await activeRulesetCount(repository)
-        if let branch = settings.defaultBranch, !wire.archived.orFalse,
-           case .github(let protection)? = try? await branchRules(for: branch, in: repository) {
-            settings.github?.defaultBranchProtection = protection
+        // A plan limit (403 "Upgrade to GitHub Pro…") on either read only marks
+        // the protection section: never the screen's access.
+        do {
+            settings.github?.activeRulesets = try await activeRulesetCount(repository)
+        } catch CodeRepositorySettingsError.planRequired {
+            settings.github?.protectionNeedsPaidPlan = true
+        } catch {
+            settings.github?.activeRulesets = nil
+        }
+        if let branch = settings.defaultBranch, !wire.archived.orFalse {
+            do {
+                if case .github(let protection)? = try await branchRules(for: branch, in: repository) {
+                    settings.github?.defaultBranchProtection = protection
+                }
+            } catch CodeRepositorySettingsError.planRequired {
+                settings.github?.protectionNeedsPaidPlan = true
+            } catch {
+                // Unread: shown as not protected, the sheet reads it again.
+            }
         }
         return settings
     }
@@ -81,7 +96,8 @@ extension GitHubCodeHostProvider: CodeRepositorySettingsManaging {
     }
 
     private func activeRulesetCount(_ repository: CodeRepository) async throws -> Int? {
-        guard let data = try await client.settingsRead(try url("/repos/\(repository.fullPath)/rulesets", query: [("per_page", "100")]))
+        guard let data = try await client.settingsRead(try url("/repos/\(repository.fullPath)/rulesets", query: [("per_page", "100")]),
+                                                       classify: Self.classifySettingsRefusal)
         else { return 0 }
         let rulesets = try CodeHostHTTPClient.decode([GitHubRulesetWire].self, from: data)
         return rulesets.filter { $0.enforcement == "active" }.count

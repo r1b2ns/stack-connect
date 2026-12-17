@@ -32,6 +32,9 @@ struct CodeBranchRulesUiState: Equatable {
     var isLoading = false
     var hasLoaded = false
     var loadError: String?
+    /// GitHub: protection needs a paid plan (a private repository on the
+    /// Free plan): the notice with "See GitHub Plans" instead of the rules.
+    var needsPaidPlan = false
 
     var isNew: Bool { branch == nil }
 
@@ -102,6 +105,10 @@ final class CodeBranchRulesViewModel: CodeBranchRulesViewModelProtocol {
             let shown = rules ?? Self.newRules(host: uiState.host, branch: branch)
             uiState.rules = shown
             uiState.original = shown
+        } catch CodeRepositorySettingsError.planRequired {
+            // A plan limit, not the token or the role: no banner, no lock.
+            Log.print.notice("[RepositorySettings] Branch rules need a paid plan")
+            uiState.needsPaidPlan = true
         } catch {
             let codeHostError = CodeHostError.from(error)
             Log.print.error("[RepositorySettings] Branch rules unread: \(codeHostError.category, privacy: .public)")

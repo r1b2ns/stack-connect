@@ -108,6 +108,33 @@ final class CodeRepositorySettingsAdapterTests: XCTestCase {
         XCTAssertEqual(transport.requests.count, 1)
     }
 
+    func testGitHubPlanLimitOnProtectionAndRulesetsMarksOnlyTheProtectionSection() async throws {
+        let plan = #"{"message":"Upgrade to GitHub Pro or make this repository public to enable this feature.","documentation_url":"https://docs.github.com/rest/branches/branch-protection#get-branch-protection","status":"403"}"#
+        transport.on("/repos/octocat/hello", method: "GET", headers: ["X-OAuth-Scopes": "repo, admin:repo_hook"], body: Self.githubRepositoryJSON())
+        transport.on("/repos/octocat/hello/vulnerability-alerts", method: "GET", status: 204, body: "")
+        transport.on("/repos/octocat/hello/rulesets", method: "GET", status: 403, body: plan)
+        transport.on("/repos/octocat/hello/branches/main/protection", method: "GET", status: 403, body: plan)
+
+        let settings = try await github.repositorySettings(of: githubRepository)
+
+        XCTAssertEqual(settings.access, .canEdit, "A plan limit is neither the token nor the role")
+        XCTAssertEqual(settings.github?.protectionNeedsPaidPlan, true)
+        XCTAssertNil(settings.github?.defaultBranchProtection)
+        XCTAssertNil(settings.github?.activeRulesets)
+        XCTAssertEqual(settings.flags[.dependabotAlerts], true, "The other reads still map")
+    }
+
+    func testGitHubPlan403IsClassifiedApartFromScopeAndArchive() {
+        func classify(_ message: String) -> String {
+            String(describing: GitHubCodeHostProvider.classifySettingsRefusal(status: 403, message: message, data: Data()))
+        }
+        XCTAssertEqual(classify("Upgrade to GitHub Pro or make this repository public to enable this feature."),
+                       String(describing: CodeRepositorySettingsError.planRequired as Error?))
+        XCTAssertEqual(classify("Resource not accessible by personal access token"), String(describing: CodeHostError.missingScope as Error?))
+        XCTAssertEqual(classify("Repository was archived so is read-only."),
+                       String(describing: CodeRepositorySettingsError.rejected(hostMessage: "Repository was archived so is read-only.") as Error?))
+    }
+
     func testGitHubClassicTokenWithoutRepoOnlyReads() {
         XCTAssertFalse(GitHubCodeHostProvider.scopesAllowSettings("read:org, notifications", isPublic: false))
         XCTAssertFalse(GitHubCodeHostProvider.scopesAllowSettings("public_repo", isPublic: false))
@@ -279,6 +306,22 @@ final class CodeRepositorySettingsAdapterTests: XCTestCase {
         XCTAssertTrue(GitLabCodeHostProvider.map(wire(50), scopes: nil, protectedBranches: [], approvals: .available(rules: 1)).canArchive)
     }
 
+    func testGitLabAnswerWithoutPermissionsIsUnknownAndKeepsEditing() throws {
+        // The answer without `permissions` (renamed, so the key is unknown).
+        let json = Self.gitlabProjectJSON().replacingOccurrences(of: #""permissions":"#, with: #""unused_permissions":"#)
+        let wire = try JSONDecoder().decode(GitLabProjectSettingsWire.self, from: Data(json.utf8))
+        XCTAssertNil(wire.accessLevel)
+        XCTAssertEqual(GitLabCodeHostProvider.map(wire, scopes: nil, protectedBranches: [], approvals: .premiumOnly).access, .canEdit,
+                       "An unknown role never locks the screen: the write decides")
+    }
+
+    func testGitLabMaintainerOfTheGroupCountsOverAGuestProjectRole() throws {
+        let json = Self.gitlabProjectJSON(level: 10).replacingOccurrences(of: #""group_access":null"#,
+                                                                         with: #""group_access":{"access_level":40}"#)
+        let wire = try JSONDecoder().decode(GitLabProjectSettingsWire.self, from: Data(json.utf8))
+        XCTAssertEqual(GitLabCodeHostProvider.map(wire, scopes: ["api"], protectedBranches: [], approvals: .premiumOnly).access, .canEdit)
+    }
+
     func testGitLabChangeIsOnePutAndArchiveHasItsEndpoint() async throws {
         transport.on("/api/v4/projects/42", method: "PUT", body: Self.gitlabProjectJSON())
         transport.on("/api/v4/projects/42/archive", method: "POST", status: 201, body: Self.gitlabProjectJSON())
@@ -421,5 +464,85 @@ final class CodeRepositorySettingsAdapterTests: XCTestCase {
         let build = try object(of: transport.requests(to: "\(policyPath)/3").first)
         XCTAssertEqual(build["isBlocking"] as? Bool, true)
         XCTAssertEqual((build["settings"] as? [String: Any])?["buildDefinitionId"] as? Int, 5, "Unknown settings sent back")
+    }
+
+    // MARK: Azure DevOps: permissions checked up front
+
+    private let permissionsPath = "/org/_apis/permissions/2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87"
+    private static let repositoryWithProjectJSON =
+        #"{"id":"repo-guid","name":"app","defaultBranch":"refs/heads/main","isDisabled":false,"project":{"id":"proj-guid","name":"Mobile"}}"#
+
+    private func stubPermissions(rename: Bool?, editPolicies: Bool?, disable: Bool?) {
+        for (bit, allowed) in [(1024, rename), (2048, editPolicies), (512, disable)] {
+            if let allowed {
+                transport.on("\(permissionsPath)/\(bit)", method: "GET", body: #"{"count":1,"value":[\#(allowed)]}"#)
+            } else {
+                transport.on("\(permissionsPath)/\(bit)", method: "GET", status: 401, body: "")
+            }
+        }
+    }
+
+    func testAzureEveryPermissionAllowedEditsEverything() async throws {
+        transport.on(repoPath, method: "GET", body: Self.repositoryWithProjectJSON)
+        transport.on(policiesPath, method: "GET", body: Self.policiesJSON)
+        stubPermissions(rename: true, editPolicies: true, disable: true)
+
+        let settings = try await azure.repositorySettings(of: azureRepository)
+
+        XCTAssertEqual(settings.access, .canEdit)
+        XCTAssertEqual(settings.deniedPermissions, [])
+        let check = try XCTUnwrap(transport.requests(to: "\(permissionsPath)/2048").first)
+        XCTAssertEqual(check.queryValue("tokens"), "repoV2/proj-guid/repo-guid")
+        XCTAssertEqual(check.queryValue("api-version"), "7.1")
+    }
+
+    func testAzureWithoutEditPoliciesLocksOnlyThoseRows() async throws {
+        transport.on(repoPath, method: "GET", body: Self.repositoryWithProjectJSON)
+        transport.on(policiesPath, method: "GET", body: Self.policiesJSON)
+        stubPermissions(rename: true, editPolicies: false, disable: true)
+
+        let settings = try await azure.repositorySettings(of: azureRepository)
+
+        XCTAssertEqual(settings.access, .canEdit)
+        XCTAssertEqual(settings.deniedPermissions, [.editPolicies])
+    }
+
+    func testAzureWithNoPermissionIsNotAdmin() async throws {
+        transport.on(repoPath, method: "GET", body: Self.repositoryWithProjectJSON)
+        transport.on(policiesPath, method: "GET", body: Self.policiesJSON)
+        stubPermissions(rename: false, editPolicies: false, disable: false)
+
+        let settings = try await azure.repositorySettings(of: azureRepository)
+
+        XCTAssertEqual(settings.access, .notAdmin)
+    }
+
+    func testAzurePermissionCheckThatFailsIsUnknownAndNeverLocks() async throws {
+        transport.on(repoPath, method: "GET", body: Self.repositoryWithProjectJSON)
+        transport.on(policiesPath, method: "GET", body: Self.policiesJSON)
+        stubPermissions(rename: nil, editPolicies: nil, disable: false)
+
+        let settings = try await azure.repositorySettings(of: azureRepository)
+
+        XCTAssertEqual(settings.access, .canEdit, "A refused check (the PAT's scope) is unknown, not a denial")
+        XCTAssertEqual(settings.deniedPermissions, [.disable])
+    }
+
+    func testAzureWithoutProjectIdSkipsTheCheck() async throws {
+        transport.on(repoPath, method: "GET", body: #"{"id":"repo-guid","name":"app","defaultBranch":"refs/heads/main"}"#)
+        transport.on(policiesPath, method: "GET", body: Self.policiesJSON)
+
+        let settings = try await azure.repositorySettings(of: azureRepository)
+
+        XCTAssertEqual(settings.access, .canEdit)
+        XCTAssertTrue(transport.requests.filter { $0.url?.path.hasPrefix(permissionsPath) == true }.isEmpty)
+    }
+
+    func testAzureAccessMapping() {
+        XCTAssertEqual(AzureDevOpsCodeHostProvider.access(allowed: [:]).access, .canEdit)
+        XCTAssertEqual(AzureDevOpsCodeHostProvider.access(allowed: [.rename: false]).denied, [.rename])
+        XCTAssertEqual(AzureDevOpsCodeHostProvider.access(allowed: [.rename: false, .editPolicies: false, .disable: false]).access, .notAdmin)
+        XCTAssertEqual(AzureDevOpsCodeHostProvider.access(allowed: [.rename: false, .editPolicies: false]).access, .canEdit,
+                       "A permission left unknown keeps the screen editable")
     }
 }

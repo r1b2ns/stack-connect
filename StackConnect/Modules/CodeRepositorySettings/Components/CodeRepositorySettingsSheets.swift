@@ -3,13 +3,15 @@ import SwiftUI
 /// The frame of every Repository Settings sheet: Cancel, the title, Save
 /// (a spinner while the host saves), the form, and an alert when the host
 /// refuses. A save that the screen's banner now explains (read-only token,
-/// no admin) closes the sheet.
+/// no admin) closes the sheet. With `search`, the form gets the app's search
+/// field under the navigation bar (`stackSearchable`).
 struct CodeRepositorySettingsSheetScaffold<Content: View>: View {
 
     let title: String
     var saveTitle: String = CodeRepositorySettingsCopy.save
     let canSave: Bool
     let identifier: String
+    var search: CodeRepositorySettingsSheetSearch? = nil
     let onSave: () async -> CodeRepositorySettingsSaveResult
     @ViewBuilder let content: () -> Content
 
@@ -22,6 +24,9 @@ struct CodeRepositorySettingsSheetScaffold<Content: View>: View {
             Form {
                 content()
             }
+            .stackSearchable(text: search?.text ?? .constant(""), prompt: search?.prompt ?? "",
+                             resultCount: search?.resultCount ?? 0, on: .codeRepositorySettingsSheet,
+                             isEnabled: search != nil)
             .disabled(isSaving)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -71,6 +76,13 @@ struct CodeRepositorySettingsSheetScaffold<Content: View>: View {
             }
         }
     }
+}
+
+/// The search field of a Repository Settings sheet that lists many items.
+struct CodeRepositorySettingsSheetSearch {
+    let text: Binding<String>
+    let prompt: String
+    let resultCount: Int
 }
 
 // MARK: - Text
@@ -220,10 +232,15 @@ struct CodeRepositoryDefaultBranchSheet: View {
     var body: some View {
         CodeRepositorySettingsSheetScaffold(title: CodeRepositorySettingsCopy.defaultBranch,
                                             canSave: selection != nil && selection != current,
-                                            identifier: "codeRepositorySettings.defaultBranchSheet") {
+                                            identifier: "codeRepositorySettings.defaultBranchSheet",
+                                            search: CodeRepositorySettingsSheetSearch(text: $query, prompt: CodeBrowsingCopy.searchBranches,
+                                                                                      resultCount: shown.count)) {
             guard let selection else { return .failed(CodeRepositorySettingsCopy.pickBranch) }
             return await onSave(selection)
         } content: {
+            // One row per branch (icon, name, check on the right), the footer
+            // below the list: the search field lives on the scaffold's Form,
+            // never on this Section, or every row collapses into one cell.
             Section {
                 if !hasLoaded {
                     ProgressView()
@@ -231,6 +248,8 @@ struct CodeRepositoryDefaultBranchSheet: View {
                 } else if branches.isEmpty {
                     Text(CodeRepositorySettingsCopy.noBranches)
                         .foregroundStyle(.secondary)
+                } else if shown.isEmpty {
+                    ContentUnavailableView.search(text: query)
                 }
                 ForEach(shown, id: \.self) { branch in
                     StackChoiceRow(title: branch, icon: "arrow.triangle.branch", isSelected: branch == selection) {
@@ -241,7 +260,6 @@ struct CodeRepositoryDefaultBranchSheet: View {
             } footer: {
                 Text(CodeRepositorySettingsCopy.defaultBranchFooter)
             }
-            .searchable(text: $query)
         }
         .task {
             guard !hasLoaded else { return }

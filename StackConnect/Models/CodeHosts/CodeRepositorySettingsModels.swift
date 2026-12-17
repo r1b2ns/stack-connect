@@ -22,6 +22,20 @@ enum CodeRepositorySettingsAccess: String, Equatable, Sendable {
     case notAdmin
 }
 
+/// A permission some settings need on top of the access above, checked up
+/// front where the host can tell (Azure DevOps' Git Repositories security
+/// namespace). With some of them denied the screen still edits the rest:
+/// the rows that need a denied one show their value as text with a lock,
+/// and the no-admin banner says what's missing.
+enum CodeRepositorySettingsPermission: String, CaseIterable, Hashable, Sendable {
+    /// Rename the repository.
+    case rename
+    /// Branch policies, the repository-wide policies and the default branch.
+    case editPolicies = "edit_policies"
+    /// Disable / enable the repository.
+    case disable
+}
+
 // MARK: - Toggles
 
 /// An on / off setting saved by itself. Raw values are analytics values
@@ -77,6 +91,10 @@ struct CodeRepositorySettings: Equatable, Sendable {
     /// "Maintainer"…), `nil` when unknown (Azure DevOps).
     var roleName: String?
     var access: CodeRepositorySettingsAccess
+    /// What the person can't change though `access` allows editing (Azure
+    /// DevOps). Empty when everything is allowed or the host couldn't tell
+    /// (the write decides, as before).
+    var deniedPermissions: Set<CodeRepositorySettingsPermission> = []
     /// Archive / unarchive is allowed (GitLab: Owner only).
     var canArchive: Bool
     /// The toggles this repository has, with their values. A flag that is
@@ -90,7 +108,8 @@ struct CodeRepositorySettings: Equatable, Sendable {
 
     init(host: CodeHostKind, name: String, description: String? = nil, homepage: String? = nil, topics: [String]? = nil,
          defaultBranch: String? = nil, visibility: CodeRepositoryVisibility? = nil, isArchived: Bool = false,
-         roleName: String? = nil, access: CodeRepositorySettingsAccess = .canEdit, canArchive: Bool = true,
+         roleName: String? = nil, access: CodeRepositorySettingsAccess = .canEdit,
+         deniedPermissions: Set<CodeRepositorySettingsPermission> = [], canArchive: Bool = true,
          flags: [CodeRepositorySettingFlag: Bool] = [:], github: GitHubRepositorySettings? = nil,
          gitlab: GitLabRepositorySettings? = nil, azure: AzureRepositorySettings? = nil) {
         self.host = host
@@ -103,6 +122,7 @@ struct CodeRepositorySettings: Equatable, Sendable {
         self.isArchived = isArchived
         self.roleName = roleName
         self.access = access
+        self.deniedPermissions = deniedPermissions
         self.canArchive = canArchive
         self.flags = flags
         self.github = github
@@ -186,6 +206,18 @@ enum CodeRepositorySettingChange: Equatable, Sendable {
 
     /// The row the change belongs to (its "Saving…" / "Didn't save" state).
     var rowKey: String { analyticsName }
+
+    /// The up-front permission this change needs, `nil` when none is
+    /// checked for it (`CodeRepositorySettings.deniedPermissions`).
+    var requiredPermission: CodeRepositorySettingsPermission? {
+        switch self {
+        case .name:                       return .rename
+        case .defaultBranch:              return .editPolicies
+        case .flag(.caseEnforcement, _):  return .editPolicies
+        case .archived:                   return .disable
+        default:                          return nil
+        }
+    }
 }
 
 /// Why a settings write failed, beyond `CodeHostError`.
@@ -221,6 +253,10 @@ struct GitHubRepositorySettings: Equatable, Sendable {
     var activeRulesets: Int?
     /// The default branch's protection summary, `nil` when unread.
     var defaultBranchProtection: GitHubBranchProtection?
+    /// Branch protection / rulesets answered 403 "Upgrade to GitHub Pro or
+    /// make this repository public": a private repository on the Free plan.
+    /// A plan limit, not a permission: the rest of the screen stays editable.
+    var protectionNeedsPaidPlan = false
 }
 
 /// The allowed merge methods and the default commit wording.

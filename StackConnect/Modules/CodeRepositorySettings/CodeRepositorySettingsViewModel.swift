@@ -110,7 +110,20 @@ struct CodeRepositorySettingsUiState {
     }
 
     var showsReadOnlyBanner: Bool { access == .readOnlyToken }
-    var showsNotAdminBanner: Bool { access == .notAdmin }
+    /// The role can't change any setting, or (Azure DevOps) some of them:
+    /// shown as soon as the settings load, before any write.
+    var showsNotAdminBanner: Bool { access == .notAdmin || !deniedPermissions.isEmpty }
+
+    /// Permissions the person lacks while the rest can be edited; empty once
+    /// the whole screen is locked (the banner and locks already say so).
+    var deniedPermissions: Set<CodeRepositorySettingsPermission> {
+        access == .canEdit ? settings?.deniedPermissions ?? [] : []
+    }
+
+    /// `change` needs a permission the person lacks.
+    func isDenied(_ change: CodeRepositorySettingChange) -> Bool {
+        change.requiredPermission.map(deniedPermissions.contains) ?? false
+    }
 
     /// Values shown as text with a lock (no admin role).
     var showsValuesAsText: Bool { access == .notAdmin }
@@ -123,12 +136,20 @@ struct CodeRepositorySettingsUiState {
     /// A control other than unarchive can't be used.
     var isEditingLocked: Bool { isLocked || isArchived }
 
-    var canToggleArchive: Bool { !isLocked && (settings?.canArchive ?? false) }
+    var canToggleArchive: Bool {
+        !isLocked && !deniedPermissions.contains(.disable) && (settings?.canArchive ?? false)
+    }
 
     /// How every row but archive shows.
     var rowMode: CodeRepositorySettingRowMode {
         if showsValuesAsText { return .text }
         return isEditingLocked ? .locked : .edit
+    }
+
+    /// How a row that needs `permission` shows: as text with a lock when
+    /// the person lacks it, else like every other row.
+    func rowMode(needing permission: CodeRepositorySettingsPermission) -> CodeRepositorySettingRowMode {
+        deniedPermissions.contains(permission) ? .text : rowMode
     }
 
     func isSaving(_ key: String) -> Bool { savingRows.contains(key) }
@@ -216,7 +237,7 @@ final class CodeRepositorySettingsViewModel: CodeRepositorySettingsViewModelProt
     }
 
     func change(_ change: CodeRepositorySettingChange) async {
-        guard var settings = uiState.settings, !uiState.isLocked,
+        guard var settings = uiState.settings, !uiState.isLocked, !uiState.isDenied(change),
               !uiState.isArchived || change == .archived(false) else { return }
         if case .gitHubMerge(let merge) = change, !merge.hasAnyMethod { return }
         let key = change.rowKey
@@ -252,7 +273,7 @@ final class CodeRepositorySettingsViewModel: CodeRepositorySettingsViewModelProt
         guard uiState.settings != nil else { return .blocked }
         // Unarchive is the one write an archived repository takes.
         let isUnarchive = change == .archived(false)
-        guard !uiState.isLocked, !uiState.isArchived || isUnarchive else { return .blocked }
+        guard !uiState.isLocked, !uiState.isDenied(change), !uiState.isArchived || isUnarchive else { return .blocked }
         if case .gitHubMerge(let merge) = change, !merge.hasAnyMethod {
             return .failed(CodeRepositorySettingsCopy.atLeastOneMethod)
         }
@@ -379,7 +400,7 @@ final class CodeRepositorySettingsViewModel: CodeRepositorySettingsViewModelProt
 
     func changePolicies(_ policies: AzureBranchPolicies, key: String) async {
         guard let previous = uiState.azurePolicies, previous.branch == policies.branch,
-              !uiState.isEditingLocked, !uiState.isSaving(key) else { return }
+              !uiState.isEditingLocked, !uiState.deniedPermissions.contains(.editPolicies), !uiState.isSaving(key) else { return }
         if policies.limitMergeTypes, !policies.hasAnyMergeType { return }
         uiState.azurePolicies = policies
         uiState.savingRows.insert(key)
@@ -408,7 +429,7 @@ final class CodeRepositorySettingsViewModel: CodeRepositorySettingsViewModelProt
     }
 
     func savePolicies(_ policies: AzureBranchPolicies) async -> CodeRepositorySettingsSaveResult {
-        guard !uiState.isEditingLocked else { return .blocked }
+        guard !uiState.isEditingLocked, !uiState.deniedPermissions.contains(.editPolicies) else { return .blocked }
         if policies.limitMergeTypes, !policies.hasAnyMergeType {
             return .failed(CodeRepositorySettingsCopy.atLeastOneMergeType)
         }

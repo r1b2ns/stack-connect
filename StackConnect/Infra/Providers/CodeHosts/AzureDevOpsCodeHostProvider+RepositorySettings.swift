@@ -16,7 +16,13 @@ import Foundation
 ///
 /// Permissions: "Code (Read, write, & manage)" for the repository, "Edit
 /// policies" for the policies. 401 → `.missingScope` (the token), 403 →
-/// `.notAdmin` (the person's permissions). Setting names of the minimum
+/// `.notAdmin` (the person's permissions). The read also asks, up front, which
+/// of the person's Git Repositories permissions are allowed on this
+/// repository (`GET {org}/_apis/permissions/{namespace}/{bit}?tokens=
+/// repoV2/{projectId}/{repositoryId}`, one boolean per call): Rename
+/// repository, Edit policies (policies and the default branch) and Delete or
+/// disable repository. A check that fails (the PAT's scope, a proxy) leaves
+/// that permission unknown, so the write decides as before. Setting names of the minimum
 /// reviewers (`creatorVoteCounts`, `resetOnSourcePush`) and merge strategy
 /// (`allowNoFastForward`, `allowSquash`, `allowRebase`, `allowRebaseMerge`)
 /// policies are unverified against the REST docs.
@@ -26,8 +32,9 @@ extension AzureDevOpsCodeHostProvider: CodeRepositorySettingsManaging {
         let (data, response) = try await client.get(try repositoryURL(repository))
         try Self.requireJSON(data, response: response)
         let wire = try CodeHostHTTPClient.decode(AzureRepositorySettingsWire.self, from: data)
-        let policies = (try? await policyConfigurations(repository)) ?? []
-        return Self.map(wire, policies: policies)
+        async let policies = (try? await policyConfigurations(repository)) ?? []
+        async let allowed = callerPermissions(projectId: wire.project?.id, repositoryId: wire.id ?? repository.externalId)
+        return Self.map(wire, policies: await policies, allowed: await allowed)
     }
 
     func apply(_ change: CodeRepositorySettingChange, to repository: CodeRepository) async throws {
@@ -112,6 +119,38 @@ extension AzureDevOpsCodeHostProvider: CodeRepositorySettingsManaging {
     func removeBranchRules(for branch: String, in repository: CodeRepository) async throws {
         for config in try await policyConfigurations(repository) where config.applies(to: branch) {
             try await turnOff(config, branch: branch, in: repository)
+        }
+    }
+
+    // MARK: - Permissions
+
+    /// Whether the caller holds each permission on the repository; a
+    /// permission missing from the answer couldn't be checked (unknown).
+    func callerPermissions(projectId: String?, repositoryId: String) async -> [CodeRepositorySettingsPermission: Bool] {
+        guard let projectId, !projectId.isEmpty, !repositoryId.isEmpty else { return [:] }
+        let token = "repoV2/\(projectId)/\(repositoryId)"
+        async let rename = hasPermission(AzureGitPermission.renameRepository, token: token)
+        async let editPolicies = hasPermission(AzureGitPermission.editPolicies, token: token)
+        async let disable = hasPermission(AzureGitPermission.deleteRepository, token: token)
+        var allowed: [CodeRepositorySettingsPermission: Bool] = [:]
+        allowed[.rename] = await rename
+        allowed[.editPolicies] = await editPolicies
+        allowed[.disable] = await disable
+        return allowed
+    }
+
+    /// `true` / `false` from the security service, `nil` when it couldn't
+    /// tell (any refusal or an unexpected answer).
+    private func hasPermission(_ bit: Int, token: String) async -> Bool? {
+        do {
+            let url = try url("/_apis/permissions/\(AzureGitPermission.namespace)/\(bit)",
+                              query: [("tokens", token), ("alwaysAllowAdministrators", "true"), ("api-version", Self.apiVersion)])
+            let (data, response) = try await client.get(url)
+            try Self.requireJSON(data, response: response)
+            return try CodeHostHTTPClient.decode(AzureList<Bool>.self, from: data).value.first
+        } catch {
+            Log.print.notice("[CodeHosts] azure permission check skipped: \(CodeHostError.from(error).category, privacy: .public)")
+            return nil
         }
     }
 
@@ -202,18 +241,31 @@ extension AzureDevOpsCodeHostProvider: CodeRepositorySettingsManaging {
 
     // MARK: - Mapping
 
-    static func map(_ wire: AzureRepositorySettingsWire, policies: [AzurePolicyConfiguration]) -> CodeRepositorySettings {
+    /// The settings' access from the up-front permission check: every
+    /// checked permission denied → `.notAdmin` (the whole screen as text);
+    /// some → `.canEdit` with those rows locked; unknown ones never lock.
+    static func access(allowed: [CodeRepositorySettingsPermission: Bool])
+        -> (access: CodeRepositorySettingsAccess, denied: Set<CodeRepositorySettingsPermission>) {
+        let denied = Set(allowed.filter { $0.value == false }.keys)
+        if denied == Set(CodeRepositorySettingsPermission.allCases) { return (.notAdmin, denied) }
+        return (.canEdit, denied)
+    }
+
+    static func map(_ wire: AzureRepositorySettingsWire, policies: [AzurePolicyConfiguration],
+                    allowed: [CodeRepositorySettingsPermission: Bool] = [:]) -> CodeRepositorySettings {
         let repositoryWide = policies.filter { $0.branches.isEmpty }
         let caseConfig = repositoryWide.first { $0.typeId == AzurePolicyType.repositorySettings }
         let sizeConfig = repositoryWide.first { $0.typeId == AzurePolicyType.fileSize && $0.isEnabled }
         var flags: [CodeRepositorySettingFlag: Bool] = [:]
         flags[.caseEnforcement] = (caseConfig?.isEnabled ?? false) && (caseConfig?.settings["enforceConsistentCase"]?.boolValue ?? false)
+        let (access, denied) = access(allowed: allowed)
         return CodeRepositorySettings(
             host: .azureDevOps,
             name: wire.name,
             defaultBranch: wire.defaultBranch?.removingPrefix("refs/heads/"),
             isArchived: wire.isDisabled ?? false,
-            access: .canEdit,
+            access: access,
+            deniedPermissions: denied,
             canArchive: true,
             flags: flags,
             azure: AzureRepositorySettings(
@@ -270,6 +322,18 @@ struct AzureRepositorySettingsWire: Decodable {
     let name: String
     let defaultBranch: String?
     let isDisabled: Bool?
+    /// The project, whose id the permission check's token needs.
+    var project: AzureProject? = nil
+}
+
+/// The Git Repositories security namespace and the permission bits the
+/// settings need (Azure DevOps security namespace reference).
+enum AzureGitPermission {
+    static let namespace = "2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87"
+    /// "Delete or disable repository".
+    static let deleteRepository = 512
+    static let renameRepository = 1024
+    static let editPolicies = 2048
 }
 
 struct AzurePolicyConfigurationWire: Decodable {

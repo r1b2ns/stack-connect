@@ -49,7 +49,11 @@ struct CodeBranchRulesSheet<ViewModel: CodeBranchRulesViewModelProtocol>: View {
                                             identifier: "codeRepositorySettings.protectionSheet") {
             await viewModel.save()
         } content: {
-            if let error = state.loadError {
+            if state.needsPaidPlan {
+                Section {
+                    CodeGitHubPlanNotice(screen: .codeRepositorySettingsSheet)
+                }
+            } else if let error = state.loadError {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
             } else if !state.hasLoaded || state.rules == nil {

@@ -72,7 +72,12 @@ struct CodeRepositorySettingsGitHubSections<ViewModel: CodeRepositorySettingsVie
         let rulesets = settings.github?.activeRulesets.flatMap { count in
             CodeHostKind.github.rulesetsWebURL(of: state.repository).map { (count, $0) }
         }
-        if settings.defaultBranch != nil || rulesets != nil {
+        if settings.github?.protectionNeedsPaidPlan == true {
+            // A plan limit: explain it with a way out, keep the rest editable.
+            Section(CodeRepositorySettingsCopy.branchProtection) {
+                CodeGitHubPlanNotice(screen: .codeRepositorySettings)
+            }
+        } else if settings.defaultBranch != nil || rulesets != nil {
             Section {
                 if let branch = settings.defaultBranch {
                     let protection = settings.github?.defaultBranchProtection
@@ -139,7 +144,7 @@ struct CodeRepositorySettingsRulesetsRow: View {
             openURL(url)
         } label: {
             StackListRow(icon: "list.bullet.rectangle", iconColor: .gray, title: CodeRepositorySettingsCopy.rulesets,
-                         value: CodeRepositorySettingsCopy.activeCount(count), opensExternally: true)
+                         value: CodeRepositorySettingsCopy.activeCount(count), opensExternally: true, valueLayout: .adaptive)
                 .contentShape(Rectangle())
         }
         .foregroundStyle(.primary)
@@ -172,14 +177,21 @@ struct CodeRepositorySettingsGeneralRows: View {
             }
         }
         CodeRepositorySettingNavigationRow(icon: "arrow.triangle.branch", iconColor: .purple, title: CodeRepositorySettingsCopy.defaultBranch,
-                                           value: settings.defaultBranch, mode: mode, isSaving: state.isSaving("default_branch"),
+                                           value: settings.defaultBranch, mode: mode(needing: .editPolicies), isSaving: state.isSaving("default_branch"),
                                            identifier: "codeRepositorySettings.defaultBranch") {
             onOpen(.defaultBranch)
         }
     }
 
+    /// A row that needs `permission` (Azure DevOps): text with a lock when
+    /// the person lacks it.
+    private func mode(needing permission: CodeRepositorySettingsPermission) -> CodeRepositorySettingRowMode {
+        state.deniedPermissions.contains(permission) ? .text : mode
+    }
+
     private func textRow(_ field: CodeRepositorySettingsTextField, icon: String, value: String?) -> some View {
-        CodeRepositorySettingNavigationRow(icon: icon, iconColor: .blue, title: field.title, value: value, mode: mode,
+        let mode = field.change("").requiredPermission.map(mode(needing:)) ?? mode
+        return CodeRepositorySettingNavigationRow(icon: icon, iconColor: .blue, title: field.title, value: value, mode: mode,
                                            isSaving: state.isSaving(field.change("").rowKey),
                                            identifier: "codeRepositorySettings.\(field.rawValue)") {
             onOpen(.text(field))

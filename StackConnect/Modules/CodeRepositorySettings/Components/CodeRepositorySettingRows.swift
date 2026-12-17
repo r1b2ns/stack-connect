@@ -19,7 +19,8 @@ struct CodeRepositorySettingToggleRow: View {
         switch mode {
         case .text:
             StackListRow(icon: icon, iconColor: iconColor, title: title, subtitle: subtitle,
-                         value: isOn ? CodeRepositorySettingsCopy.on : CodeRepositorySettingsCopy.off, accessory: .locked)
+                         value: isOn ? CodeRepositorySettingsCopy.on : CodeRepositorySettingsCopy.off, accessory: .locked,
+                         valueLayout: .adaptive)
                 .disabled(true)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier(identifier)
@@ -29,6 +30,36 @@ struct CodeRepositorySettingToggleRow: View {
                 .disabled(mode == .locked || state.isSaving)
                 .accessibilityIdentifier(identifier)
         }
+    }
+}
+
+/// GitHub's plan limit on branch protection / rulesets (a private repository
+/// on the Free plan): what it means, "See GitHub Plans" and its Share
+/// button. Shown in the Branch Protection section and the protection sheet;
+/// the rest of the screen keeps working.
+struct CodeGitHubPlanNotice: View {
+
+    let screen: AnalyticsScreen
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(CodeRepositorySettingsCopy.planNeededTitle)
+                        .font(.subheadline.weight(.semibold))
+                    Text(CodeRepositorySettingsCopy.planNeededMessage)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } icon: {
+                Image(systemName: "creditcard")
+                    .foregroundStyle(.orange)
+            }
+            StackConsoleLinkActions(link: .gitHubPlans, screen: screen)
+        }
+        .padding(.vertical, 4)
+        .accessibilityIdentifier("codeRepositorySettings.planNeeded")
     }
 }
 
@@ -50,7 +81,7 @@ struct CodeRepositorySettingPickerRow<Value: Hashable>: View {
         switch mode {
         case .text:
             StackListRow(icon: icon, iconColor: iconColor, title: title,
-                         value: options.first { $0.value == selection }?.title, accessory: .locked)
+                         value: options.first { $0.value == selection }?.title, accessory: .locked, valueLayout: .adaptive)
                 .disabled(true)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier(identifier)
@@ -81,7 +112,8 @@ struct CodeRepositorySettingNavigationRow: View {
         StackTrackedButton(.repositorySettingRow, on: .codeRepositorySettings, action: action) {
             HStack(spacing: 8) {
                 StackListRow(icon: icon, iconColor: iconColor, title: title, subtitle: subtitle, value: value,
-                             accessory: mode == .edit ? (isSaving ? StackListRow.Accessory.none : nil) : .locked)
+                             accessory: mode == .edit ? (isSaving ? StackListRow.Accessory.none : nil) : .locked,
+                             valueLayout: .adaptive)
                 if isSaving {
                     ProgressView()
                         .controlSize(.small)

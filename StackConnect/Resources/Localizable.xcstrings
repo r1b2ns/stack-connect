@@ -95229,6 +95229,184 @@
         }
       }
     },
+    "code.repoSettings.notAdmin.partial" : {
+      "comment" : "Repository Settings: banner when some permissions are missing. The placeholder lists what the person can't do (rename the repository, edit policies…).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Berechtigungen in diesem Repository erlauben nicht: %@. Bitte einen Admin um Zugriff."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your permissions in this repository don't let you %@. Ask an admin for access."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus permisos en este repositorio no te permiten %@. Pide acceso a un administrador."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus permisos en este repositorio no te permiten %@. Pide acceso a un administrador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos autorisations dans ce dépôt ne vous permettent pas de %@. Demandez l’accès à un administrateur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi permessi in questo repository non ti consentono di %@. Chiedi l’accesso a un amministratore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリでのあなたの権限では次の操作ができません: %@。管理者にアクセスを依頼してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 저장소에서의 권한으로는 다음 작업을 할 수 없습니다: %@. 관리자에게 권한을 요청하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met je rechten in deze repository kun je niet: %@. Vraag een beheerder om toegang."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas permissões neste repositório não deixam %@. Peça acesso a um admin."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As suas permissões neste repositório não permitem %@. Peça acesso a um administrador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваших прав в этом репозитории недостаточно, чтобы %@. Попросите доступ у администратора."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dina behörigheter i det här repositoryt låter dig inte %@. Be en administratör om åtkomst."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在此存放庫的權限無法%@。請向管理員要求存取權。"
+          }
+        }
+      }
+    },
+    "code.repoSettings.notAdmin.partialTitle" : {
+      "comment" : "Repository Settings: title of the banner when the person can change some settings but not all.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für einige Einstellungen fehlt der Zugriff"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some Settings Need More Access"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos ajustes necesitan más acceso"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos ajustes necesitan más acceso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains réglages nécessitent plus d’accès"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcune impostazioni richiedono più accesso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部の設定には追加の権限が必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 설정에는 추가 권한이 필요합니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor sommige instellingen is meer toegang nodig"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguns ajustes precisam de mais acesso"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algumas definições precisam de mais acesso"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для некоторых настроек нужен доступ"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vissa inställningar kräver mer åtkomst"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分設定需要更多權限"
+          }
+        }
+      }
+    },
     "code.repoSettings.notAdmin.role" : {
       "comment" : "Repository Settings: banner when the person isn't admin. The placeholder is the host's role name (Write, Developer…).",
       "localizations" : {
@@ -95365,6 +95543,273 @@
         }
       }
     },
+    "code.repoSettings.permission.disable" : {
+      "comment" : "Repository Settings, Azure DevOps: a missing permission, inside 'Your permissions … don't let you %@'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "das Repository deaktivieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "disable the repository"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desactivar el repositorio"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desactivar el repositorio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "désactiver le dépôt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "disattivare il repository"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリの無効化"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소 비활성화"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de repository uitschakelen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desativar o repositório"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desativar o repositório"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "отключать репозиторий"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "inaktivera repositoryt"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停用存放庫"
+          }
+        }
+      }
+    },
+    "code.repoSettings.permission.editPolicies" : {
+      "comment" : "Repository Settings, Azure DevOps: a missing permission, inside 'Your permissions … don't let you %@'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtlinien und den Standard-Branch bearbeiten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "edit policies and the default branch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "editar las directivas y la rama predeterminada"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "editar las directivas y la rama predeterminada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "modifier les stratégies et la branche par défaut"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "modificare i criteri e il branch predefinito"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポリシーと既定のブランチの編集"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정책과 기본 브랜치 편집"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beleid en de standaardbranch bewerken"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "editar políticas e a branch padrão"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "editar as políticas e o ramo predefinido"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "изменять политики и ветку по умолчанию"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "redigera principer och standardgrenen"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯原則與預設分支"
+          }
+        }
+      }
+    },
+    "code.repoSettings.permission.rename" : {
+      "comment" : "Repository Settings: a missing permission, inside 'Your permissions … don't let you %@'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "das Repository umbenennen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rename the repository"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cambiar el nombre del repositorio"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cambiar el nombre del repositorio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "renommer le dépôt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rinominare il repository"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリ名の変更"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소 이름 변경"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de repository hernoemen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "renomear o repositório"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mudar o nome do repositório"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "переименовывать репозиторий"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "byta namn på repositoryt"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新命名存放庫"
+          }
+        }
+      }
+    },
     "code.repoSettings.pickBranch" : {
       "comment" : "Repository Settings: the default branch sheet saved without a branch.",
       "localizations" : {
@@ -95378,6 +95823,362 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escolha uma branch."
+          }
+        }
+      }
+    },
+    "code.repoSettings.plan.button" : {
+      "comment" : "Repository Settings, GitHub: opens GitHub's plans page when branch protection needs a paid plan. 'GitHub' is a brand: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-Pläne ansehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See GitHub Plans"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver planes de GitHub"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver planes de GitHub"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les forfaits GitHub"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi i piani GitHub"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub のプランを見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub 플랜 보기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-abonnementen bekijken"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver planos do GitHub"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver planos do GitHub"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тарифы GitHub"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visa GitHub-planer"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 GitHub 方案"
+          }
+        }
+      }
+    },
+    "code.repoSettings.plan.message" : {
+      "comment" : "Repository Settings, GitHub: notice when branch protection needs a paid plan. Pro, Team and Enterprise are GitHub plan names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch-Schutz und Rulesets für ein privates Repository erfordern GitHub Pro, Team oder Enterprise. Du kannst das Repository auch öffentlich machen. Die anderen Einstellungen funktionieren weiterhin."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch protection and rulesets on a private repository need GitHub Pro, Team or Enterprise. You can also make the repository public. The other settings still work."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La protección de ramas y los rulesets en un repositorio privado requieren GitHub Pro, Team o Enterprise. También puedes hacer público el repositorio. Los demás ajustes siguen funcionando."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La protección de ramas y los rulesets en un repositorio privado requieren GitHub Pro, Team o Enterprise. También puedes hacer público el repositorio. Los demás ajustes siguen funcionando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La protection des branches et les rulesets d’un dépôt privé nécessitent GitHub Pro, Team ou Enterprise. Vous pouvez aussi rendre le dépôt public. Les autres réglages fonctionnent toujours."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La protezione dei branch e i ruleset in un repository privato richiedono GitHub Pro, Team o Enterprise. Puoi anche rendere pubblico il repository. Le altre impostazioni funzionano comunque."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非公開リポジトリのブランチ保護とルールセットには GitHub Pro、Team、Enterprise のいずれかが必要です。リポジトリを公開することもできます。その他の設定は引き続き使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비공개 저장소의 브랜치 보호와 룰셋에는 GitHub Pro, Team 또는 Enterprise가 필요합니다. 저장소를 공개로 전환할 수도 있습니다. 다른 설정은 계속 사용할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branchbeveiliging en rulesets voor een privérepository vereisen GitHub Pro, Team of Enterprise. Je kunt de repository ook openbaar maken. De andere instellingen blijven werken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A proteção de branch e os rulesets em um repositório privado precisam do GitHub Pro, Team ou Enterprise. Você também pode tornar o repositório público. Os outros ajustes continuam funcionando."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A proteção de ramos e os rulesets num repositório privado requerem GitHub Pro, Team ou Enterprise. Também pode tornar o repositório público. As restantes definições continuam a funcionar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для защиты веток и наборов правил в приватном репозитории нужен GitHub Pro, Team или Enterprise. Также можно сделать репозиторий публичным. Остальные настройки продолжают работать."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grenskydd och rulesets för ett privat repository kräver GitHub Pro, Team eller Enterprise. Du kan också göra repositoryt offentligt. De andra inställningarna fungerar fortfarande."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私有存放庫的分支保護與規則集需要 GitHub Pro、Team 或 Enterprise。你也可以將存放庫設為公開。其他設定仍可正常使用。"
+          }
+        }
+      }
+    },
+    "code.repoSettings.plan.shareIntro" : {
+      "comment" : "Text shared with the See GitHub Plans link (Share button next to it), followed by the link. Pro, Team and Enterprise are GitHub plan names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Branch-Schutz in unserem privaten GitHub-Repository erfordert GitHub Pro, Team oder Enterprise. Die Pläne findest du hier:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch protection on our private GitHub repository needs GitHub Pro, Team or Enterprise. The plans are here:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La protección de ramas en nuestro repositorio privado de GitHub requiere GitHub Pro, Team o Enterprise. Los planes están aquí:"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La protección de ramas en nuestro repositorio privado de GitHub requiere GitHub Pro, Team o Enterprise. Los planes están aquí:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La protection des branches de notre dépôt GitHub privé nécessite GitHub Pro, Team ou Enterprise. Les forfaits sont ici :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La protezione dei branch nel nostro repository GitHub privato richiede GitHub Pro, Team o Enterprise. I piani sono qui:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非公開の GitHub リポジトリでブランチ保護を使うには GitHub Pro、Team、Enterprise のいずれかが必要です。プランはこちら:"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비공개 GitHub 저장소의 브랜치 보호에는 GitHub Pro, Team 또는 Enterprise가 필요합니다. 플랜은 여기에서 볼 수 있습니다:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branchbeveiliging in onze privé GitHub-repository vereist GitHub Pro, Team of Enterprise. De abonnementen staan hier:"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A proteção de branch no nosso repositório privado do GitHub precisa do GitHub Pro, Team ou Enterprise. Os planos estão aqui:"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A proteção de ramos no nosso repositório privado do GitHub requer GitHub Pro, Team ou Enterprise. Os planos estão aqui:"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для защиты веток в нашем приватном репозитории GitHub нужен GitHub Pro, Team или Enterprise. Тарифы здесь:"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grenskydd i vårt privata GitHub-repository kräver GitHub Pro, Team eller Enterprise. Planerna finns här:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我們的 GitHub 私有存放庫需要 GitHub Pro、Team 或 Enterprise 才能使用分支保護。方案請見:"
+          }
+        }
+      }
+    },
+    "code.repoSettings.plan.title" : {
+      "comment" : "Repository Settings, GitHub: title of the notice when branch protection needs a paid plan.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erfordert einen kostenpflichtigen GitHub-Plan"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs a Paid GitHub Plan"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requiere un plan de pago de GitHub"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requiere un plan de pago de GitHub"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nécessite un forfait GitHub payant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiede un piano GitHub a pagamento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub の有料プランが必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유료 GitHub 플랜이 필요합니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vereist een betaald GitHub-abonnement"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Precisa de um plano pago do GitHub"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requer um plano pago do GitHub"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужен платный тариф GitHub"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kräver en betald GitHub-plan"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要 GitHub 付費方案"
           }
         }
       }

@@ -123,6 +123,20 @@ final class CodeBranchRulesViewModelTests: XCTestCase {
         XCTAssertTrue(recorder.changes.isEmpty)
     }
 
+    func testAPlanLimitOnTheReadShowsThePlanNoticeAndNoAccessChange() async {
+        let manager = gitHub()
+        manager.readRulesError = CodeRepositorySettingsError.planRequired
+        let recorder = Recorder()
+        let viewModel = make(manager, branch: "main", recorder: recorder)
+
+        await viewModel.load()
+
+        XCTAssertTrue(viewModel.uiState.needsPaidPlan)
+        XCTAssertNil(viewModel.uiState.loadError, "The notice replaces the generic error")
+        XCTAssertFalse(viewModel.uiState.canSave)
+        XCTAssertTrue(recorder.access.isEmpty, "Neither the read-only nor the no-admin state")
+    }
+
     func testAReadOnlyTokenClosesTheSheetAndTellsTheScreen() async {
         let manager = gitHub()
         manager.rulesError = CodeHostError.missingScope

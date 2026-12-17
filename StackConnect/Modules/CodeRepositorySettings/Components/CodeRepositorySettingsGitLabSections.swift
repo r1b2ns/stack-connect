@@ -120,7 +120,7 @@ struct CodeRepositorySettingsGitLabSections<ViewModel: CodeRepositorySettingsVie
             case .premiumOnly:
                 Section {
                     StackListRow(icon: "person.2", iconColor: .gray, title: CodeRepositorySettingsCopy.approvalRules,
-                                 value: CodeRepositorySettingsCopy.premium, accessory: .locked)
+                                 value: CodeRepositorySettingsCopy.premium, accessory: .locked, valueLayout: .adaptive)
                         .disabled(true)
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("codeRepositorySettings.approvals")
@@ -135,7 +135,7 @@ struct CodeRepositorySettingsGitLabSections<ViewModel: CodeRepositorySettingsVie
                         if let url = CodeHostKind.gitlab.settingsWebURL(of: state.repository) { openURL(url) }
                     } label: {
                         StackListRow(icon: "person.2", iconColor: .blue, title: CodeRepositorySettingsCopy.approvalRules,
-                                     value: CodeRepositorySettingsCopy.rulesCount(rules), opensExternally: true)
+                                     value: CodeRepositorySettingsCopy.rulesCount(rules), opensExternally: true, valueLayout: .adaptive)
                             .contentShape(Rectangle())
                     }
                     .foregroundStyle(.primary)

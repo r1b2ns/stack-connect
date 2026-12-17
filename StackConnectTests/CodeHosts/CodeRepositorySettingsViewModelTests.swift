@@ -17,6 +17,8 @@ final class MockRepositorySettingsManager: CodeHostProviding, CodeRepositorySett
     var rulesError: Error?
     /// `branchRules(for:)` answers, by branch; missing ⇒ `nil`.
     var rules: [String: CodeBranchRules] = [:]
+    /// Thrown by `branchRules(for:)` while set.
+    var readRulesError: Error?
     /// Runs inside `apply` and `saveBranchRules`, before they answer (to see
     /// the screen mid-save).
     var onWrite: (@Sendable () async -> Void)?
@@ -49,6 +51,7 @@ final class MockRepositorySettingsManager: CodeHostProviding, CodeRepositorySett
 
     func branchRules(for branch: String, in repository: CodeRepository) async throws -> CodeBranchRules? {
         lock.withLock { _rulesReads.append(branch) }
+        if let readRulesError { throw readRulesError }
         return rules[branch]
     }
 
@@ -161,9 +164,10 @@ final class CodeRepositorySettingsViewModelTests: XCTestCase {
         )
     }
 
-    static func azureSettings() -> CodeRepositorySettings {
-        CodeRepositorySettings(host: .azureDevOps, name: "hello", defaultBranch: "main", flags: [.caseEnforcement: false],
-                               azure: AzureRepositorySettings(policies: [], maximumFileSize: nil))
+    static func azureSettings(access: CodeRepositorySettingsAccess = .canEdit,
+                              denied: Set<CodeRepositorySettingsPermission> = []) -> CodeRepositorySettings {
+        CodeRepositorySettings(host: .azureDevOps, name: "hello", defaultBranch: "main", access: access, deniedPermissions: denied,
+                               flags: [.caseEnforcement: false], azure: AzureRepositorySettings(policies: [], maximumFileSize: nil))
     }
 
     private func make(_ manager: MockRepositorySettingsManager) -> CodeRepositorySettingsViewModel {
@@ -499,6 +503,106 @@ final class CodeRepositorySettingsViewModelTests: XCTestCase {
     }
 
     // MARK: - Azure DevOps policies
+
+    // MARK: - Access checked up front
+
+    func testGitHubNoAdminShowsTheTipOnLoadWithoutAnyAction() async {
+        let manager = MockRepositorySettingsManager(host: .github, settings: Self.gitHubSettings(access: .notAdmin))
+        let viewModel = await loaded(manager)
+
+        XCTAssertTrue(viewModel.uiState.showsNotAdminBanner)
+        XCTAssertEqual(viewModel.uiState.rowMode, .text)
+        XCTAssertTrue(manager.changes.isEmpty, "No write was needed to learn it")
+    }
+
+    func testAReadOnlyTokenReadUpFrontShowsTheTokenTipOnLoad() async {
+        let manager = MockRepositorySettingsManager(host: .gitlab, settings: Self.gitHubSettings(access: .readOnlyToken))
+        let viewModel = await loaded(manager)
+
+        XCTAssertTrue(viewModel.uiState.showsReadOnlyBanner)
+        XCTAssertFalse(viewModel.uiState.showsNotAdminBanner)
+        XCTAssertEqual(viewModel.uiState.rowMode, .locked)
+    }
+
+    func testAzureWithoutEditPoliciesShowsTheTipOnLoadAndLocksOnlyThoseRows() async {
+        let manager = MockRepositorySettingsManager(host: .azureDevOps, settings: Self.azureSettings(denied: [.editPolicies]))
+        manager.rules = ["main": .azure(azurePolicies("main", reviewers: false))]
+        let viewModel = await loaded(manager)
+        let state = viewModel.uiState
+
+        XCTAssertTrue(state.showsNotAdminBanner)
+        XCTAssertFalse(state.showsReadOnlyBanner)
+        XCTAssertEqual(state.deniedPermissions, [.editPolicies])
+        XCTAssertEqual(state.rowMode, .edit, "The rest stays editable")
+        XCTAssertEqual(state.rowMode(needing: .editPolicies), .text)
+        XCTAssertEqual(state.rowMode(needing: .rename), .edit)
+        XCTAssertTrue(state.canToggleArchive)
+
+        await viewModel.change(.flag(.caseEnforcement, true))
+        await viewModel.changePolicies(azurePolicies("main", reviewers: true), key: CodeRepositorySettingsRowKey.azureMinimumReviewers)
+        let defaultBranch = await viewModel.save(.defaultBranch("develop"))
+        let mergeTypes = await viewModel.savePolicies(azurePolicies("main", reviewers: true))
+        XCTAssertEqual(defaultBranch, .blocked)
+        XCTAssertEqual(mergeTypes, .blocked)
+        XCTAssertTrue(manager.changes.isEmpty)
+        XCTAssertTrue(manager.savedRules.isEmpty)
+
+        let renamed = await viewModel.save(.name("renamed"))
+        XCTAssertEqual(renamed, .saved, "A permission the person has still saves")
+    }
+
+    func testAzureWithoutDisableLocksOnlyTheDangerZone() async {
+        let manager = MockRepositorySettingsManager(host: .azureDevOps, settings: Self.azureSettings(denied: [.disable]))
+        let viewModel = await loaded(manager)
+
+        XCTAssertTrue(viewModel.uiState.showsNotAdminBanner)
+        XCTAssertFalse(viewModel.uiState.canToggleArchive)
+        await viewModel.toggleArchive()
+        XCTAssertTrue(manager.changes.isEmpty)
+    }
+
+    func testAzureWithoutAnyPermissionIsTheNoAdminState() async {
+        let manager = MockRepositorySettingsManager(host: .azureDevOps,
+                                                    settings: Self.azureSettings(access: .notAdmin, denied: Set(CodeRepositorySettingsPermission.allCases)))
+        let viewModel = await loaded(manager)
+
+        XCTAssertTrue(viewModel.uiState.showsNotAdminBanner)
+        XCTAssertEqual(viewModel.uiState.rowMode, .text)
+        XCTAssertEqual(viewModel.uiState.deniedPermissions, [], "The whole screen is locked: no per-row list")
+    }
+
+    func testAzureUnknownPermissionsKeepEditingAndARefusalStillShowsTheTip() async {
+        let manager = MockRepositorySettingsManager(host: .azureDevOps, settings: Self.azureSettings())
+        manager.applyError = CodeRepositorySettingsError.notAdmin
+        let viewModel = await loaded(manager)
+        XCTAssertFalse(viewModel.uiState.showsNotAdminBanner)
+
+        _ = await viewModel.save(.name("renamed"))
+
+        XCTAssertTrue(viewModel.uiState.showsNotAdminBanner, "The reactive fallback still flips to the tip")
+        XCTAssertEqual(viewModel.uiState.rowMode, .text)
+    }
+
+    func testAGitHubPlanLimitKeepsTheScreenEditableWithoutBanners() async {
+        var settings = Self.gitHubSettings()
+        settings.github?.protectionNeedsPaidPlan = true
+        let manager = MockRepositorySettingsManager(host: .github, settings: settings)
+        let viewModel = await loaded(manager)
+
+        XCTAssertEqual(viewModel.uiState.settings?.github?.protectionNeedsPaidPlan, true)
+        XCTAssertFalse(viewModel.uiState.showsNotAdminBanner, "A plan limit isn't a role")
+        XCTAssertFalse(viewModel.uiState.showsReadOnlyBanner, "nor the token")
+        XCTAssertEqual(viewModel.uiState.rowMode, .edit)
+        await viewModel.change(.flag(.wiki, true))
+        XCTAssertEqual(manager.changes, [.flag(.wiki, true)], "The rest still saves")
+    }
+
+    func testThePartialBannerNamesWhatIsMissing() {
+        let message = CodeRepositorySettingsCopy.notAdminPartialMessage([.editPolicies, .rename])
+        XCTAssertTrue(message.contains(CodeRepositorySettingsCopy.permissionAction(.rename)))
+        XCTAssertTrue(message.contains(CodeRepositorySettingsCopy.permissionAction(.editPolicies)))
+        XCTAssertFalse(message.contains(CodeRepositorySettingsCopy.permissionAction(.disable)))
+    }
 
     private func azurePolicies(_ branch: String, reviewers: Bool) -> AzureBranchPolicies {
         var policies = AzureBranchPolicies(branch: branch)

@@ -58,12 +58,38 @@ struct StackListRow: View {
     /// Overrides the trailing indicator; `nil` derives it from
     /// `opensExternally` (chevron or `↗`).
     var accessory: Accessory? = nil
+    /// Where `value` goes when the title leaves no room for it.
+    var valueLayout: ValueLayout = .trailing
+
+    /// How the row places `value`.
+    enum ValueLayout {
+        /// Always after the title; a long value truncates.
+        case trailing
+        /// After the title when both fit on one line, else under the title
+        /// (as the subtitle's next line), so the value is always readable,
+        /// at large Dynamic Type sizes too. For rows whose value matters
+        /// (e.g. Repository Settings' read-only values).
+        case adaptive
+    }
 
     private var resolvedAccessory: Accessory {
         accessory ?? (opensExternally ? .external : .chevron)
     }
 
     var body: some View {
+        if let value, valueLayout == .adaptive {
+            // The first layout that fits without truncating: side by side,
+            // then the value under the title.
+            ViewThatFits(in: .horizontal) {
+                buildRow(subtitle: subtitle, value: value, isValueFixed: true)
+                buildRow(subtitle: [subtitle, value].compactMap { $0 }.joined(separator: "\n"), value: nil, isValueFixed: false)
+            }
+        } else {
+            buildRow(subtitle: subtitle, value: value, isValueFixed: false)
+        }
+    }
+
+    private func buildRow(subtitle: String?, value: String?, isValueFixed: Bool) -> some View {
         HStack(spacing: 12) {
             StackRowLabel(
                 icon: icon,
@@ -87,6 +113,7 @@ struct StackListRow: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .fixedSize(horizontal: isValueFixed, vertical: false)
             }
 
             if case .exclamation = badge {

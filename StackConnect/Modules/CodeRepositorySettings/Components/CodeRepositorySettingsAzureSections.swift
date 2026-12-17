@@ -11,6 +11,8 @@ struct CodeRepositorySettingsAzureSections<ViewModel: CodeRepositorySettingsView
 
     private var state: CodeRepositorySettingsUiState { viewModel.uiState }
     private var mode: CodeRepositorySettingRowMode { state.rowMode }
+    /// Branch and repository-wide policies need "Edit policies".
+    private var policyMode: CodeRepositorySettingRowMode { state.rowMode(needing: .editPolicies) }
 
     var body: some View {
         Section {
@@ -71,7 +73,7 @@ struct CodeRepositorySettingsAzureSections<ViewModel: CodeRepositorySettingsView
         }
         if policies.requireMinimumReviewers {
             CodeRepositorySettingStepperRow(title: CodeRepositorySettingsCopy.reviewers, value: policies.minimumReviewers,
-                                            range: AzureBranchPolicies.reviewerRange, mode: mode,
+                                            range: AzureBranchPolicies.reviewerRange, mode: policyMode,
                                             state: state.saveState(CodeRepositorySettingsRowKey.azureReviewerCount),
                                             identifier: "codeRepositorySettings.reviewerCount") { count in
                 var changed = policies
@@ -96,7 +98,7 @@ struct CodeRepositorySettingsAzureSections<ViewModel: CodeRepositorySettingsView
             policies.requireCommentResolution = isOn
         }
         CodeRepositorySettingNavigationRow(icon: "arrow.triangle.merge", iconColor: .purple, title: CodeRepositorySettingsCopy.mergeStrategy,
-                                           value: CodeRepositorySettingsCopy.mergeTypesSummary(policies), mode: mode,
+                                           value: CodeRepositorySettingsCopy.mergeTypesSummary(policies), mode: policyMode,
                                            isSaving: state.isSaving(CodeRepositorySettingsRowKey.azureMergeTypes),
                                            identifier: "codeRepositorySettings.mergeStrategy") {
             onOpen(.azureMergeTypes)
@@ -113,7 +115,7 @@ struct CodeRepositorySettingsAzureSections<ViewModel: CodeRepositorySettingsView
 
     private func policyToggle(_ key: String, icon: String, color: Color, title: String, subtitle: String? = nil, isOn: Bool,
                               update: @escaping (inout AzureBranchPolicies, Bool) -> Void) -> some View {
-        CodeRepositorySettingToggleRow(icon: icon, iconColor: color, title: title, subtitle: subtitle, isOn: isOn, mode: mode,
+        CodeRepositorySettingToggleRow(icon: icon, iconColor: color, title: title, subtitle: subtitle, isOn: isOn, mode: policyMode,
                                        state: state.saveState(key), identifier: "codeRepositorySettings.\(key)") { value in
             guard var policies = state.azurePolicies else { return }
             update(&policies, value)
@@ -128,13 +130,14 @@ struct CodeRepositorySettingsAzureSections<ViewModel: CodeRepositorySettingsView
         Section(CodeRepositorySettingsCopy.repositorySection) {
             if let isOn = settings.flags[.caseEnforcement] {
                 CodeRepositorySettingToggleRow(icon: "textformat", iconColor: .gray, title: CodeRepositorySettingsCopy.caseEnforcement,
-                                               isOn: isOn, mode: mode, state: state.saveState(CodeRepositorySettingFlag.caseEnforcement.rawValue),
+                                               isOn: isOn, mode: policyMode, state: state.saveState(CodeRepositorySettingFlag.caseEnforcement.rawValue),
                                                identifier: "codeRepositorySettings.caseEnforcement") { value in
                     Task { await viewModel.change(.flag(.caseEnforcement, value)) }
                 }
             }
             StackListRow(icon: "doc", iconColor: .gray, title: CodeRepositorySettingsCopy.maximumFileSize,
-                         value: CodeRepositorySettingsCopy.fileSize(settings.azure?.maximumFileSize), accessory: StackListRow.Accessory.none)
+                         value: CodeRepositorySettingsCopy.fileSize(settings.azure?.maximumFileSize), accessory: StackListRow.Accessory.none,
+                         valueLayout: .adaptive)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("codeRepositorySettings.maximumFileSize")
         }

@@ -85,7 +85,8 @@ extension GitLabCodeHostProvider: CodeRepositorySettingsManaging {
         let access: CodeRepositorySettingsAccess
         if let scopes, !scopesAllowWrites(scopes) {
             access = .readOnlyToken
-        } else if level < GitLabRole.maintainer {
+        } else if wire.accessLevel != nil, level < GitLabRole.maintainer {
+            // No `permissions` in the answer: unknown, the write decides.
             access = .notAdmin
         } else {
             access = .canEdit
