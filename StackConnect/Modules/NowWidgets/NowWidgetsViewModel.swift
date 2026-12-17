@@ -50,6 +50,37 @@ struct NowWidgetGalleryEntry: Identifiable, Hashable {
     /// No account of a type that feeds the kind is connected (Q5): the entry
     /// stays listed with a "Connect …" preview and button instead of Add.
     var connect: NowWidgetConnect? = nil
+    /// A target-pinning kind: something it can pin isn't on Now yet, so the
+    /// entry offers Add (one widget per target).
+    var hasFreeTarget = false
+
+    var id: NowWidgetKind { kind }
+
+    /// What the entry's button does.
+    var action: NowWidgetGalleryAction {
+        if connect != nil, !isOnNow { return .connect }
+        if kind.pinsTarget, hasFreeTarget { return .add }
+        return isOnNow ? .remove : .add
+    }
+}
+
+enum NowWidgetGalleryAction: Hashable {
+    case add, remove, connect
+}
+
+/// After Add on a target-pinning kind: which Firebase project (or project)
+/// the new widget pins.
+struct NowWidgetTargetRequest: Identifiable, Hashable {
+    struct Choice: Identifiable, Hashable {
+        let option: NowWidgetTargetOption
+        /// Already pinned by a widget of the kind: one widget per target.
+        let isOnNow: Bool
+
+        var id: NowWidgetTarget { option.target }
+    }
+
+    let kind: NowWidgetKind
+    let choices: [Choice]
 
     var id: NowWidgetKind { kind }
 }
@@ -86,6 +117,8 @@ struct NowWidgetsUiState {
     var sections: [NowWidgetGallerySection] = []
     /// The widget whose removal waits for the user's confirmation.
     var pendingRemoval: NowWidgetRemoval?
+    /// The target picker after Add on a target-pinning kind.
+    var targetRequest: NowWidgetTargetRequest?
 }
 
 // MARK: - Protocol
@@ -98,6 +131,11 @@ protocol NowWidgetsViewModelProtocol: ObservableObject {
     /// Add: the widget goes to the end of Now (saved); the entry shows
     /// Remove. The sheet stays open.
     func add(_ kind: NowWidgetKind)
+    /// The target picker's choice: the widget pinning it goes to the end of
+    /// Now (saved); the picker closes.
+    func add(_ kind: NowWidgetKind, target: NowWidgetTarget)
+    /// The target picker was closed without a choice.
+    func cancelTargetPicker()
     /// Remove: asks to confirm (the same alert as edit mode's "−").
     func askToRemove(_ kind: NowWidgetKind)
     func confirmRemoval(_ removal: NowWidgetRemoval)
@@ -136,7 +174,28 @@ final class NowWidgetsViewModel: NowWidgetsViewModelProtocol {
     }
 
     func add(_ kind: NowWidgetKind) {
-        guard let editor, editor.addWidget(kind, target: nil) else { return }
+        if kind.pinsTarget {
+            guard let editor else { return }
+            let pinned = Set(editor.widgetLayout.widgets.filter { $0.kind == kind }.compactMap(\.target))
+            uiState.targetRequest = NowWidgetTargetRequest(kind: kind, choices: editor.widgetData.targets(for: kind).map {
+                NowWidgetTargetRequest.Choice(option: $0, isOnNow: pinned.contains($0.target))
+            })
+            return
+        }
+        commitAdd(kind, target: nil)
+    }
+
+    func add(_ kind: NowWidgetKind, target: NowWidgetTarget) {
+        uiState.targetRequest = nil
+        commitAdd(kind, target: target)
+    }
+
+    func cancelTargetPicker() {
+        uiState.targetRequest = nil
+    }
+
+    private func commitAdd(_ kind: NowWidgetKind, target: NowWidgetTarget?) {
+        guard let editor, editor.addWidget(kind, target: target) else { return }
         analytics.track(.action(.nowWidgetAdded, on: .nowWidgets, parameters: [
             AnalyticsParameterKey.kind: .string(kind.analyticsValue),
             AnalyticsParameterKey.source: .string(source.rawValue)
@@ -181,10 +240,18 @@ final class NowWidgetsViewModel: NowWidgetsViewModelProtocol {
             let entries = group.kinds.filter(\.isAvailable).map { kind in
                 NowWidgetGalleryEntry(kind: kind, isOnNow: layout.contains(kind),
                                       preview: preview(of: kind, feed: feed, data: data),
-                                      connect: NowWidgetConnect(kind: kind, connected: data.connectedProviders))
+                                      connect: NowWidgetConnect(kind: kind, connected: data.connectedProviders),
+                                      hasFreeTarget: hasFreeTarget(kind, layout: layout, data: data))
             }
             return entries.isEmpty ? nil : NowWidgetGallerySection(group: group, entries: entries)
         }
+    }
+
+    /// A target-pinning kind with a target no widget of it pins yet.
+    private static func hasFreeTarget(_ kind: NowWidgetKind, layout: NowWidgetLayout, data: NowWidgetData) -> Bool {
+        guard kind.pinsTarget else { return false }
+        let pinned = Set(layout.widgets.filter { $0.kind == kind }.compactMap(\.target))
+        return data.targets(for: kind).contains { !pinned.contains($0.target) }
     }
 
     /// The kind's widget built from the user's data; nil when it has

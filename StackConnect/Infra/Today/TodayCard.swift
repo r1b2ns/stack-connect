@@ -479,6 +479,10 @@ enum NowWidgetElement: String, CaseIterable, Sendable {
     case review
     /// A row of a Phase D list widget (Release radar, Beta feedback…).
     case row
+    /// A summary widget's big number (Realtime, Stability).
+    case heroValue = "hero_value"
+    /// A row under a summary widget's number (a version of Stability).
+    case heroRow = "hero_row"
     /// "See all · N".
     case seeAll = "see_all"
 

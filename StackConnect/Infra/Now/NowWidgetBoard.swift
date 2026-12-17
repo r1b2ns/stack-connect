@@ -9,6 +9,8 @@ struct NowFeedWidget: Identifiable, Hashable {
     var kind: NowWidgetKind { configuration.kind }
     /// The Today section, for the five current kinds.
     var section: TodayFeedSection? { body.section }
+    /// The pinned target's name, after the title.
+    var subtitle: String? { body.targetName }
     /// Nothing to show: the widget shows its empty text (edit mode only).
     var isEmpty: Bool { body.isEmpty }
 }

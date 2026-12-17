@@ -161,6 +161,9 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
                     // then the feed again with whatever that refreshed.
                     await homeViewModel.loadDashboard()
                     await viewModel.load()
+                    // The projects Now's Growth widgets pin (the Home's
+                    // refresh above only covers the Home's own).
+                    await viewModel.refreshPinnedFirebaseProjects()
                 }
             }
         }
@@ -274,11 +277,13 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         return NowBoardWidgetView(
             kind: widget.kind,
             content: widget.body,
+            subtitle: widget.subtitle,
             isTwoColumns: isTwoColumns,
             isSwipeEnabled: isSwipeEnabled,
-            onHeaderTap: { navigate(viewModel.openHeader(widget.kind)) },
+            onHeaderTap: { navigate(viewModel.openHeader(widget)) },
             onOpen: { open($0) },
             onOpenRow: { navigate(viewModel.open($0, in: widget.kind)) },
+            onOpenSummary: { navigate(viewModel.openSummary(widget, element: $0)) },
             onDismiss: { viewModel.dismiss($0, method: $1) },
             onSeeAll: { navigate(viewModel.seeAll(widget.kind)) }
         )

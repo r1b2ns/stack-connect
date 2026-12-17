@@ -31,7 +31,7 @@ final class NowWidgetNavigationTests: XCTestCase {
     func testEveryWidgetHeaderOpensAScreen() {
         let sut = makeNow()
         let available = NowWidgetKind.allCases.filter(\.isAvailable)
-        XCTAssertEqual(Set(available), [.live, .attention, .numbers, .activity, .reviews, .releaseRadar, .betaFeedback])
+        XCTAssertEqual(Set(available), [.live, .attention, .numbers, .activity, .reviews, .releaseRadar, .betaFeedback, .realtime])
 
         for kind in available {
             XCTAssertNotEqual(sut.openHeader(kind), .none, "\(kind) header opens nothing")

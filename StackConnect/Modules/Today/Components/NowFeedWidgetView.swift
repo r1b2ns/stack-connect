@@ -119,12 +119,14 @@ struct NowBoardWidgetView: View {
     var onHeaderTap: (() -> Void)?
     var onOpen: (TodayFeedCard) -> Void = { _ in }
     var onOpenRow: (NowWidgetRow) -> Void = { _ in }
+    var onOpenSummary: (NowWidgetElement) -> Void = { _ in }
     var onDismiss: (TodayFeedCard, NowDismissMethod) -> Void = { _, _ in }
     var onSeeAll: () -> Void = {}
 
     init(kind: NowWidgetKind, content: NowWidgetBody, subtitle: String? = nil, isTwoColumns: Bool = false,
          isPreview: Bool = false, isSwipeEnabled: Bool = true, onHeaderTap: (() -> Void)? = nil,
          onOpen: @escaping (TodayFeedCard) -> Void = { _ in }, onOpenRow: @escaping (NowWidgetRow) -> Void = { _ in },
+         onOpenSummary: @escaping (NowWidgetElement) -> Void = { _ in },
          onDismiss: @escaping (TodayFeedCard, NowDismissMethod) -> Void = { _, _ in }, onSeeAll: @escaping () -> Void = {}) {
         self.kind = kind
         self.content = content
@@ -135,6 +137,7 @@ struct NowBoardWidgetView: View {
         self.onHeaderTap = onHeaderTap
         self.onOpen = onOpen
         self.onOpenRow = onOpenRow
+        self.onOpenSummary = onOpenSummary
         self.onDismiss = onDismiss
         self.onSeeAll = onSeeAll
     }
@@ -148,6 +151,11 @@ struct NowBoardWidgetView: View {
         case .rows(let rows):
             NowRowsWidgetView(kind: kind, rows: rows, subtitle: subtitle, isPreview: isPreview,
                               onHeaderTap: onHeaderTap, onOpen: onOpenRow, onSeeAll: onSeeAll)
+        case .realtime(let project):
+            NowSummaryWidgetFrame(kind: kind, subtitle: subtitle ?? project.name, isEmpty: content.isEmpty,
+                                  onHeaderTap: onHeaderTap) {
+                NowRealtimeView(project: project) { onOpenSummary(.heroValue) }
+            }
         }
     }
 }
@@ -184,6 +192,40 @@ struct NowRowsWidgetView: View {
                 NowWidgetSeeAllButton(kind: kind, total: rows.count) {
                     perform(onSeeAll)
                 }
+            }
+        }
+    }
+
+    /// While a swipe of the screen is open, a tap closes it instead.
+    private func perform(_ action: () -> Void) {
+        if let swipeTracker {
+            swipeTracker.perform(action)
+        } else {
+            action()
+        }
+    }
+}
+
+// MARK: - Summary widget
+
+/// A summary widget of Phase D (Realtime, Stability…): its header, its
+/// content or its empty text, no "See all".
+struct NowSummaryWidgetFrame<Content: View>: View {
+
+    let kind: NowWidgetKind
+    var subtitle: String?
+    let isEmpty: Bool
+    var onHeaderTap: (() -> Void)?
+    @ViewBuilder let content: () -> Content
+
+    @Environment(\.nowSwipeTracker) private var swipeTracker
+
+    var body: some View {
+        NowWidgetView(kind: kind, subtitle: subtitle, onHeaderTap: onHeaderTap.map { tap in { perform(tap) } }) {
+            if isEmpty {
+                NowWidgetEmptyView(kind: kind)
+            } else {
+                content()
             }
         }
     }

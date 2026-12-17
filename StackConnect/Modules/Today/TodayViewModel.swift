@@ -56,6 +56,17 @@ protocol TodayViewModelProtocol: ObservableObject, NowWidgetLayoutEditing {
     /// is the View's job.
     @discardableResult
     func openHeader(_ kind: NowWidgetKind) -> TodayDestination
+    /// A widget's title, for a widget whose body knows its screen (a Growth
+    /// widget opens its pinned project): tracked. Returns where it leads.
+    @discardableResult
+    func openHeader(_ widget: NowFeedWidget) -> TodayDestination
+    /// A summary widget's number or one of its rows: tracked. Returns where
+    /// it leads (the widget's main screen).
+    @discardableResult
+    func openSummary(_ widget: NowFeedWidget, element: NowWidgetElement) -> TodayDestination
+    /// Refreshes the numbers of the Firebase projects Now's Growth widgets
+    /// pin (throttled, like the Home's Firebase widgets), then reloads.
+    func refreshPinnedFirebaseProjects() async
     /// "All apps and accounts" at the top of Now: tracked. Returns the
     /// Accounts list (the screen of Settings › Accounts); navigating is the
     /// View's job.
@@ -175,6 +186,8 @@ final class TodayViewModel: TodayViewModelProtocol {
     private let liveRefresher: TodayLiveRefreshing
     private let serviceSnapshots: TodayServiceSnapshotRefreshing
     private let widgetDataReader: NowWidgetDataReading
+    private let firebaseRefresher: () -> FirebaseAnalyticsWidgetRefreshing
+    private var firebaseRefresherInstance: FirebaseAnalyticsWidgetRefreshing?
     private let now: () -> Date
     private var cancellables = Set<AnyCancellable>()
     private var isVisible = false
@@ -211,6 +224,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         liveRefresher: TodayLiveRefreshing? = nil,
         serviceSnapshots: TodayServiceSnapshotRefreshing? = nil,
         widgetDataReader: NowWidgetDataReading? = nil,
+        firebaseRefresher: (() -> FirebaseAnalyticsWidgetRefreshing)? = nil,
         now: @escaping () -> Date = Date.init,
         syncChangeDebounce: DispatchQueue.SchedulerTimeType.Stride = TodayViewModel.syncChangeDebounce
     ) {
@@ -225,6 +239,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         self.liveRefresher = liveRefresher ?? TodayLiveRefresher(storage: storage, recorder: DeliveryRecorder(storage: storage))
         self.serviceSnapshots = serviceSnapshots ?? TodayServiceSnapshotRefresher(storage: storage)
         self.widgetDataReader = widgetDataReader ?? NowWidgetDataReader(storage: storage)
+        self.firebaseRefresher = firebaseRefresher ?? { FirebaseAnalyticsWidgetRefresher(storage: storage) }
         self.now = now
         uiState.date = now()
 
@@ -375,6 +390,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         await sync.syncAll(mode: .full, trigger: .manual, screen: .today).value
         await load()
         await refreshServiceSnapshots()
+        await refreshPinnedFirebaseProjects()
         uiState.isRefreshing = false
         let failed = sync.syncState.lastError != nil || !uiState.feed.failedAccounts.isEmpty
         analytics.track(.action(.refresh, on: .today, result: failed ? .failure : .success))
@@ -430,6 +446,35 @@ final class TodayViewModel: TodayViewModelProtocol {
         }
         analytics.track(NowWidgetTap.event(widget: kind, element: .seeAll, destination: destination, on: .today))
         return destination
+    }
+
+    @discardableResult
+    func openHeader(_ widget: NowFeedWidget) -> TodayDestination {
+        guard let destination = widget.body.mainDestination else { return openHeader(widget.kind) }
+        guard !uiState.isEditing else { return .none }
+        analytics.track(NowWidgetTap.event(widget: widget.kind, element: .header, destination: destination, on: .today))
+        return destination
+    }
+
+    @discardableResult
+    func openSummary(_ widget: NowFeedWidget, element: NowWidgetElement) -> TodayDestination {
+        guard !uiState.isEditing, let destination = widget.body.mainDestination else { return .none }
+        analytics.track(NowWidgetTap.event(widget: widget.kind, element: element, destination: destination, on: .today))
+        return destination
+    }
+
+    func refreshPinnedFirebaseProjects() async {
+        let projects = uiState.widgetData.firebaseProjects
+        let pinned: [HomeWidgetFirebaseTarget] = uiState.layout.widgets.compactMap { widget in
+            guard case .firebaseProject(let accountId, let projectId)? = widget.target else { return nil }
+            return projects.first { $0.target.accountId == accountId && $0.target.projectId == projectId }?.target
+                ?? HomeWidgetFirebaseTarget(accountId: accountId, projectId: projectId, displayName: projectId)
+        }
+        guard !pinned.isEmpty else { return }
+        let refresher = firebaseRefresherInstance ?? firebaseRefresher()
+        firebaseRefresherInstance = refresher
+        await refresher.refresh(pinned: pinned)
+        await load()
     }
 
     @discardableResult

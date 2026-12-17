@@ -74,6 +74,13 @@ struct NowWidgetsView<ViewModel: NowWidgetsViewModelProtocol>: View {
         }
         .trackScreen(.nowWidgets)
         .onAppear { viewModel.appeared() }
+        .sheet(item: Binding(get: { viewModel.uiState.targetRequest }, set: { if $0 == nil { viewModel.cancelTargetPicker() } })) { request in
+            NowWidgetTargetPicker(request: request) { target in
+                withAnimation(.snappy) { viewModel.add(request.kind, target: target) }
+            } onCancel: {
+                viewModel.cancelTargetPicker()
+            }
+        }
         .nowWidgetRemovalAlert(viewModel.uiState.pendingRemoval) { removal in
             withAnimation(.snappy) { viewModel.confirmRemoval(removal) }
         } onCancel: { removal in
@@ -169,7 +176,8 @@ private struct NowWidgetGalleryEntryView: View {
 
     @ViewBuilder
     private func buildButton() -> some View {
-        if entry.connect != nil, !entry.isOnNow {
+        switch entry.action {
+        case .connect:
             Button(action: onConnect) {
                 Label(NowWidgetsCopy.connect, systemImage: "plus.circle")
                     .font(.subheadline.weight(.semibold))
@@ -178,7 +186,7 @@ private struct NowWidgetGalleryEntryView: View {
             .buttonBorderShape(.capsule)
             .accessibilityLabel(NowWidgetsCopy.connectLabel(title))
             .accessibilityIdentifier("now.widgets.entry.\(entry.kind.analyticsValue).connect")
-        } else if entry.isOnNow {
+        case .remove:
             Button(action: onRemove) {
                 Label(NowEditCopy.remove, systemImage: "minus")
                     .font(.subheadline.weight(.semibold))
@@ -188,7 +196,7 @@ private struct NowWidgetGalleryEntryView: View {
             .tint(.red)
             .accessibilityLabel(NowEditCopy.removeLabel(title))
             .accessibilityIdentifier("now.widgets.entry.\(entry.kind.analyticsValue).remove")
-        } else {
+        case .add:
             Button(action: onAdd) {
                 Label(NowWidgetsCopy.add, systemImage: "plus")
                     .font(.subheadline.weight(.semibold))
@@ -333,8 +341,12 @@ enum NowWidgetsCopy {
             return String(localized: "now.widgets.description.betaFeedback",
                           defaultValue: "Feedback and crashes sent by your TestFlight testers.",
                           comment: "Now: Widgets gallery description of the Beta Feedback widget.")
+        case .realtime:
+            return String(localized: "now.widgets.description.realtime",
+                          defaultValue: "Users of the last 30 minutes in one Firebase project.",
+                          comment: "Now: Widgets gallery description of the Realtime widget.")
         case .ratings, .expirations, .pipelinesHealth, .pullRequests,
-             .realtime, .stability, .remoteConfig, .projectSpotlight:
+             .stability, .remoteConfig, .projectSpotlight:
             return ""
         }
     }

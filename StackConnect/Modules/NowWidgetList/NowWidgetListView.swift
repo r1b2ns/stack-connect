@@ -160,6 +160,10 @@ enum NowWidgetListCopy {
             return String(localized: "now.widgetList.empty.betaFeedback",
                           defaultValue: "No feedback from TestFlight testers in the last 30 days.",
                           comment: "Now, Beta Feedback widget or full list with no feedback to show.")
+        case .realtime:
+            return String(localized: "now.widgetList.empty.realtime",
+                          defaultValue: "No numbers for this project yet. Open its Analytics dashboard once to load them.",
+                          comment: "Now, Realtime widget whose Firebase project has no numbers yet.")
         default:
             return TodayActivityCopy.empty
         }

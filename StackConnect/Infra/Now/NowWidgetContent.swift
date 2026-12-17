@@ -60,6 +60,23 @@ struct NowReleaseRadarItem: Hashable {
     let stage: Stage
 }
 
+// MARK: - Firebase project
+
+/// One Firebase project of a stored account, with the numbers the app last
+/// fetched for it (the Firebase Analytics widgets' snapshot). The Growth
+/// widgets pin one (Realtime, Stability, Remote Config).
+struct NowFirebaseProject: Identifiable, Hashable {
+    let target: HomeWidgetFirebaseTarget
+    /// `nil` until the app fetched the project's numbers once.
+    var metrics: FirebaseAnalyticsWidgetMetrics?
+
+    var id: String { target.id }
+    var name: String { target.displayName }
+
+    /// What the widget configuration stores.
+    var widgetTarget: NowWidgetTarget { .firebaseProject(accountId: target.accountId, projectId: target.projectId) }
+}
+
 // MARK: - Body
 
 /// What a widget on Now shows.
@@ -70,12 +87,15 @@ enum NowWidgetBody: Hashable {
     /// A list widget of Phase D: every row, in order. The widget shows the
     /// first `NowWidgetLayout.listItemLimit`, then "See all · N".
     case rows([NowWidgetRow])
+    /// Realtime: the pinned project's users of the last 30 minutes.
+    case realtime(NowFirebaseProject)
 
     /// Nothing to show: the widget's empty text.
     var isEmpty: Bool {
         switch self {
-        case .section(let section): return section.cards.isEmpty
-        case .rows(let rows):       return rows.isEmpty
+        case .section(let section):  return section.cards.isEmpty
+        case .rows(let rows):        return rows.isEmpty
+        case .realtime(let project): return project.metrics?.realtimeTotal == nil
         }
     }
 
@@ -84,6 +104,24 @@ enum NowWidgetBody: Hashable {
         switch self {
         case .section(let section): return section.total
         case .rows(let rows):       return rows.count
+        case .realtime:             return 0
+        }
+    }
+
+    /// The pinned target's name, shown after the widget's title.
+    var targetName: String? {
+        switch self {
+        case .realtime(let project): return project.name
+        case .section, .rows:        return nil
+        }
+    }
+
+    /// Where a summary widget's title and number lead; `nil` for the list
+    /// widgets (their full list, `NowWidgetTap.headerDestination`).
+    var mainDestination: TodayDestination? {
+        switch self {
+        case .realtime(let project): return .analytics(project.target)
+        case .section, .rows:        return nil
         }
     }
 
@@ -112,15 +150,41 @@ struct NowWidgetData: Hashable {
     /// The account types the user has connected (the gallery's "Connect …"
     /// entries, Q5).
     var connectedProviders: Set<ProviderType> = []
+    /// The Firebase projects the Growth widgets can pin, by name.
+    var firebaseProjects: [NowFirebaseProject] = []
 
     static let empty = NowWidgetData()
 
-    /// The body of a Phase D kind's widget; `nil` for the Today sections.
+    /// The body of a Phase D kind's widget; `nil` for the Today sections. A
+    /// Growth widget shows its pinned project (without numbers when the
+    /// project is gone); unpinned (the gallery's preview), the first project
+    /// with something to show.
     func body(for configuration: NowWidgetConfiguration) -> NowWidgetBody? {
         switch configuration.kind {
         case .releaseRadar: return .rows(releaseRadar)
         case .betaFeedback: return .rows(betaFeedback)
+        case .realtime:
+            return project(for: configuration.target) { $0.metrics?.realtimeTotal != nil }.map(NowWidgetBody.realtime)
         default:            return nil
+        }
+    }
+
+    /// The pinned Firebase project, or for no target the first one `hasData`.
+    private func project(for target: NowWidgetTarget?, hasData: (NowFirebaseProject) -> Bool) -> NowFirebaseProject? {
+        guard let target else { return firebaseProjects.first(where: hasData) }
+        guard case .firebaseProject(let accountId, let projectId) = target else { return nil }
+        return firebaseProjects.first { $0.target.accountId == accountId && $0.target.projectId == projectId }
+            ?? NowFirebaseProject(target: HomeWidgetFirebaseTarget(accountId: accountId, projectId: projectId, displayName: projectId))
+    }
+
+    /// What a target-pinning kind can pin: the Firebase projects for the
+    /// Growth kinds.
+    func targets(for kind: NowWidgetKind) -> [NowWidgetTargetOption] {
+        switch kind {
+        case .realtime, .stability, .remoteConfig:
+            return firebaseProjects.map { NowWidgetTargetOption(target: $0.widgetTarget, name: $0.name, detail: $0.target.accountName) }
+        default:
+            return []
         }
     }
 
@@ -143,12 +207,47 @@ protocol NowWidgetDataReading: Sendable {
 struct NowWidgetDataReader: NowWidgetDataReading {
 
     let storage: PersistentStorable
+    /// The Firebase Analytics widgets' snapshot (a file in the App Group).
+    var snapshot: @Sendable () -> FirebaseAnalyticsWidgetSnapshot? = { FirebaseAnalyticsWidgetSnapshotStore.load() }
 
     func read(context: TodayContext) async -> NowWidgetData {
         var data = NowWidgetData()
         data.connectedProviders = Set(context.accounts.values.map(\.providerType))
         data.releaseRadar = await NowReleaseRadarReader(storage: storage).rows(context: context)
         data.betaFeedback = await NowBetaFeedbackReader(storage: storage).rows(context: context)
+        data.firebaseProjects = NowFirebaseProjectsReader(snapshot: snapshot).projects(context: context)
         return data
+    }
+}
+
+// MARK: - Targets
+
+/// One thing a target-pinning widget can pin, as the picker lists it.
+struct NowWidgetTargetOption: Identifiable, Hashable {
+    let target: NowWidgetTarget
+    let name: String
+    /// The account's name, to tell two accounts' projects apart.
+    let detail: String?
+
+    var id: NowWidgetTarget { target }
+}
+
+/// The Firebase projects of the stored Firebase accounts, as the Firebase
+/// Analytics widgets' snapshot lists them, with their last numbers. Pure
+/// over the snapshot; no network.
+struct NowFirebaseProjectsReader {
+
+    let snapshot: @Sendable () -> FirebaseAnalyticsWidgetSnapshot?
+
+    func projects(context: TodayContext) -> [NowFirebaseProject] {
+        guard context.accounts.values.contains(where: { $0.providerType == .firebase }),
+              let snapshot = snapshot() else { return [] }
+        return snapshot.projects
+            .filter { context.accounts[$0.accountId]?.providerType == .firebase }
+            .map { NowFirebaseProject(target: HomeWidgetFirebaseTarget($0), metrics: $0.metrics) }
+            .sorted { lhs, rhs in
+                let order = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
+                return order == .orderedSame ? lhs.id < rhs.id : order == .orderedAscending
+            }
     }
 }
