@@ -169,6 +169,11 @@ struct NowBoardWidgetView: View {
                     NowRemoteConfigView(summary: summary) { onOpenSummary(.row) }
                 }
             }
+        case .ratings(let summary):
+            NowSummaryWidgetFrame(kind: kind, subtitle: subtitle, isEmpty: content.isEmpty, onHeaderTap: onHeaderTap) {
+                NowRatingsView(summary: summary, rowLimit: isPreview ? 3 : 5,
+                               onValue: { onOpenSummary(.heroValue) }, onRow: { onOpenSummary(.heroRow) })
+            }
         case .project(let spotlight):
             NowSummaryWidgetFrame(kind: kind, subtitle: subtitle ?? content.targetName, isEmpty: content.isEmpty,
                                   onHeaderTap: onHeaderTap) {

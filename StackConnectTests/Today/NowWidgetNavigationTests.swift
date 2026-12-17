@@ -31,7 +31,7 @@ final class NowWidgetNavigationTests: XCTestCase {
     func testEveryWidgetHeaderOpensAScreen() {
         let sut = makeNow()
         let available = NowWidgetKind.allCases.filter(\.isAvailable)
-        XCTAssertEqual(Set(available), [.live, .attention, .numbers, .activity, .reviews, .releaseRadar, .betaFeedback, .realtime, .stability, .remoteConfig, .projectSpotlight, .pipelinesHealth, .pullRequests, .expirations])
+        XCTAssertEqual(Set(available), Set(NowWidgetKind.allCases))
 
         for kind in available {
             XCTAssertNotEqual(sut.openHeader(kind), .none, "\(kind) header opens nothing")
@@ -41,6 +41,63 @@ final class NowWidgetNavigationTests: XCTestCase {
         XCTAssertEqual(sut.openHeader(.activity), .nowWidgetList(.activity, newSince: nil))
         XCTAssertEqual(sut.openHeader(.reviews), .allReviews, "Like its See all (Q9)")
         XCTAssertEqual(sut.openHeader(.numbers), .allApps, "No per-app numbers screen yet (Q14)")
+    }
+
+    /// Every element of every widget: a sample of each Phase D kind's content
+    /// (rows, summary numbers, headers) opens a screen, never `.none`. The
+    /// five section kinds' cards are walked by the providers' tests.
+    func testEveryElementOfEveryWidgetOpensAScreen() throws {
+        let data = Self.sampleData()
+        for kind in NowWidgetKind.allCases where kind.section == nil {
+            let body = try XCTUnwrap(data.body(for: NowWidgetConfiguration(kind: kind)), "\(kind) has no sample")
+            XCTAssertFalse(body.isEmpty, "\(kind)'s sample is empty")
+            for row in body.rows {
+                XCTAssertNotEqual(row.destination, .none, "\(kind) row \(row.id) opens nothing")
+            }
+            if body.rows.isEmpty {
+                // A summary: its title, number and rows open its main screen.
+                XCTAssertNotNil(body.mainDestination, "\(kind)'s title and number open nothing")
+            }
+            if let main = body.mainDestination {
+                XCTAssertNotEqual(main, .none, "\(kind)")
+            }
+        }
+    }
+
+    /// One sample of every Phase D kind's content.
+    static func sampleData() -> NowWidgetData {
+        let repository = CodeHostFixtures.repository(.github, path: "acme/orbit")
+        var run = CodeHostFixtures.run(.failed)
+        run.startedAt = F.now.addingTimeInterval(-600)
+        run.finishedAt = F.now.addingTimeInterval(-300)
+        let codeHost = NowCodeHostData(snapshots: [CodeHostRepositorySnapshot(
+            accountId: "gh", repository: repository, runs: [run], pullRequests: [CodeHostFixtures.pull(1)], tags: [],
+            tagsFirstSeenAt: [:], fetchedAt: F.now)])
+        let profile = ProvisioningProfileModel(id: "p", name: "P", profileType: "IOS_APP_STORE", profileState: "ACTIVE", platform: "IOS",
+                                               uuid: nil, bundleId: nil, createdDate: nil, expirationDate: F.now.addingTimeInterval(86_400))
+        let signing = AppleSigningAssetsSnapshot(accountId: "acc", certificates: [], profiles: [profile], fetchedAt: F.now, attemptedAt: F.now)
+        let app = AppModel(id: "r1", name: "Orbit", bundleId: "com.acme.orbit", platform: "IOS", accountId: "acc")
+        let target = HomeWidgetFirebaseTarget(accountId: "fb", projectId: "t", displayName: "Trailhead")
+        let metrics = FirebaseAnalyticsWidgetMetrics(updatedAt: F.now, realtimeTotal: 12, realtimePerMinute: [1, 2], dau: nil, wau: nil,
+                                                     mau: nil, dauSeries: [], crashFreeRate: 0.99)
+        let project = StackProject(name: "Orbit", items: [.appStoreApp(accountId: "acc", appId: "r1"),
+                                                          .repository(accountId: "gh", host: .github, path: "acme/orbit")])
+
+        var data = NowWidgetData(connectedProviders: [.apple, .github, .firebase])
+        data.releaseRadar = [F.releaseRow("r1", destination: .allReviews)]
+        data.betaFeedback = NowBetaFeedbackReader.rows([(app, [BetaFeedbackModel.stub(id: "f1", hoursAgo: 1)])], now: Date())
+        data.pipelinesHealth = NowPipelinesHealthReader.rows(codeHost)
+        data.pullRequests = NowPullRequestsReader.rows(codeHost)
+        data.expirations = NowExpirationsReader.rows([signing], now: F.now, calendar: .current)
+        data.ratings = NowRatingsSummary(ratings: [5, 4, 1])
+        data.firebaseProjects = [NowFirebaseProject(
+            target: target, metrics: metrics, versionStability: nil,
+            remoteConfig: RemoteConfigSummary(versionNumber: "42", updateTime: F.now, updatedBy: nil, parameterCount: 1, conditionCount: 0)
+        )]
+        data.projectsEnabled = true
+        data.projects = [NowProjectSpotlightReader.spotlight(project, releaseRadar: data.releaseRadar, apps: [app],
+                                                             snapshots: codeHost.snapshots, reviews: [], now: F.now)]
+        return data
     }
 
     func testAHeaderTapIsTracked() throws {

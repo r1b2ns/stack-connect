@@ -294,3 +294,105 @@ enum NowRemoteConfigCopy {
                comment: "Now, Remote Config widget: how many parameters and conditions the active template has. Arguments: two numbers.")
     }
 }
+
+// MARK: - Ratings
+
+/// Ratings: the average rating of the synced reviews of both stores, big,
+/// then how they spread over 5 to 1 stars. The number and each star row open
+/// All reviews (Q15: All reviews has no star filter, so none is applied).
+struct NowRatingsView: View {
+
+    let summary: NowRatingsSummary
+    /// 5 on Now, 3 in a gallery preview.
+    var rowLimit = 5
+    let onValue: () -> Void
+    let onRow: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let average = summary.average {
+                Button(action: onValue) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(NowRatingsCopy.average(average))
+                            .font(.largeTitle.weight(.bold))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                        Text(NowRatingsCopy.caption(count: summary.count))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .hoverEffect(.highlight)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(NowRatingsCopy.caption(count: summary.count)))
+                .accessibilityValue(Text(NowRatingsCopy.average(average)))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("now.widget.ratings.value")
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Array((1...5).reversed().prefix(rowLimit)), id: \.self) { stars in
+                    buildRow(stars)
+                }
+            }
+        }
+        .stackSurface()
+    }
+
+    private func buildRow(_ stars: Int) -> some View {
+        let share = summary.share(of: stars)
+        return Button(action: onRow) {
+            HStack(spacing: 10) {
+                Text(verbatim: "\(stars) ★")
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .frame(minWidth: 44, alignment: .leading)
+                ProgressView(value: share)
+                    .tint(.orange)
+                    .accessibilityHidden(true)
+                Text(NowRatingsCopy.percent(share))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.orange)
+                    .frame(minWidth: 44, alignment: .trailing)
+            }
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(NowRatingsCopy.starsLabel(stars)))
+        .accessibilityValue(Text(NowRatingsCopy.percent(share)))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("now.widget.ratings.stars.\(stars)")
+    }
+}
+
+enum NowRatingsCopy {
+
+    /// "4.6".
+    static func average(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(1)).locale(.app))
+    }
+
+    static func percent(_ value: Double) -> String {
+        value.formatted(.percent.precision(.fractionLength(0)).locale(.app))
+    }
+
+    /// "Average rating · Reviews: 1,240".
+    static func caption(count: Int) -> String {
+        let total = count.formatted(.number.locale(.app))
+        return String(localized: "now.ratings.caption", defaultValue: "Average rating · Reviews: \(total)",
+                      comment: "Now, Ratings widget: what the big number is (the average rating of the synced reviews of both stores) and how many reviews it counts. The argument is a formatted number.")
+    }
+
+    /// "Rating 5 of 5" (VoiceOver).
+    static func starsLabel(_ stars: Int) -> String {
+        String(localized: "now.ratings.stars", defaultValue: "Rating \(stars) of 5",
+               comment: "Now, Ratings widget: VoiceOver label of the row of reviews with a given number of stars. The argument is 1 to 5.")
+    }
+}

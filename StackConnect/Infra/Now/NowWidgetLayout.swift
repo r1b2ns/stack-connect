@@ -15,17 +15,15 @@ enum NowWidgetKind: String, Codable, CaseIterable, Hashable, Sendable {
     // Growth and projects.
     case realtime, stability, remoteConfig, projectSpotlight
 
-    /// Built and offered on Now and in the Widgets gallery. The new kinds
-    /// turn this on in their own task.
+    /// Built and offered on Now and in the Widgets gallery. Every kind is
+    /// built (Phase D done); a kind added later stays off here until its
+    /// task builds it.
     var isAvailable: Bool {
         switch self {
-        case .live, .attention, .numbers, .activity, .reviews:
+        case .live, .attention, .numbers, .activity, .reviews,
+             .releaseRadar, .ratings, .betaFeedback, .expirations, .pipelinesHealth, .pullRequests,
+             .realtime, .stability, .remoteConfig, .projectSpotlight:
             return true
-        case .releaseRadar, .betaFeedback, .realtime, .stability, .remoteConfig, .projectSpotlight, .pipelinesHealth,
-             .pullRequests, .expirations:
-            return true
-        case .ratings:
-            return false
         }
     }
 
@@ -34,11 +32,11 @@ enum NowWidgetKind: String, Codable, CaseIterable, Hashable, Sendable {
     /// any account feeds.
     var accountTypes: Set<ProviderType> {
         switch self {
-        case .releaseRadar:                         return [.apple, .googlePlay]
+        case .releaseRadar, .ratings:               return [.apple, .googlePlay]
         case .betaFeedback, .expirations:           return [.apple]
         case .realtime, .stability, .remoteConfig:  return [.firebase]
         case .pipelinesHealth, .pullRequests:       return [.github, .gitlab, .azureDevOps]
-        case .live, .attention, .numbers, .activity, .reviews, .ratings, .projectSpotlight:
+        case .live, .attention, .numbers, .activity, .reviews, .projectSpotlight:
             return []
         }
     }

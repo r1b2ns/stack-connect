@@ -6,8 +6,8 @@ final class NowWidgetLayoutTests: XCTestCase {
 
     // MARK: - Kinds
 
-    func testOnlyTheCurrentSectionsAreAvailable() {
-        XCTAssertEqual(NowWidgetKind.available, [.live, .attention, .numbers, .activity, .reviews, .releaseRadar, .betaFeedback, .expirations, .pipelinesHealth, .pullRequests, .realtime, .stability, .remoteConfig, .projectSpotlight])
+    func testEveryKindIsAvailable() {
+        XCTAssertEqual(NowWidgetKind.available, NowWidgetKind.allCases, "Phase D built every kind")
         XCTAssertEqual(NowWidgetKind.allCases.count, 15, "Every kind of the plan is declared")
         for kind in NowWidgetKind.allCases where kind.section != nil {
             XCTAssertTrue(kind.isAvailable, "\(kind)")

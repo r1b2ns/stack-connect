@@ -333,12 +333,11 @@ final class TodayViewModelTests: XCTestCase {
         await waitForStoredLayout([.live, .attention, .numbers, .activity, .reviews])
     }
 
-    func testAddingADuplicateOrAKindNotOfferedYetChangesNothing() async throws {
+    func testAddingADuplicateChangesNothing() async throws {
         let sut = makeSUT()
         await sut.appeared()
 
         XCTAssertFalse(sut.addWidget(.live, target: nil), "Already on Now")
-        XCTAssertFalse(sut.addWidget(.ratings, target: nil), "Declared, not offered until its task")
         XCTAssertEqual(sut.uiState.layout.kinds, NowWidgetLayout.defaultKinds)
     }
 

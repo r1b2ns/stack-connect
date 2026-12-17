@@ -453,3 +453,12 @@ enum AnalyticsDeploymentReviewSource: String, CaseIterable, Sendable {
     /// The Approve / Reject button of the CI run Live Activity.
     case liveActivity = "live_activity"
 }
+
+// MARK: - Now
+
+// The Now widget values live with their types, so a new widget kind or
+// destination can't ship without one (tests pin them as snake_case):
+// `NowWidgetKind.analyticsValue` (`kind`, `widget`: every kind of the 15,
+// Phase D included), `NowWidgetElement` (`element`),
+// `TodayDestination.analyticsRoute` (`destination`) and
+// `NowWidgetTotalBucket` (`total`).

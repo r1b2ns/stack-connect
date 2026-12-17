@@ -373,7 +373,9 @@ enum NowWidgetsCopy {
                           defaultValue: "Certificates and provisioning profiles that expire within 30 days.",
                           comment: "Now: Widgets gallery description of the Expirations widget.")
         case .ratings:
-            return ""
+            return String(localized: "now.widgets.description.ratings",
+                          defaultValue: "The average rating of your apps' reviews and how they spread over the stars.",
+                          comment: "Now: Widgets gallery description of the Ratings widget.")
         }
     }
 }

@@ -155,6 +155,41 @@ struct NowReleaseRadarItem: Hashable {
     let stage: Stage
 }
 
+// MARK: - Ratings
+
+/// The synced customer reviews of both stores in short: their average
+/// rating, how many there are and how they spread over 1 to 5 stars. The
+/// stores' full rating counts (ratings without a review) are not stored, so
+/// the widget says "reviews", not "ratings".
+struct NowRatingsSummary: Hashable {
+    /// Reviews per star, `counts[0]` for 1 star … `counts[4]` for 5 stars.
+    let counts: [Int]
+
+    /// Reviews rated 1 to 5 stars; others are left out.
+    init(ratings: [Int]) {
+        var counts = Array(repeating: 0, count: 5)
+        for rating in ratings where (1...5).contains(rating) {
+            counts[rating - 1] += 1
+        }
+        self.counts = counts
+    }
+
+    var count: Int { counts.reduce(0, +) }
+
+    /// `nil` without a review.
+    var average: Double? {
+        guard count > 0 else { return nil }
+        let sum = counts.enumerated().reduce(0) { $0 + ($1.offset + 1) * $1.element }
+        return Double(sum) / Double(count)
+    }
+
+    /// The share of the reviews with `stars` (1…5).
+    func share(of stars: Int) -> Double {
+        guard count > 0, (1...5).contains(stars) else { return 0 }
+        return Double(counts[stars - 1]) / Double(count)
+    }
+}
+
 // MARK: - Firebase project
 
 /// One Firebase project of a stored account, with the numbers the app last
@@ -214,6 +249,8 @@ enum NowWidgetBody: Hashable {
     case remoteConfig(NowFirebaseProject)
     /// Project spotlight: the pinned project's rows.
     case project(NowProjectSpotlight)
+    /// Ratings: the average of the synced reviews and their spread.
+    case ratings(NowRatingsSummary)
 
     /// Nothing to show: the widget's empty text.
     var isEmpty: Bool {
@@ -224,6 +261,7 @@ enum NowWidgetBody: Hashable {
         case .stability(let project): return project.metrics?.crashFreeRate == nil && project.worstVersions.isEmpty
         case .remoteConfig(let project): return project.remoteConfig == nil
         case .project(let spotlight): return spotlight.rows.isEmpty
+        case .ratings(let summary): return summary.count == 0
         }
     }
 
@@ -232,7 +270,7 @@ enum NowWidgetBody: Hashable {
         switch self {
         case .section(let section): return section.total
         case .rows(let rows):       return rows.count
-        case .realtime, .stability, .remoteConfig, .project: return 0
+        case .realtime, .stability, .remoteConfig, .project, .ratings: return 0
         }
     }
 
@@ -241,7 +279,7 @@ enum NowWidgetBody: Hashable {
         switch self {
         case .realtime(let project), .stability(let project), .remoteConfig(let project): return project.name
         case .project(let spotlight):                                                     return spotlight.name.isEmpty ? nil : spotlight.name
-        case .section, .rows:                                                             return nil
+        case .section, .rows, .ratings:                                                   return nil
         }
     }
 
@@ -252,6 +290,7 @@ enum NowWidgetBody: Hashable {
         case .realtime(let project), .stability(let project): return .analytics(project.target)
         case .remoteConfig(let project):                      return .remoteConfig(project.target)
         case .project(let spotlight):                         return .project(id: spotlight.id)
+        case .ratings:                                        return .allReviews
         case .section, .rows:                                 return nil
         }
     }
@@ -287,6 +326,8 @@ struct NowWidgetData: Hashable {
     var pullRequests: [NowWidgetRow] = []
     /// Expirations' rows: soonest first.
     var expirations: [NowWidgetRow] = []
+    /// Ratings: the synced reviews of both stores in short.
+    var ratings = NowRatingsSummary(ratings: [])
     /// The account types the user has connected (the gallery's "Connect …"
     /// entries, Q5).
     var connectedProviders: Set<ProviderType> = []
@@ -316,6 +357,7 @@ struct NowWidgetData: Hashable {
         case .pipelinesHealth: return .rows(pipelinesHealth)
         case .pullRequests: return .rows(pullRequests)
         case .expirations: return .rows(expirations)
+        case .ratings:     return .ratings(ratings)
         case .realtime:
             return project(for: configuration.target) { $0.metrics?.realtimeTotal != nil }.map(NowWidgetBody.realtime)
         case .stability:
@@ -393,6 +435,7 @@ struct NowWidgetDataReader: NowWidgetDataReading {
         data.firebaseProjects = await NowFirebaseProjectsReader(snapshot: snapshot).projects(context: context, storage: storage)
         let codeHost = await NowCodeHostData.load(storage: storage, context: context, featureFlags: featureFlags)
         let reviews = await NowStoreReviewsReader.rows(storage: storage, context: context)
+        data.ratings = NowRatingsSummary(ratings: reviews.map(\.review.rating))
         data.pipelinesHealth = NowPipelinesHealthReader.rows(codeHost)
         data.pullRequests = NowPullRequestsReader.rows(codeHost)
         data.projectsEnabled = featureFlags.isEnabled(.projects)
