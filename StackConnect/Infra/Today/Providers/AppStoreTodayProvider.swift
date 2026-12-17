@@ -136,7 +136,8 @@ struct AppStoreTodayProvider: TodayCardProviding {
             source: TodaySource(provider: .apple, accountId: accountId),
             dedupeKey: nil,
             content: .metric(TodayMetric(kind: .downloads, value: Double(total), scope: nil, sampleCount: counted.count)),
-            destination: .none
+            // No screen gathers every app's numbers yet (Q14): All apps.
+            destination: .allApps
         )
     }
 }

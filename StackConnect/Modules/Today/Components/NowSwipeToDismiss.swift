@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 // MARK: - Tap gate
@@ -22,6 +23,39 @@ final class NowSwipeTapGate {
     }
 }
 
+// MARK: - Tracker
+
+/// The swipes open on one screen (Now, a full list): while one is open,
+/// nothing navigates, and a tap anywhere else closes it (plan `now-tab.md`
+/// §4.2).
+@MainActor
+final class NowSwipeTracker: ObservableObject {
+
+    private var openSwipes = Set<UUID>()
+    /// Bumped to ask every open swipe to close.
+    @Published private(set) var closeRequest = 0
+
+    var isAnyOpen: Bool { !openSwipes.isEmpty }
+
+    fileprivate func setOpen(_ isOpen: Bool, id: UUID) {
+        if isOpen {
+            openSwipes.insert(id)
+        } else {
+            openSwipes.remove(id)
+        }
+    }
+
+    /// Runs `action` when no swipe is open; otherwise closes them instead.
+    func perform(_ action: () -> Void) {
+        guard isAnyOpen else { return action() }
+        closeRequest += 1
+    }
+}
+
+private struct NowSwipeTrackerKey: EnvironmentKey {
+    static let defaultValue: NowSwipeTracker? = nil
+}
+
 private struct NowSwipeTapGateKey: EnvironmentKey {
     static let defaultValue: NowSwipeTapGate? = nil
 }
@@ -32,14 +66,25 @@ extension EnvironmentValues {
         get { self[NowSwipeTapGateKey.self] }
         set { self[NowSwipeTapGateKey.self] = newValue }
     }
+
+    /// The screen's swipes; `nil` on a screen without any.
+    var nowSwipeTracker: NowSwipeTracker? {
+        get { self[NowSwipeTrackerKey.self] }
+        set { self[NowSwipeTrackerKey.self] = newValue }
+    }
 }
 
 extension Optional where Wrapped == NowSwipeTapGate {
-    /// Runs `action` unless the swipe holds the tap.
+    /// Runs `action` unless the card's own swipe holds the tap, or another
+    /// swipe of the screen is open (which then closes).
     @MainActor
-    func perform(_ action: () -> Void) {
+    func perform(_ action: () -> Void, tracker: NowSwipeTracker?) {
         guard self?.allowsTap ?? true else { return }
-        action()
+        if let tracker {
+            tracker.perform(action)
+        } else {
+            action()
+        }
     }
 }
 
@@ -66,6 +111,8 @@ struct NowSwipeToDismiss: ViewModifier {
     /// a vertical one belongs to the scroll view.
     @State private var isHorizontal: Bool?
     @State private var gate = NowSwipeTapGate()
+    @State private var id = UUID()
+    @Environment(\.nowSwipeTracker) private var tracker
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
@@ -98,6 +145,10 @@ struct NowSwipeToDismiss: ViewModifier {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .simultaneousGesture(dragGesture)
+        .onReceive(tracker?.$closeRequest.dropFirst().eraseToAnyPublisher() ?? Empty().eraseToAnyPublisher()) { _ in
+            if gate.isOpen { close() }
+        }
+        .onDisappear { tracker?.setOpen(false, id: id) }
         .accessibilityAction(named: Text(NowSwipeCopy.dismiss)) {
             onDismiss(.voiceover)
         }
@@ -151,7 +202,7 @@ struct NowSwipeToDismiss: ViewModifier {
                     dismiss(.fullSwipe)
                 } else if travelled > Self.buttonWidth / 2 {
                     animate { offset = -Self.buttonWidth }
-                    gate.isOpen = true
+                    setOpen(true)
                 } else {
                     close()
                 }
@@ -162,15 +213,20 @@ struct NowSwipeToDismiss: ViewModifier {
 
     private func dismiss(_ method: NowDismissMethod) {
         animate { offset = -max(width, Self.buttonWidth) }
-        gate.isOpen = false
+        setOpen(false)
         gate.lastDragEndedAt = Date()
         onDismiss(method)
     }
 
     private func close() {
         animate { offset = 0 }
-        gate.isOpen = false
+        setOpen(false)
         gate.lastDragEndedAt = Date()
+    }
+
+    private func setOpen(_ isOpen: Bool) {
+        gate.isOpen = isOpen
+        tracker?.setOpen(isOpen, id: id)
     }
 
     private func animate(_ change: () -> Void) {

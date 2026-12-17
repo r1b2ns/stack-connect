@@ -271,6 +271,7 @@ struct CodeHostTodayProvider: TodayCardProviding {
         }
         let date = snapshots.map(\.fetchedAt).max() ?? now
         let source = TodaySource(provider: first.repository.host.providerType, accountId: first.accountId)
+        let destination = TodayDestination.codeRepositories(accountIds: Set(snapshots.map(\.accountId)))
         var cards = [TodayCard(
             id: "today.metric.openPullRequests",
             section: .numbers,
@@ -280,7 +281,7 @@ struct CodeHostTodayProvider: TodayCardProviding {
             dedupeKey: nil,
             content: .metric(TodayMetric(kind: .openPullRequests, value: Double(openPulls), scope: nil,
                                          sampleCount: seenRepositories.count, breakdown: .awaitingReview(awaiting))),
-            destination: .none
+            destination: destination
         )]
         let total = succeeded + failed + running
         if total > 0 {
@@ -293,7 +294,7 @@ struct CodeHostTodayProvider: TodayCardProviding {
                 dedupeKey: nil,
                 content: .metric(TodayMetric(kind: .pipelines, value: Double(total), scope: nil, sampleCount: nil,
                                              breakdown: .pipelines(succeeded: succeeded, failed: failed, running: running))),
-                destination: .none
+                destination: destination
             ))
         }
         return cards

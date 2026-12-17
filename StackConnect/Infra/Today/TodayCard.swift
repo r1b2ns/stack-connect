@@ -410,6 +410,66 @@ enum TodayDestination: Hashable {
     /// A Now widget's full list. `newSince`: what happened after it is new
     /// (Now's previous opening), as on Now.
     case nowWidgetList(NowWidgetKind, newSince: Date?)
-    /// Nothing to open (a total across accounts).
+    /// Every app and account (`HomeRoute.allAppsAndAccounts`): Numbers'
+    /// title and Downloads, until a per-app numbers screen exists (Q14).
+    case allApps
+    /// A Firebase project's Growth metrics (active users); the Analytics
+    /// dashboard when the project has no Growth record yet.
+    case growthMetrics(HomeWidgetFirebaseTarget)
+    /// The repositories of the code host accounts a number covers: the
+    /// account's repository list when there is one account, the Accounts
+    /// list otherwise (open pull requests, pipelines of the last 24 hours).
+    case codeRepositories(accountIds: Set<String>)
+    /// Nothing to open. Never used by a Now widget element (plan
+    /// `now-tab.md` §4.2: every tap navigates; a test walks them).
     case none
+
+    /// The `destination` analytics parameter of `now_widget_tap`: the
+    /// `HomeRoute` case it resolves to, a fixed snake_case value.
+    var analyticsRoute: String {
+        switch self {
+        case .app(.appStore, _, _):      return "app_detail"
+        case .app(.googlePlay, _, _):    return "google_play_app_detail"
+        case .review:                    return "review_detail"
+        case .testFlight:                return "test_flight"
+        case .analytics:                 return "analytics_dashboard"
+        case .remoteConfig:              return "remote_config"
+        case .pipelineRun:               return "pipeline_run_detail"
+        case .codeRepository:            return "code_repository_detail"
+        case .pullRequestComments:       return "pull_request"
+        case .delivery:                  return "delivery_tracker"
+        case .certificate:               return "certificate_detail"
+        case .allActivity:               return "today_activity"
+        case .allReviews:                return "all_reviews"
+        case .accountsList:              return "accounts_list"
+        case .nowWidgetList:             return "now_widget_list"
+        case .allApps:                   return "all_apps_and_accounts"
+        case .growthMetrics:             return "growth_metrics"
+        case .codeRepositories(let ids): return ids.count == 1 ? "code_repository_list" : "accounts_list"
+        case .none:                      return "none"
+        }
+    }
+}
+
+/// What part of a Now widget was tapped (`now_widget_tap`'s `element`).
+enum NowWidgetElement: String, CaseIterable, Sendable {
+    /// The widget's title.
+    case header
+    /// A Live, Needs attention or Activity card.
+    case item
+    /// A tile of the numbers grid.
+    case metric
+    /// A New reviews card.
+    case review
+    /// "See all · N".
+    case seeAll = "see_all"
+
+    /// The element a card is.
+    init(card: TodayCard) {
+        switch card.content {
+        case .metric: self = .metric
+        case .review where card.section == .reviews: self = .review
+        default: self = .item
+        }
+    }
 }

@@ -34,6 +34,8 @@ struct NowWidgetListView<ViewModel: NowWidgetListViewModelProtocol>: View {
     @EnvironmentObject private var homeCoordinator: HomeCoordinator
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// The open swipes: while one is open, nothing navigates.
+    @StateObject private var swipeTracker = NowSwipeTracker()
 
     private var state: NowWidgetListUiState { viewModel.uiState }
 
@@ -53,6 +55,7 @@ struct NowWidgetListView<ViewModel: NowWidgetListViewModelProtocol>: View {
         .onAppear { viewModel.appeared() }
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
+        .environment(\.nowSwipeTracker, swipeTracker)
         .nowUndoToast(state.undo) {
             viewModel.undoDismiss()
         } onExpire: { undo in
@@ -104,9 +107,9 @@ struct NowWidgetListView<ViewModel: NowWidgetListViewModelProtocol>: View {
     private func buildCard(_ item: TodayFeedCard) -> some View {
         switch item.card.content {
         case .review(let review):
-            TodayReviewCardView(item: item, review: review, fillsWidth: true) { open(item) }
+            TodayReviewCardView(item: item, review: review, fillsWidth: true) { swipeTracker.perform { open(item) } }
         case .metric(let metric):
-            TodayMetricTileView(metric: metric, action: item.card.destination == .none ? nil : { open(item) })
+            TodayMetricTileView(metric: metric) { swipeTracker.perform { open(item) } }
         default:
             TodayFeedCardView(item: item) { open(item) }
         }

@@ -111,6 +111,8 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
             AnalyticsParameterKey.section: .string(item.card.section.analyticsValue),
             AnalyticsParameterKey.provider: .string(item.card.source.provider.rawValue)
         ]))
+        analytics.track(NowWidgetTap.event(widget: uiState.kind, element: NowWidgetElement(card: item.card),
+                                           destination: item.card.destination, on: .nowWidgetList))
         readState.markSeen(item.id)
         let seenId = item.id
         let store = readStateStore

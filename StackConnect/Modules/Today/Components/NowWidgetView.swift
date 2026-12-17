@@ -1,23 +1,23 @@
 import SwiftUI
 
 /// The frame every widget of Now shares (plan `now-tab.md` §4): a header
-/// (the widget's name; it becomes a button with the full list later), the
-/// content, and an optional footer ("See all").
+/// (the widget's name, a button to the widget's screen), the content, and an
+/// optional footer ("See all").
 struct NowWidgetView<Content: View, Footer: View>: View {
 
     let kind: NowWidgetKind
-    private let onSeeAll: (() -> Void)?
+    private let onHeaderTap: (() -> Void)?
     private let content: Content
     private let footer: Footer
 
     init(
         kind: NowWidgetKind,
-        onSeeAll: (() -> Void)? = nil,
+        onHeaderTap: (() -> Void)? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
     ) {
         self.kind = kind
-        self.onSeeAll = onSeeAll
+        self.onHeaderTap = onHeaderTap
         self.content = content()
         self.footer = footer()
     }
@@ -25,7 +25,7 @@ struct NowWidgetView<Content: View, Footer: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let section = kind.section {
-                TodaySectionHeader(section: section, onSeeAll: onSeeAll)
+                TodaySectionHeader(section: section, onTap: onHeaderTap)
             }
             content
             footer
@@ -37,8 +37,8 @@ struct NowWidgetView<Content: View, Footer: View>: View {
 
 extension NowWidgetView where Footer == EmptyView {
 
-    init(kind: NowWidgetKind, onSeeAll: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
-        self.init(kind: kind, onSeeAll: onSeeAll, content: content, footer: { EmptyView() })
+    init(kind: NowWidgetKind, onHeaderTap: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
+        self.init(kind: kind, onHeaderTap: onHeaderTap, content: content, footer: { EmptyView() })
     }
 }
 

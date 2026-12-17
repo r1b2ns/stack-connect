@@ -147,6 +147,7 @@ final class TodayProviderTests: XCTestCase {
         XCTAssertEqual(value.kind, .downloads)
         XCTAssertEqual(value.value, 150, "Weekly reports only")
         XCTAssertEqual(value.sampleCount, 2)
+        XCTAssertEqual(metric.destination, .allApps, "No per-app numbers screen yet (Q14)")
     }
 
     func testDownloadsWithoutAReportAddNoTile() async throws {
@@ -299,7 +300,9 @@ final class TodayProviderTests: XCTestCase {
         }
         XCTAssertEqual(kinds, [.activeNow, .users, .crashFreeUsers])
         XCTAssertTrue(cards.allSatisfy { $0.section == .numbers })
-        XCTAssertEqual(cards.first?.destination, .analytics(HomeWidgetFirebaseTarget(project)))
+        let target = HomeWidgetFirebaseTarget(project)
+        XCTAssertEqual(cards.map(\.destination), [.analytics(target), .growthMetrics(target), .analytics(target)],
+                       "Active now and crash-free open the dashboard, users Growth metrics (now-tab.md §4.2)")
     }
 
     func testAProjectWithoutNumbersOrWithOldNumbersAddsNoTile() {
@@ -344,6 +347,45 @@ final class TodayProviderTests: XCTestCase {
         let cards = await TodayProviders.cards(from: TodayProviders.live(storage: storage), context: context([]))
 
         XCTAssertTrue(cards.isEmpty)
+    }
+
+    // MARK: - Every element navigates (now-tab.md §4.2)
+
+    /// Walks the cards of every store and Firebase source (releases of both
+    /// stores, TestFlight builds, reviews, every metric) and fails on one
+    /// that opens nothing.
+    func testNoCardOfTheStoresOrFirebaseOpensNothing() async throws {
+        let trailhead = app("1", "Trailhead", state: .readyForSale, minutesAgo: 9000)
+        try await save(trailhead)
+        try await save(app("2", "Ledger", state: .inReview, minutesAgo: 30))
+        try await save(app("3", "Compass", state: .rejected, minutesAgo: 60))
+        try await save(app("4", "Atlas", state: .pendingDeveloperRelease, minutesAgo: 90))
+        try await saveTestFlight(build(state: "FAILED", minutesAgo: 20), for: trailhead)
+        try await save(review("good", rating: 5, hoursAgo: 2))
+        try await save(review("bad", rating: 1, hoursAgo: 3))
+        await ServiceSnapshotCache<AppStoreDownloadsResult>(storage: storage)
+            .save(.units(10, processingDate: nil), key: ServiceSnapshotKey.downloads(accountId: "asc", appId: "1", period: .week), accountId: "asc", at: F.now)
+        try await savePlayApp()
+        try await savePlay(summaries: [summary("beta", "2.0 (20)", .inReview, "20"), summary("alpha", "1.9 (19)", .notApproved, "19"),
+                                       summary("production", "4.2.0 (420)", .published, "420")],
+                           tracks: [GooglePlayTrackModel(track: "production", releases: [release("4.2.0 (420)", .inProgress, "420", fraction: 0.2)])])
+        let stored = Self.snapshot([firebaseProject(realtime: 42, wau: 1200, crashFree: 0.995, updatedMinutesAgo: 10)])
+        let accounts = context([apple, play, firebase])
+
+        var cards = await AppStoreTodayProvider(storage: storage).cards(context: accounts)
+        cards += await GooglePlayTodayProvider(storage: storage).cards(context: accounts)
+        cards += await StoreReviewsTodayProvider(storage: storage).cards(context: accounts)
+        cards += await FirebaseTodayProvider(storage: storage, snapshot: { stored }).cards(context: accounts)
+
+        let kinds = Set(cards.map(\.content.analyticsKind))
+        for kind in ["version_in_review", "version_rejected", "awaiting_release", "rollout", "testflight_failed",
+                     "review", "low_rating_review", "metric_downloads", "metric_average_rating",
+                     "metric_active_now", "metric_users", "metric_crash_free_users"] {
+            XCTAssertTrue(kinds.contains(kind), "The walk covers \(kind)")
+        }
+        for card in cards {
+            XCTAssertNotEqual(card.destination, .none, "\(card.content.analyticsKind) (\(card.section)) opens nothing")
+        }
     }
 
     // MARK: - Fixtures

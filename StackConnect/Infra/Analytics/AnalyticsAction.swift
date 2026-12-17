@@ -55,6 +55,12 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// `provider` and `method` (`full_swipe`, `button`, `voiceover`); the
     /// screen (`today` or `now_widget_list`) is `screen_name`.
     case nowCardDismissed = "now_card_dismissed"
+    /// A tap on a Now widget element, with `widget` (the widget kind),
+    /// `element` (`NowWidgetElement`: `header`, `item`, `metric`, `review`,
+    /// `see_all`) and `destination` (the route it opens, a fixed value:
+    /// `TodayDestination.analyticsRoute`); the screen (`today` or
+    /// `now_widget_list`) is `screen_name`.
+    case nowWidgetTap = "now_widget_tap"
     /// The delivery tracker was opened, with `kind` (the store of its builds,
     /// or of its apps before a build matched: `testflight`, `google_play`,
     /// `app_distribution`, or `mixed`) and `state` (`running`, `waiting`, `processing`, `ready`,

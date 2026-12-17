@@ -59,8 +59,37 @@ extension HomeCoordinator {
             navigateToAccountsList()
         case .nowWidgetList(let kind, let newSince):
             navigateToNowWidgetList(kind: kind, newSince: newSince)
+        case .allApps:
+            navigateToAllAppsAndAccounts()
+        case .growthMetrics(let target):
+            openGrowthMetrics(target, storage: storage)
+        case .codeRepositories(let accountIds):
+            if accountIds.count == 1, let accountId = accountIds.first {
+                withAccount(accountId, storage: storage) { account in
+                    self.navigateToCodeRepositoryList(account)
+                }
+            } else {
+                navigateToAccountsList()
+            }
         case .none:
-            break
+            Log.print.notice("[Now] A widget element opened nothing")
+        }
+    }
+
+    /// A Firebase project's Growth metrics; its Analytics dashboard when the
+    /// Growth projects of the account don't hold it (not synced yet).
+    @MainActor
+    private func openGrowthMetrics(_ target: HomeWidgetFirebaseTarget, storage: PersistentStorable?) {
+        guard let storage else { return }
+        withAccount(target.accountId, storage: storage) { account in
+            Task { @MainActor in
+                let projects = (try? await GrowthRepository(storage: storage).projects(accountId: account.id)) ?? []
+                if let project = projects.first(where: { $0.origin.externalId == target.projectId }) {
+                    self.push(HomeRoute.growthMetrics(project: project, account: account))
+                } else {
+                    self.openAnalyticsDashboard(target, storage: storage)
+                }
+            }
         }
     }
 

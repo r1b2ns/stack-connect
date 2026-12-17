@@ -29,6 +29,30 @@ struct NowDismissUndo: Identifiable, Hashable, Sendable {
     static let accessibleDuration: Duration = .seconds(10)
 }
 
+/// `now_widget_tap` (plan `now-tab.md` §5), fixed values only.
+enum NowWidgetTap {
+
+    static func event(widget: NowWidgetKind, element: NowWidgetElement, destination: TodayDestination,
+                      on screen: AnalyticsScreen) -> AnalyticsEvent {
+        .action(.nowWidgetTap, on: screen, parameters: [
+            AnalyticsParameterKey.widget: .string(widget.analyticsValue),
+            AnalyticsParameterKey.element: .string(element.rawValue),
+            AnalyticsParameterKey.destination: .string(destination.analyticsRoute)
+        ])
+    }
+
+    /// Where a widget's title leads: list widgets open their full list (New
+    /// reviews keeps All reviews, like its See all, Q9); Numbers opens All
+    /// apps until a per-app numbers screen exists (Q14).
+    static func headerDestination(_ kind: NowWidgetKind, newSince: Date?) -> TodayDestination {
+        switch kind {
+        case .reviews: return .allReviews
+        case .numbers: return .allApps
+        default:       return .nowWidgetList(kind, newSince: newSince)
+        }
+    }
+}
+
 /// What Now and the full lists share to dismiss a card: the stored change
 /// and the event. Dismissing only hides the card; it never touches the
 /// store or the code host.

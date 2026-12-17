@@ -2,29 +2,48 @@ import SwiftUI
 
 // MARK: - Section header
 
-/// A section's title with its glyph, and "See all" when the section was cut.
+/// A section's title with its glyph. With `onTap` the whole title is a
+/// button with a chevron (Now's widget headers open the widget's screen,
+/// plan `now-tab.md` §4.2).
 struct TodaySectionHeader: View {
 
     let section: TodaySection
-    var onSeeAll: (() -> Void)?
+    var onTap: (() -> Void)?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Label(section.title, systemImage: section.systemImage)
-                .font(.title3.weight(.semibold))
-                .labelStyle(TodaySectionLabelStyle(tint: section.tint))
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
-            if let onSeeAll {
-                Button(String(localized: "See All"), action: onSeeAll)
-                    .font(.subheadline)
-                    // A 44 pt target around the short label.
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-                    .accessibilityIdentifier("\(section.identifier).seeAll")
+        if let onTap {
+            Button(action: onTap) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    buildTitle()
+                    Image(systemName: "chevron.right")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .hoverEffect(.highlight)
+            .padding(.horizontal, 4)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("\(section.identifier).header")
+        } else {
+            HStack(alignment: .firstTextBaseline) {
+                buildTitle()
+                Spacer(minLength: 8)
+            }
+            .padding(.horizontal, 4)
         }
-        .padding(.horizontal, 4)
+    }
+
+    private func buildTitle() -> some View {
+        Label(section.title, systemImage: section.systemImage)
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(.primary)
+            .labelStyle(TodaySectionLabelStyle(tint: section.tint))
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -74,6 +93,7 @@ struct TodayEventCardView: View {
     /// The swipe the card sits in (Live, Needs attention): a tap ending a
     /// swipe, or on an open one, does not open the card.
     @Environment(\.nowSwipeTapGate) private var tapGate
+    @Environment(\.nowSwipeTracker) private var swipeTracker
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var presentation: TodayCardPresentation { TodayCardPresentation(card: item.card) }
@@ -81,7 +101,7 @@ struct TodayEventCardView: View {
     private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        Button { tapGate.perform(action) } label: {
+        Button { tapGate.perform(action, tracker: swipeTracker) } label: {
             buildContent()
                 .stackSurface()
         }
@@ -220,22 +240,18 @@ struct TodayCardLeadingView: View {
 struct TodayMetricTileView: View {
 
     let metric: TodayMetric
-    let action: (() -> Void)?
+    /// Every tile opens a screen (plan `now-tab.md` §4.2).
+    let action: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var presentation: TodayMetricPresentation { TodayMetricPresentation(metric: metric) }
     private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        if let action {
-            Button(action: action) { buildContent() }
-                .buttonStyle(.plain)
-                .hoverEffect(.highlight)
-                .accessibilityIdentifier("today.metric.\(metric.kind.rawValue)")
-        } else {
-            buildContent()
-                .accessibilityIdentifier("today.metric.\(metric.kind.rawValue)")
-        }
+        Button(action: action) { buildContent() }
+            .buttonStyle(.plain)
+            .hoverEffect(.highlight)
+            .accessibilityIdentifier("today.metric.\(metric.kind.rawValue)")
     }
 
     private func buildContent() -> some View {

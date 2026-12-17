@@ -55,6 +55,8 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     /// Today appeared once already: later appearances (back from a pushed
     /// screen, another tab) only re-read what was opened meanwhile.
     @State private var hasAppeared = false
+    /// The open swipes: while one is open, nothing navigates.
+    @StateObject private var swipeTracker = NowSwipeTracker()
 
     private var isRegularWidth: Bool { horizontalSizeClass == .regular }
     /// Swipe to dismiss on Live and Needs attention; edit mode (Phase C)
@@ -122,6 +124,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         .onChange(of: scenePhase) { _, phase in
             viewModel.setVisible(isOnScreen && phase == .active)
         }
+        .environment(\.nowSwipeTracker, swipeTracker)
         .nowUndoToast(viewModel.uiState.undo) {
             viewModel.undoDismiss()
         } onExpire: { undo in
@@ -218,7 +221,9 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
 
     private func buildWidget(_ widget: NowFeedWidget, isTwoColumns: Bool) -> some View {
         let section = widget.section
-        return NowWidgetView(kind: widget.kind) {
+        return NowWidgetView(kind: widget.kind, onHeaderTap: {
+            swipeTracker.perform { coordinator.open(viewModel.openHeader(widget.kind)) }
+        }) {
             switch section.section {
             case .numbers:
                 buildMetrics(section.cards, isTwoColumns: isTwoColumns)
@@ -235,7 +240,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         } footer: {
             if section.canSeeAll {
                 NowWidgetSeeAllButton(kind: widget.kind, total: section.total) {
-                    coordinator.open(viewModel.seeAll(widget.kind))
+                    swipeTracker.perform { coordinator.open(viewModel.seeAll(widget.kind)) }
                 }
             }
         }
@@ -247,7 +252,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: count), spacing: 12) {
             ForEach(cards) { item in
                 if case .metric(let metric) = item.card.content {
-                    TodayMetricTileView(metric: metric, action: item.card.destination == .none ? nil : { open(item) })
+                    TodayMetricTileView(metric: metric) { swipeTracker.perform { open(item) } }
                 }
             }
         }
@@ -258,7 +263,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             HStack(spacing: 12) {
                 ForEach(cards) { item in
                     if case .review(let review) = item.card.content {
-                        TodayReviewCardView(item: item, review: review) { open(item) }
+                        TodayReviewCardView(item: item, review: review) { swipeTracker.perform { open(item) } }
                     }
                 }
             }

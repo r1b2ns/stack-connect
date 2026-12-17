@@ -47,6 +47,11 @@ protocol TodayViewModelProtocol: ObservableObject {
     /// the View's job.
     @discardableResult
     func seeAll(_ kind: NowWidgetKind) -> TodayDestination
+    /// A widget's title: tracked (`now_widget_tap`). Returns where it leads
+    /// (list widgets: their full list; Numbers: All apps, Q14); navigating
+    /// is the View's job.
+    @discardableResult
+    func openHeader(_ kind: NowWidgetKind) -> TodayDestination
     /// "All apps and accounts" at the top of Now: tracked. Returns the
     /// Accounts list (the screen of Settings › Accounts); navigating is the
     /// View's job.
@@ -331,6 +336,8 @@ final class TodayViewModel: TodayViewModelProtocol {
             AnalyticsParameterKey.section: .string(card.card.section.analyticsValue),
             AnalyticsParameterKey.provider: .string(card.card.source.provider.rawValue)
         ]))
+        analytics.track(NowWidgetTap.event(widget: NowWidgetKind(section: card.card.section), element: NowWidgetElement(card: card.card),
+                                           destination: card.card.destination, on: .today))
         readState.markSeen(card.id)
         let seenId = card.id
         let store = readStateStore
@@ -350,10 +357,20 @@ final class TodayViewModel: TodayViewModelProtocol {
             AnalyticsParameterKey.kind: .string(kind.analyticsValue),
             AnalyticsParameterKey.total: .string(NowWidgetTotalBucket(total: total).rawValue)
         ]))
+        let destination: TodayDestination
         switch kind {
-        case .reviews: return .allReviews
-        default:       return .nowWidgetList(kind, newSince: readState.lastOpenedAt)
+        case .reviews: destination = .allReviews
+        default:       destination = .nowWidgetList(kind, newSince: readState.lastOpenedAt)
         }
+        analytics.track(NowWidgetTap.event(widget: kind, element: .seeAll, destination: destination, on: .today))
+        return destination
+    }
+
+    @discardableResult
+    func openHeader(_ kind: NowWidgetKind) -> TodayDestination {
+        let destination = NowWidgetTap.headerDestination(kind, newSince: readState.lastOpenedAt)
+        analytics.track(NowWidgetTap.event(widget: kind, element: .header, destination: destination, on: .today))
+        return destination
     }
 
     func dismiss(_ card: TodayFeedCard, method: NowDismissMethod) {
