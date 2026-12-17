@@ -168,8 +168,8 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             ForEach(feed.loadingAccounts) { account in
                 TodaySkeletonCard(account: account)
             }
-            buildSections(TodayLayout.columns(feed.sections, isRegularWidth: isRegularWidth))
-            if feed.isQuiet {
+            buildWidgets(TodayLayout.columns(viewModel.uiState.widgets, isRegularWidth: isRegularWidth))
+            if viewModel.uiState.isQuiet {
                 TodayQuietCard()
             }
         } else {
@@ -183,42 +183,42 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     /// own accessibility container, so VoiceOver reads the leading column to
     /// its end before the trailing one (not row by row across both).
     @ViewBuilder
-    private func buildSections(_ columns: TodayLayout.Columns) -> some View {
+    private func buildWidgets(_ columns: TodayLayout.Columns<NowFeedWidget>) -> some View {
         if columns.isTwoColumns {
             HStack(alignment: .top, spacing: 20) {
-                buildColumn(columns.leading, columns: columns)
+                buildColumn(columns.leading, isTwoColumns: true)
                     .accessibilityIdentifier("today.column.leading")
-                buildColumn(columns.trailing, columns: columns)
+                buildColumn(columns.trailing, isTwoColumns: true)
                     .accessibilityIdentifier("today.column.trailing")
             }
         } else {
-            ForEach(columns.leading) { section in
-                buildSection(section, columns: columns)
+            ForEach(columns.leading) { widget in
+                buildWidget(widget, isTwoColumns: false)
             }
         }
     }
 
-    private func buildColumn(_ sections: [TodayFeedSection], columns: TodayLayout.Columns) -> some View {
+    private func buildColumn(_ widgets: [NowFeedWidget], isTwoColumns: Bool) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            ForEach(sections) { section in
-                buildSection(section, columns: columns)
+            ForEach(widgets) { widget in
+                buildWidget(widget, isTwoColumns: isTwoColumns)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .contain)
     }
 
-    private func buildSection(_ section: TodayFeedSection, columns: TodayLayout.Columns) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TodaySectionHeader(
-                section: section.section,
-                onSeeAll: section.canSeeAll ? { coordinator.open(viewModel.seeAll(section.section)) } : nil
-            )
+    private func buildWidget(_ widget: NowFeedWidget, isTwoColumns: Bool) -> some View {
+        let section = widget.section
+        return NowWidgetView(
+            kind: widget.kind,
+            onSeeAll: section.canSeeAll ? { coordinator.open(viewModel.seeAll(section.section)) } : nil
+        ) {
             switch section.section {
             case .numbers:
-                buildMetrics(section.cards, columns: columns)
+                buildMetrics(section.cards, isTwoColumns: isTwoColumns)
             case .reviews:
-                buildReviewCarousel(section.cards, columns: columns)
+                buildReviewCarousel(section.cards, isTwoColumns: isTwoColumns)
             case .live, .attention, .activity:
                 ForEach(section.cards) { item in
                     if case .delivery(let delivery) = item.card.content {
@@ -231,12 +231,10 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
                 }
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(section.section.identifier)
     }
 
-    private func buildMetrics(_ cards: [TodayFeedCard], columns: TodayLayout.Columns) -> some View {
-        let count = TodayLayout.metricColumnCount(isRegularWidth: isRegularWidth, isTwoColumns: columns.isTwoColumns,
+    private func buildMetrics(_ cards: [TodayFeedCard], isTwoColumns: Bool) -> some View {
+        let count = TodayLayout.metricColumnCount(isRegularWidth: isRegularWidth, isTwoColumns: isTwoColumns,
                                                   isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: count), spacing: 12) {
             ForEach(cards) { item in
@@ -247,7 +245,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         }
     }
 
-    private func buildReviewCarousel(_ cards: [TodayFeedCard], columns: TodayLayout.Columns) -> some View {
+    private func buildReviewCarousel(_ cards: [TodayFeedCard], isTwoColumns: Bool) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
                 ForEach(cards) { item in
@@ -260,7 +258,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         }
         // Bleeds past the margins in one column; clipped to its own column
         // beside another one (it would scroll over the leading column).
-        .scrollClipDisabled(!columns.isTwoColumns)
+        .scrollClipDisabled(!isTwoColumns)
     }
 
     // MARK: - Toolbar

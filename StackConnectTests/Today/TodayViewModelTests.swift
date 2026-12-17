@@ -237,6 +237,95 @@ final class TodayViewModelTests: XCTestCase {
         XCTAssertEqual(analytics.actions(of: .todaySectionSeeAll).first?.parameters["section"], .string("activity"))
     }
 
+    // MARK: - Widget layout
+
+    private func storedLayout() async -> NowWidgetLayout? {
+        try? await storage.fetch(NowWidgetLayout.self, id: NowWidgetLayoutStore.storageId)
+    }
+
+    /// Waits for the layout save that follows a change (saved off the call).
+    private func waitForStoredLayout(_ kinds: [NowWidgetKind], file: StaticString = #filePath, line: UInt = #line) async {
+        for _ in 0..<100 {
+            if await storedLayout()?.kinds == kinds { return }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        XCTFail("Stored layout is \(String(describing: await storedLayout()?.kinds)), expected \(kinds)", file: file, line: line)
+    }
+
+    func testWithoutAStoredLayoutTheWidgetsFollowTheDefaultOrder() async throws {
+        try await saveAccount(F.account())
+        provider.cards = TodaySection.allCases.map { F.card("\($0)", section: $0) }
+        let sut = makeSUT()
+
+        await sut.appeared()
+
+        XCTAssertEqual(sut.uiState.widgets.map(\.kind), [.live, .attention, .numbers, .activity, .reviews])
+    }
+
+    func testTheWidgetsFollowTheStoredLayoutAndARemovedKindIsNotRendered() async throws {
+        try await saveAccount(F.account())
+        try await storage.save(NowWidgetLayout(widgets: [NowWidgetConfiguration(kind: .reviews), NowWidgetConfiguration(kind: .live)]),
+                               id: NowWidgetLayoutStore.storageId)
+        provider.cards = [F.card("l", section: .live), F.card("n", section: .numbers), F.card("r", section: .reviews)]
+        let sut = makeSUT()
+
+        await sut.appeared()
+
+        XCTAssertEqual(sut.uiState.widgets.map(\.kind), [.reviews, .live], "Live is not pinned; Numbers was removed")
+        XCTAssertNotNil(sut.uiState.feed.section(.numbers), "The feed still builds it")
+    }
+
+    func testAWidgetWithoutCardsIsNotShownAndNothingLeftIsQuiet() async throws {
+        try await saveAccount(F.account())
+        try await storage.save(NowWidgetLayout(widgets: [NowWidgetConfiguration(kind: .attention)]), id: NowWidgetLayoutStore.storageId)
+        provider.cards = [F.card("l", section: .live)]
+        let sut = makeSUT()
+
+        await sut.appeared()
+
+        XCTAssertTrue(sut.uiState.widgets.isEmpty)
+        XCTAssertTrue(sut.uiState.isQuiet)
+    }
+
+    func testAddRemoveAndMoveChangeTheLayoutAndSaveIt() async throws {
+        try await saveAccount(F.account())
+        let sut = makeSUT()
+        await sut.appeared()
+        let live = try XCTUnwrap(sut.uiState.layout.widgets.first)
+
+        XCTAssertTrue(sut.removeWidget(id: live.id))
+        XCTAssertEqual(sut.uiState.layout.kinds, [.attention, .numbers, .activity, .reviews])
+        await waitForStoredLayout([.attention, .numbers, .activity, .reviews])
+
+        XCTAssertTrue(sut.addWidget(.live, target: nil))
+        XCTAssertEqual(sut.uiState.layout.kinds, [.attention, .numbers, .activity, .reviews, .live])
+        await waitForStoredLayout([.attention, .numbers, .activity, .reviews, .live])
+
+        let added = try XCTUnwrap(sut.uiState.layout.widgets.last)
+        XCTAssertTrue(sut.moveWidget(id: added.id, to: 0))
+        XCTAssertEqual(sut.uiState.layout.kinds, [.live, .attention, .numbers, .activity, .reviews])
+        await waitForStoredLayout([.live, .attention, .numbers, .activity, .reviews])
+    }
+
+    func testAddingADuplicateOrAKindNotOfferedYetChangesNothing() async throws {
+        let sut = makeSUT()
+        await sut.appeared()
+
+        XCTAssertFalse(sut.addWidget(.live, target: nil), "Already on Now")
+        XCTAssertFalse(sut.addWidget(.releaseRadar, target: nil), "Declared, not offered until its task")
+        XCTAssertEqual(sut.uiState.layout.kinds, NowWidgetLayout.defaultKinds)
+    }
+
+    func testAChangeMadeBeforeTheFirstLoadIsNotOverwrittenByIt() async throws {
+        let sut = makeSUT()
+        let first = try XCTUnwrap(sut.uiState.layout.widgets.first)
+        XCTAssertTrue(sut.removeWidget(id: first.id))
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.layout.kinds, [.attention, .numbers, .activity, .reviews])
+    }
+
     // MARK: - All apps and accounts
 
     func testAllAppsOpensTheAccountsListAndTracksIt() {

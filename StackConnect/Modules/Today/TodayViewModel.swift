@@ -51,6 +51,16 @@ protocol TodayViewModelProtocol: ObservableObject {
     /// View's job.
     @discardableResult
     func openAllApps() -> TodayDestination
+    /// Adds a widget at the end of Now and saves the layout. `false` when the
+    /// same widget is already there or its kind isn't offered yet.
+    @discardableResult
+    func addWidget(_ kind: NowWidgetKind, target: NowWidgetTarget?) -> Bool
+    /// Removes a widget from Now and saves the layout.
+    @discardableResult
+    func removeWidget(id: UUID) -> Bool
+    /// Moves a widget so it ends at `index` and saves the layout.
+    @discardableResult
+    func moveWidget(id: UUID, to index: Int) -> Bool
     /// Today is on screen with the app active (or not): live runs are polled
     /// only then (plan `today.md` §6.4).
     func setVisible(_ visible: Bool)
@@ -68,6 +78,18 @@ struct TodayUiState {
     /// Today's previous opening: what happened after it is "new" (All
     /// activity takes it along).
     var newSince: Date?
+    /// Now's widgets and their order (plan `now-tab.md` §2).
+    var layout = NowWidgetLayout.makeDefault()
+
+    /// The widgets on screen: the layout's, in its order, each with its
+    /// section; a widget without cards is not shown.
+    var widgets: [NowFeedWidget] { NowWidgetBoard.widgets(layout: layout, feed: feed) }
+
+    /// Accounts exist and nothing is loading, but no widget has anything to
+    /// show: the "all quiet" state.
+    var isQuiet: Bool {
+        !feed.showsNoAccountsCard && feed.loadingAccounts.isEmpty && widgets.isEmpty
+    }
 }
 
 // MARK: - Implementation
@@ -79,6 +101,9 @@ final class TodayViewModel: TodayViewModelProtocol {
 
     private let storage: PersistentStorable
     private let readStateStore: TodayReadStateStoring
+    private let layoutStore: NowWidgetLayoutStoring
+    /// The stored layout was read (once; later changes are the user's).
+    private var hasLoadedLayout = false
     private let providers: [any TodayCardProviding]
     private let sync: TodaySyncControlling
     private let connectivity: ConnectivityProviding
@@ -107,6 +132,7 @@ final class TodayViewModel: TodayViewModelProtocol {
     init(
         storage: PersistentStorable? = nil,
         readStateStore: TodayReadStateStoring? = nil,
+        layoutStore: NowWidgetLayoutStoring? = nil,
         providers: [any TodayCardProviding]? = nil,
         sync: TodaySyncControlling? = nil,
         connectivity: ConnectivityProviding = ConnectivityMonitor.shared,
@@ -119,6 +145,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.storage = storage
         self.readStateStore = readStateStore ?? TodayReadStateStore(storage: storage)
+        self.layoutStore = layoutStore ?? NowWidgetLayoutStore(storage: storage)
         self.providers = providers ?? TodayProviders.live(storage: storage)
         self.sync = sync ?? SyncService.shared
         self.connectivity = connectivity
@@ -192,6 +219,10 @@ final class TodayViewModel: TodayViewModelProtocol {
     private(set) var buildCount = 0
 
     private func performLoad() async {
+        if !hasLoadedLayout {
+            uiState.layout = await layoutStore.load()
+            hasLoadedLayout = true
+        }
         let date = now()
         let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage)
         var metadata: [String: SyncMetadata] = [:]
@@ -310,6 +341,35 @@ final class TodayViewModel: TodayViewModelProtocol {
     func openAllApps() -> TodayDestination {
         analytics.track(.action(.nowAllAppsOpened, on: .today))
         return .accountsList
+    }
+
+    // MARK: Layout
+
+    @discardableResult
+    func addWidget(_ kind: NowWidgetKind, target: NowWidgetTarget? = nil) -> Bool {
+        guard kind.isAvailable else { return false }
+        return changeLayout { $0.add(kind, target: target) }
+    }
+
+    @discardableResult
+    func removeWidget(id: UUID) -> Bool {
+        changeLayout { $0.remove(id: id) }
+    }
+
+    @discardableResult
+    func moveWidget(id: UUID, to index: Int) -> Bool {
+        changeLayout { $0.move(id: id, to: index) }
+    }
+
+    /// Applies a change and, when something changed, saves it right away.
+    private func changeLayout(_ change: (inout NowWidgetLayout) -> Bool) -> Bool {
+        var layout = uiState.layout
+        guard change(&layout) else { return false }
+        uiState.layout = layout
+        hasLoadedLayout = true
+        let store = layoutStore
+        Task { await store.save(layout) }
+        return true
     }
 
     /// Builds the feed off the main actor (sorting and deduplicating every
