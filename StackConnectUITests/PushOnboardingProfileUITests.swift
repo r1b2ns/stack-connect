@@ -36,7 +36,7 @@ final class PushOnboardingProfileUITests: PushOnboardingUITestCase {
             profile: "support",
             title: "Answer reviews the moment they arrive",
             body: "Every new review on your apps, with the full text, and a reply right from the notification.",
-            foot: "App Store reviews by country. Google Play reviews are checked in the background.",
+            foot: "Mobile app reviews by country, some checked in the background.",
             firstAlert: ("lowReview", "New ★★☆☆☆ review in Brazil")))
     }
 
@@ -45,7 +45,7 @@ final class PushOnboardingProfileUITests: PushOnboardingUITestCase {
             profile: "marketing",
             title: "See every subscription and review as it happens",
             body: "New subscriptions, refunds and reviews, from every app you follow.",
-            foot: "Revenue alerts for App Store and Google Play.",
+            foot: "Revenue alerts for your mobile apps.",
             firstAlert: ("subscription", "New yearly subscription")))
     }
 
@@ -63,7 +63,7 @@ final class PushOnboardingProfileUITests: PushOnboardingUITestCase {
             profile: "admin",
             title: "Approvals, refunds and billing, as they happen",
             body: "Follow App Review live and hear about refunds and billing problems right away.",
-            foot: "App Store Connect, Google Play and revenue alerts.",
+            foot: "Mobile app and revenue alerts.",
             firstAlert: ("approved", "Checkout 2.4 was approved")))
     }
 

@@ -123,7 +123,7 @@ struct OnboardingConnectStepView: View {
                 eyebrow: eyebrow,
                 title: accounts.isEmpty ? OnboardingFlowCopy.connectTitle(category) : OnboardingFlowCopy.addAnotherTitle,
                 message: accounts.isEmpty
-                    ? OnboardingFlowCopy.connectMessage(category, providers: providers)
+                    ? OnboardingFlowCopy.connectMessage(category)
                     : OnboardingFlowCopy.addAnotherMessage(count: accounts.count)
             )
 

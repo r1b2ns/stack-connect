@@ -260941,85 +260941,85 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store Connect, Google Play und Umsatzbenachrichtigungen."
+            "value" : "Benachrichtigungen zu mobilen Apps und Umsatz."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store Connect, Google Play and revenue alerts."
+            "value" : "Mobile app and revenue alerts."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alertas de App Store Connect, Google Play e ingresos."
+            "value" : "Alertas de apps móviles y de ingresos."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alertas de App Store Connect, Google Play e ingresos."
+            "value" : "Alertas de apps móviles y de ingresos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store Connect, Google Play et alertes de revenus."
+            "value" : "Alertes sur les apps mobiles et les revenus."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avvisi di App Store Connect, Google Play e sui ricavi."
+            "value" : "Avvisi sulle app mobili e sui ricavi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store Connect、Google Play、収益のアラート。"
+            "value" : "モバイルアプリと収益のアラート。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store Connect, Google Play 및 수익 알림."
+            "value" : "모바일 앱 및 수익 알림."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store Connect, Google Play en omzetmeldingen."
+            "value" : "Meldingen over mobiele apps en omzet."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alertas do App Store Connect, do Google Play e de receita."
+            "value" : "Alertas de apps mobile e de receita."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alertas do App Store Connect, do Google Play e de receita."
+            "value" : "Alertas de apps móveis e de receita."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Оповещения App Store Connect, Google Play и о доходе."
+            "value" : "Оповещения о мобильных приложениях и доходе."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store Connect, Google Play och intäktsnotiser."
+            "value" : "Notiser om mobilappar och intäkter."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store Connect、Google Play 與收入提醒。"
+            "value" : "行動 App 與收入提醒。"
           }
         }
       }
@@ -262365,85 +262365,85 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umsatzbenachrichtigungen für App Store und Google Play."
+            "value" : "Umsatzbenachrichtigungen für deine mobilen Apps."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revenue alerts for App Store and Google Play."
+            "value" : "Revenue alerts for your mobile apps."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alertas de ingresos de App Store y Google Play."
+            "value" : "Alertas de ingresos de tus apps móviles."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alertas de ingresos de App Store y Google Play."
+            "value" : "Alertas de ingresos de tus apps móviles."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alertes de revenus pour l’App Store et Google Play."
+            "value" : "Alertes de revenus pour vos apps mobiles."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avvisi sui ricavi per App Store e Google Play."
+            "value" : "Avvisi sui ricavi delle tue app mobili."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App StoreとGoogle Playの収益アラート。"
+            "value" : "モバイルアプリの収益アラート。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store 및 Google Play 수익 알림."
+            "value" : "모바일 앱 수익 알림."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Omzetmeldingen voor App Store en Google Play."
+            "value" : "Omzetmeldingen voor je mobiele apps."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alertas de receita da App Store e do Google Play."
+            "value" : "Alertas de receita dos seus apps mobile."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alertas de receita da App Store e do Google Play."
+            "value" : "Alertas de receita das suas apps móveis."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Оповещения о доходе для App Store и Google Play."
+            "value" : "Оповещения о доходе ваших мобильных приложений."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intäktsnotiser för App Store och Google Play."
+            "value" : "Intäktsnotiser för dina mobilappar."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store 與 Google Play 的收入提醒。"
+            "value" : "你的行動 App 收入提醒。"
           }
         }
       }
@@ -263166,85 +263166,85 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store-Rezensionen nach Land. Google Play-Rezensionen werden im Hintergrund geprüft."
+            "value" : "Rezensionen deiner mobilen Apps nach Land, einige werden im Hintergrund geprüft."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store reviews by country. Google Play reviews are checked in the background."
+            "value" : "Mobile app reviews by country, some checked in the background."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reseñas de App Store por país. Las reseñas de Google Play se comprueban en segundo plano."
+            "value" : "Reseñas de apps móviles por país; algunas se comprueban en segundo plano."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reseñas de App Store por país. Las reseñas de Google Play se revisan en segundo plano."
+            "value" : "Reseñas de apps móviles por país; algunas se revisan en segundo plano."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avis de l’App Store par pays. Les avis Google Play sont vérifiés en arrière-plan."
+            "value" : "Avis sur les apps mobiles par pays, certains vérifiés en arrière-plan."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recensioni di App Store per paese. Le recensioni di Google Play vengono controllate in background."
+            "value" : "Recensioni delle app mobili per paese, alcune controllate in background."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Storeのレビューは国別に届きます。Google Playのレビューはバックグラウンドで確認されます。"
+            "value" : "モバイルアプリのレビューを国別に届けます。一部はバックグラウンドで確認されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store 리뷰는 국가별로 제공됩니다. Google Play 리뷰는 백그라운드에서 확인됩니다."
+            "value" : "국가별 모바일 앱 리뷰. 일부는 백그라운드에서 확인됩니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store-recensies per land. Google Play-recensies worden op de achtergrond gecontroleerd."
+            "value" : "Recensies van mobiele apps per land, sommige op de achtergrond gecontroleerd."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avaliações da App Store por país. As avaliações do Google Play são verificadas em segundo plano."
+            "value" : "Avaliações dos apps mobile por país, algumas verificadas em segundo plano."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avaliações da App Store por país. As avaliações do Google Play são verificadas em segundo plano."
+            "value" : "Avaliações das apps móveis por país, algumas verificadas em segundo plano."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отзывы App Store по странам. Отзывы Google Play проверяются в фоновом режиме."
+            "value" : "Отзывы о мобильных приложениях по странам, часть проверяется в фоновом режиме."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recensioner från App Store per land. Recensioner från Google Play kontrolleras i bakgrunden."
+            "value" : "Recensioner av mobilappar per land, vissa kontrolleras i bakgrunden."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store 評論依國家或地區提供。Google Play 評論會在背景檢查。"
+            "value" : "依國家或地區提供行動 App 評論，部分會在背景檢查。"
           }
         }
       }
@@ -304892,85 +304892,85 @@
         }
       }
     },
-    "See apps, builds, reviews and releases from %@." : {
-      "comment" : "Onboarding connect loop: explanation of the app stores step; the placeholder lists the stores, e.g. “App Store Connect and Google Play”.",
+    "See apps, builds, reviews and releases from your mobile stores." : {
+      "comment" : "Onboarding connect loop: explanation of the app stores step.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sehen Sie Apps, Builds, Bewertungen und Releases aus %@."
+            "value" : "Sehen Sie Apps, Builds, Bewertungen und Releases aus Ihren mobilen Stores."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consulta apps, builds, reseñas y versiones de %@."
+            "value" : "Consulta apps, builds, reseñas y versiones de tus tiendas móviles."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consulta apps, builds, reseñas y versiones de %@."
+            "value" : "Consulta apps, builds, reseñas y versiones de tus tiendas móviles."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consultez apps, builds, avis et versions de %@."
+            "value" : "Consultez apps, builds, avis et versions de vos stores mobiles."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Visualizza app, build, recensioni e release da %@."
+            "value" : "Visualizza app, build, recensioni e release dai tuoi store mobile."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@のアプリ、ビルド、レビュー、リリースを確認できます。"
+            "value" : "モバイルストアのアプリ、ビルド、レビュー、リリースを確認できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@의 앱, 빌드, 리뷰, 출시를 확인하세요."
+            "value" : "모바일 스토어의 앱, 빌드, 리뷰, 출시를 확인하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bekijk apps, builds, beoordelingen en releases uit %@."
+            "value" : "Bekijk apps, builds, beoordelingen en releases uit je mobiele stores."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Veja apps, builds, avaliações e lançamentos de %@."
+            "value" : "Veja apps, builds, avaliações e lançamentos das suas lojas mobile."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vê apps, builds, avaliações e versões do %@."
+            "value" : "Vê apps, builds, avaliações e versões das tuas lojas móveis."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Приложения, сборки, отзывы и релизы из %@."
+            "value" : "Приложения, сборки, отзывы и релизы из ваших мобильных магазинов."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se appar, byggen, recensioner och releaser från %@."
+            "value" : "Se appar, byggen, recensioner och releaser från dina mobilbutiker."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查看 %@ 的 App、建置版本、評論與發佈。"
+            "value" : "查看行動商店的 App、建置版本、評論與發佈。"
           }
         }
       }
@@ -327971,89 +327971,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在同步 %lld 個帳號⋯"
-          }
-        }
-      }
-    },
-    "Syncing %lld account(s)… (%lld App Store Connect, %lld Google Play)" : {
-      "comment" : "Home sync banner while App Store Connect and Google Play accounts sync together: total, then the count per store.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Account(s) werden synchronisiert … (%lld App Store Connect, %lld Google Play)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronizando %lld cuenta(s)… (%lld App Store Connect, %lld Google Play)"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronizando %lld cuenta(s)… (%lld App Store Connect, %lld Google Play)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synchronisation de %lld compte(s)… (%lld App Store Connect, %lld Google Play)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronizzazione di %lld account… (%lld App Store Connect, %lld Google Play)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 件のアカウントを同期中…（App Store Connect %lld 件、Google Play %lld 件）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld개 계정 동기화 중… (App Store Connect %lld개, Google Play %lld개)"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld account(s) synchroniseren… (%lld App Store Connect, %lld Google Play)"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronizando %lld conta(s)… (%lld App Store Connect, %lld Google Play)"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A sincronizar %lld conta(s)… (%lld App Store Connect, %lld Google Play)"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Синхронизация аккаунтов: %lld… (App Store Connect: %lld, Google Play: %lld)"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synkroniserar %lld konto(n)… (%lld App Store Connect, %lld Google Play)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在同步 %lld 個帳號…（App Store Connect %lld 個，Google Play %lld 個）"
           }
         }
       }
@@ -373601,84 +373518,84 @@
         }
       }
     },
-    "Unlike App Store phased release, Google Play has no fixed 7-day schedule: you choose each step, from 1% to 99%." : {
+    "Unlike phased release on iOS, there's no fixed 7-day schedule here: you choose each step, from 1% to 99%." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anders als die stufenweise Veröffentlichung im App Store hat Google Play keinen festen 7-Tage-Plan: Du wählst jede Stufe selbst, von 1 % bis 99 %."
+            "value" : "Anders als bei der stufenweisen Veröffentlichung unter iOS gibt es hier keinen festen 7-Tage-Plan: Du wählst jede Stufe selbst, von 1 % bis 99 %."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A diferencia de la publicación por fases del App Store, Google Play no tiene un calendario fijo de 7 días: eliges cada paso, del 1 % al 99 %."
+            "value" : "A diferencia de la publicación por fases en iOS, aquí no hay un calendario fijo de 7 días: eliges cada paso, del 1 % al 99 %."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A diferencia de la publicación por fases del App Store, Google Play no tiene un calendario fijo de 7 días: eliges cada paso, del 1 % al 99 %."
+            "value" : "A diferencia de la publicación por fases en iOS, aquí no hay un calendario fijo de 7 días: eliges cada paso, del 1 % al 99 %."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrairement à la publication progressive de l’App Store, Google Play n’a pas de calendrier fixe de 7 jours : vous choisissez chaque palier, de 1 % à 99 %."
+            "value" : "Contrairement à la publication progressive sur iOS, il n’y a pas ici de calendrier fixe de 7 jours : vous choisissez chaque palier, de 1 % à 99 %."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A differenza del rilascio graduale dell’App Store, Google Play non ha un calendario fisso di 7 giorni: scegli tu ogni passo, dall’1% al 99%."
+            "value" : "A differenza del rilascio graduale su iOS, qui non c’è un calendario fisso di 7 giorni: scegli tu ogni passo, dall’1% al 99%."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store の段階的リリースとは異なり、Google Play には決まった 7 日間のスケジュールはありません。1%〜99% の各段階を自分で選びます。"
+            "value" : "iOS の段階的リリースとは異なり、ここには決まった 7 日間のスケジュールはありません。1%〜99% の各段階を自分で選びます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store의 단계적 출시와 달리 Google Play에는 정해진 7일 일정이 없습니다. 1%에서 99%까지 각 단계를 직접 선택합니다."
+            "value" : "iOS의 단계적 출시와 달리 여기에는 정해진 7일 일정이 없습니다. 1%에서 99%까지 각 단계를 직접 선택합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anders dan de gefaseerde release in de App Store heeft Google Play geen vast schema van 7 dagen: je kiest elke stap zelf, van 1% tot 99%."
+            "value" : "Anders dan bij een gefaseerde release op iOS is er hier geen vast schema van 7 dagen: je kiest elke stap zelf, van 1% tot 99%."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diferente do lançamento em fases da App Store, o Google Play não tem um cronograma fixo de 7 dias: você escolhe cada etapa, de 1% a 99%."
+            "value" : "Diferente do lançamento gradual no iOS, aqui não há um cronograma fixo de 7 dias: você escolhe cada etapa, de 1% a 99%."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ao contrário do lançamento faseado da App Store, o Google Play não tem um calendário fixo de 7 dias: escolhe cada passo, de 1% a 99%."
+            "value" : "Ao contrário do lançamento faseado no iOS, aqui não há um calendário fixo de 7 dias: escolhe cada passo, de 1% a 99%."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В отличие от поэтапного выпуска в App Store, у Google Play нет фиксированного 7-дневного графика: вы сами выбираете каждый шаг от 1% до 99%."
+            "value" : "В отличие от поэтапного выпуска в iOS, здесь нет фиксированного 7-дневного графика: вы сами выбираете каждый шаг от 1% до 99%."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Till skillnad från stegvis lansering i App Store har Google Play inget fast 7-dagarsschema: du väljer varje steg själv, från 1 % till 99 %."
+            "value" : "Till skillnad från stegvis lansering på iOS finns det inget fast 7-dagarsschema här: du väljer varje steg själv, från 1 % till 99 %."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "與 App Store 的分階段發布不同，Google Play 沒有固定的 7 天時程：你可以自行選擇每個階段，從 1% 到 99%。"
+            "value" : "與 iOS 的分階段發布不同，這裡沒有固定的 7 天時程：你可以自行選擇每個階段，從 1% 到 99%。"
           }
         }
       }
@@ -384453,85 +384370,85 @@
         }
       }
     },
-    "Wakes StackConnect now and then to check for new App Store reviews and for changes in sources without real-time alerts, like Google Play and Firebase. iOS decides when each check runs." : {
+    "Wakes StackConnect now and then to check for new reviews of your mobile apps and for changes in sources without real-time alerts, like Firebase. iOS decides when each check runs." : {
       "comment" : "Settings › Push: footer of the 'Background checks' toggle.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Weckt StackConnect ab und zu, um nach neuen App Store-Bewertungen und nach Änderungen in Quellen ohne Echtzeit-Benachrichtigungen wie Google Play und Firebase zu suchen. iOS entscheidet, wann jede Prüfung läuft."
+            "value" : "Weckt StackConnect ab und zu, um nach neuen Bewertungen deiner mobilen Apps und nach Änderungen in Quellen ohne Echtzeit-Benachrichtigungen wie Firebase zu suchen. iOS entscheidet, wann jede Prüfung läuft."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa StackConnect de vez en cuando para buscar nuevas reseñas en el App Store y cambios en fuentes sin alertas en tiempo real, como Google Play y Firebase. iOS decide cuándo se hace cada comprobación."
+            "value" : "Activa StackConnect de vez en cuando para buscar nuevas reseñas de tus apps móviles y cambios en fuentes sin alertas en tiempo real, como Firebase. iOS decide cuándo se hace cada comprobación."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa StackConnect de vez en cuando para buscar nuevas reseñas en el App Store y cambios en fuentes sin alertas en tiempo real, como Google Play y Firebase. iOS decide cuándo se hace cada comprobación."
+            "value" : "Activa StackConnect de vez en cuando para buscar nuevas reseñas de tus apps móviles y cambios en fuentes sin alertas en tiempo real, como Firebase. iOS decide cuándo se hace cada comprobación."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réveille StackConnect de temps en temps pour rechercher les nouveaux avis sur l’App Store et les changements dans les sources sans alertes en temps réel, comme Google Play et Firebase. iOS décide quand chaque vérification a lieu."
+            "value" : "Réveille StackConnect de temps en temps pour rechercher les nouveaux avis sur vos apps mobiles et les changements dans les sources sans alertes en temps réel, comme Firebase. iOS décide quand chaque vérification a lieu."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Riattiva StackConnect di tanto in tanto per cercare nuove recensioni su App Store e modifiche nelle fonti senza avvisi in tempo reale, come Google Play e Firebase. iOS decide quando eseguire ogni controllo."
+            "value" : "Riattiva StackConnect di tanto in tanto per cercare nuove recensioni delle tue app mobili e modifiche nelle fonti senza avvisi in tempo reale, come Firebase. iOS decide quando eseguire ogni controllo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "StackConnect をときどき起動して、App Store の新しいレビューや、Google Play や Firebase などリアルタイム通知のないソースの変更を確認します。各チェックの実行タイミングは iOS が決定します。"
+            "value" : "StackConnect をときどき起動して、モバイルアプリの新しいレビューや、Firebase などリアルタイム通知のないソースの変更を確認します。各チェックの実行タイミングは iOS が決定します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "StackConnect를 가끔 깨워 새 App Store 리뷰와 Google Play, Firebase처럼 실시간 알림이 없는 소스의 변경 사항을 확인합니다. 각 확인의 실행 시점은 iOS가 결정합니다."
+            "value" : "StackConnect를 가끔 깨워 모바일 앱의 새 리뷰와 Firebase처럼 실시간 알림이 없는 소스의 변경 사항을 확인합니다. 각 확인의 실행 시점은 iOS가 결정합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wekt StackConnect af en toe om te controleren op nieuwe App Store-beoordelingen en wijzigingen in bronnen zonder realtime meldingen, zoals Google Play en Firebase. iOS bepaalt wanneer elke controle wordt uitgevoerd."
+            "value" : "Wekt StackConnect af en toe om te controleren op nieuwe beoordelingen van je mobiele apps en wijzigingen in bronnen zonder realtime meldingen, zoals Firebase. iOS bepaalt wanneer elke controle wordt uitgevoerd."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ativa o StackConnect de vez em quando para verificar novas avaliações na App Store e mudanças em fontes sem alertas em tempo real, como Google Play e Firebase. O iOS decide quando cada verificação é executada."
+            "value" : "Acorda o StackConnect de vez em quando para buscar novas avaliações dos seus apps mobile e mudanças em fontes sem alertas em tempo real, como o Firebase. O iOS decide quando cada verificação roda."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ativa o StackConnect de vez em quando para verificar novas avaliações na App Store e alterações em fontes sem alertas em tempo real, como o Google Play e o Firebase. O iOS decide quando cada verificação é executada."
+            "value" : "Ativa o StackConnect de vez em quando para verificar novas avaliações das suas apps móveis e alterações em fontes sem alertas em tempo real, como o Firebase. O iOS decide quando cada verificação é executada."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Время от времени запускает StackConnect, чтобы проверять новые отзывы в App Store и изменения в источниках без оповещений в реальном времени, например Google Play и Firebase. Когда выполнять каждую проверку, решает iOS."
+            "value" : "Время от времени запускает StackConnect, чтобы проверять новые отзывы о ваших мобильных приложениях и изменения в источниках без оповещений в реальном времени, например Firebase. Когда выполнять каждую проверку, решает iOS."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Väcker StackConnect då och då för att leta efter nya recensioner i App Store och ändringar i källor utan realtidsaviseringar, som Google Play och Firebase. iOS bestämmer när varje kontroll körs."
+            "value" : "Väcker StackConnect då och då för att leta efter nya recensioner av dina mobilappar och ändringar i källor utan realtidsaviseringar, som Firebase. iOS bestämmer när varje kontroll körs."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不時喚醒 StackConnect，以檢查新的 App Store 評論，以及沒有即時提醒的來源（例如 Google Play 和 Firebase）的變更。每次檢查的執行時間由 iOS 決定。"
+            "value" : "不時喚醒 StackConnect，以檢查你的行動 App 的新評論，以及沒有即時提醒的來源（例如 Firebase）的變更。每次檢查的執行時間由 iOS 決定。"
           }
         }
       }

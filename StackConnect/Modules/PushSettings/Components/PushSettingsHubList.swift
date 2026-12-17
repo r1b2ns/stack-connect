@@ -238,7 +238,7 @@ struct PushSettingsHubList<ViewModel: PushSettingsHubViewModelProtocol>: View {
                     PushSettingsWarningLabel(message: message)
                 }
             } footer: {
-                Text(String(localized: "Wakes StackConnect now and then to check for new App Store reviews and for changes in sources without real-time alerts, like Google Play and Firebase. iOS decides when each check runs.",
+                Text(String(localized: "Wakes StackConnect now and then to check for new reviews of your mobile apps and for changes in sources without real-time alerts, like Firebase. iOS decides when each check runs.",
                             comment: "Settings › Push: footer of the 'Background checks' toggle."))
             }
         }

@@ -170,14 +170,13 @@ enum OnboardingFlowCopy {
         }
     }
 
-    /// `providers`: the ones offered (their names are listed for the stores).
-    static func connectMessage(_ category: AccountCategory, providers: [ProviderType]) -> String {
+    /// The stores step never names the stores (App Review: say "mobile").
+    static func connectMessage(_ category: AccountCategory) -> String {
         switch category {
         case .code:
             return String(localized: "Follow pipelines, pull requests and releases from your code hosts.", comment: "Onboarding connect loop: explanation of the code hosts step.")
         case .stores:
-            let names = providers.map(\.displayName).formatted(.list(type: .and))
-            return String(localized: "See apps, builds, reviews and releases from \(names).", comment: "Onboarding connect loop: explanation of the app stores step; the placeholder lists the stores, e.g. “App Store Connect and Google Play”.")
+            return String(localized: "See apps, builds, reviews and releases from your mobile stores.", comment: "Onboarding connect loop: explanation of the app stores step.")
         case .growth:
             return String(localized: "Track users, realtime activity and stability from Firebase.", comment: "Onboarding connect loop: explanation of the Firebase step.")
         }
