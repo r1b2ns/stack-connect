@@ -88,8 +88,8 @@ final class NowStabilityWidgetTests: XCTestCase {
     func testTheGalleryOffersItUnderGrowthWithThePicker() throws {
         let sections = NowWidgetsViewModel.sections(layout: .makeDefault(), feed: .empty, data: data(project(crashFree: 0.99)))
         let growth = try XCTUnwrap(sections.first { $0.group == .growth })
-        XCTAssertEqual(growth.entries.map(\.kind), [.realtime, .stability])
-        let entry = try XCTUnwrap(growth.entries.last)
+        XCTAssertEqual(growth.entries.map(\.kind), [.realtime, .stability, .remoteConfig])
+        let entry = try XCTUnwrap(growth.entries.first { $0.kind == .stability })
         XCTAssertEqual(entry.action, .add)
         XCTAssertEqual(entry.preview?.targetName, "Trailhead")
         XCTAssertEqual(data(project(crashFree: 0.99)).targets(for: .stability).map(\.name), ["Trailhead"])

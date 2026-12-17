@@ -121,6 +121,7 @@ enum NowWidgetCopy {
         case .betaFeedback: return "bubble.left.and.text.bubble.right.fill"
         case .realtime:     return "person.2.wave.2.fill"
         case .stability:    return "checkmark.shield.fill"
+        case .remoteConfig: return "slider.horizontal.3"
         default:            return "square.grid.2x2"
         }
     }
@@ -133,6 +134,7 @@ enum NowWidgetCopy {
         case .betaFeedback: return .purple
         case .realtime:     return .teal
         case .stability:    return .green
+        case .remoteConfig: return .teal
         default:            return .accentColor
         }
     }
@@ -159,6 +161,9 @@ enum NowWidgetCopy {
         case .stability:
             return String(localized: "now.widget.title.stability", defaultValue: "Stability",
                           comment: "Now: title of the widget that shows a Firebase project's crash-free users and its versions that crash the most. The project's name follows it.")
+        case .remoteConfig:
+            return String(localized: "now.widget.title.remoteConfig", defaultValue: "Remote Config",
+                          comment: "Now: title of the widget that shows a Firebase project's active Remote Config template. Remote Config is a Firebase product name. The project's name follows it.")
         default:
             return TodayCopy.title
         }

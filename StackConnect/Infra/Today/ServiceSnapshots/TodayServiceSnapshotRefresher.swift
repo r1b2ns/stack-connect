@@ -9,6 +9,17 @@ protocol TodayServiceSnapshotRefreshing: AnyObject {
     /// Fetches the snapshots that are missing or stale. Returns whether one
     /// was written (Today rebuilds its feed then).
     func refreshStale() async -> Bool
+    /// `refreshStale()`, with the Firebase projects `firebaseProjectIds`
+    /// (`FirebaseAnalyticsWidgetProject.id`) first in line for Remote Config:
+    /// the projects Now's Remote Config widgets pin are never cut by the
+    /// per-kind cap.
+    func refreshStale(prioritizing firebaseProjectIds: Set<String>) async -> Bool
+}
+
+extension TodayServiceSnapshotRefreshing {
+    func refreshStale(prioritizing firebaseProjectIds: Set<String>) async -> Bool {
+        await refreshStale()
+    }
 }
 
 /// Fetches, for the apps and Firebase projects Today shows, the snapshots
@@ -69,6 +80,14 @@ final class TodayServiceSnapshotRefresher: TodayServiceSnapshotRefreshing {
         self.remoteConfig = remoteConfig ?? RemoteConfigSummaryService(keychain: keychain)
         self.snapshot = snapshot
         self.now = now
+    }
+
+    /// The Firebase projects asked first (`refreshStale(prioritizing:)`).
+    private var priorityProjectIds: Set<String> = []
+
+    func refreshStale(prioritizing firebaseProjectIds: Set<String>) async -> Bool {
+        priorityProjectIds = firebaseProjectIds
+        return await refreshStale()
     }
 
     func refreshStale() async -> Bool {
@@ -143,9 +162,14 @@ final class TodayServiceSnapshotRefresher: TodayServiceSnapshotRefreshing {
     /// read, of a stored Firebase account; the busiest first.
     private func firebaseProjects(accounts: [String: AccountModel]) -> [FirebaseAnalyticsWidgetProject] {
         guard let snapshot = snapshot() else { return [] }
+        let priority = priorityProjectIds
         return snapshot.projects
             .filter { accounts[$0.accountId]?.providerType == .firebase }
-            .sorted { ($0.metrics?.dau ?? -1, $1.displayName) > ($1.metrics?.dau ?? -1, $0.displayName) }
+            .sorted { lhs, rhs in
+                let left = priority.contains(lhs.id), right = priority.contains(rhs.id)
+                if left != right { return left }
+                return (lhs.metrics?.dau ?? -1, rhs.displayName) > (rhs.metrics?.dau ?? -1, lhs.displayName)
+            }
     }
 
     /// Missing or older than `maxAge`, and not failed in the last

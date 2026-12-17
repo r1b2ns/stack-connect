@@ -349,8 +349,11 @@ enum NowWidgetsCopy {
             return String(localized: "now.widgets.description.stability",
                           defaultValue: "Crash-free users of one Firebase project, and its versions that crash the most.",
                           comment: "Now: Widgets gallery description of the Stability widget.")
-        case .ratings, .expirations, .pipelinesHealth, .pullRequests,
-             .remoteConfig, .projectSpotlight:
+        case .remoteConfig:
+            return String(localized: "now.widgets.description.remoteConfig",
+                          defaultValue: "The active Remote Config template of one Firebase project and when it was published.",
+                          comment: "Now: Widgets gallery description of the Remote Config widget.")
+        case .ratings, .expirations, .pipelinesHealth, .pullRequests, .projectSpotlight:
             return ""
         }
     }

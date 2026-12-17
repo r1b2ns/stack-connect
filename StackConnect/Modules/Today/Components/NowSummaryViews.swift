@@ -213,3 +213,84 @@ enum NowStabilityCopy {
         return "\(platform) \(version.appVersion)"
     }
 }
+
+// MARK: - Remote Config
+
+/// Remote Config: the pinned project's active template, as one row: its
+/// version, when and by whom it was published, its parameters and
+/// conditions. Opens the Remote Config screen (the current template; no
+/// version history, Q12).
+struct NowRemoteConfigView: View {
+
+    let summary: RemoteConfigSummary
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(NowRemoteConfigCopy.version(summary))
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(NowRemoteConfigCopy.active)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.green)
+                }
+                if let published = NowRemoteConfigCopy.published(summary) {
+                    Text(published)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(NowRemoteConfigCopy.contents(summary))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .stackSurface()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("now.widget.remoteConfig.version")
+    }
+}
+
+enum NowRemoteConfigCopy {
+
+    /// "Version 42", or "Template" when Google gives no number.
+    static func version(_ summary: RemoteConfigSummary) -> String {
+        guard let number = summary.versionNumber, !number.isEmpty else {
+            return String(localized: "now.remoteConfig.template", defaultValue: "Current template",
+                          comment: "Now, Remote Config widget: the active template when Google gives no version number.")
+        }
+        return String(localized: "now.remoteConfig.version", defaultValue: "Version \(number)",
+                      comment: "Now, Remote Config widget: the active template's version. The argument is the version number.")
+    }
+
+    static var active: String {
+        String(localized: "now.remoteConfig.active", defaultValue: "Active",
+               comment: "Now, Remote Config widget: badge of the template version currently served to apps.")
+    }
+
+    /// "Published 2 hr ago by ana@example.com", or without who.
+    static func published(_ summary: RemoteConfigSummary) -> String? {
+        guard let date = summary.updateTime else { return nil }
+        let relative = date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated).locale(.app))
+        if let who = summary.updatedBy, !who.isEmpty {
+            return String(localized: "now.remoteConfig.publishedBy", defaultValue: "Published \(relative) by \(who)",
+                          comment: "Now, Remote Config widget: when and by whom the active template was published. Arguments: a relative time (\"2 hr ago\"), then an e-mail or a name.")
+        }
+        return String(localized: "now.remoteConfig.published", defaultValue: "Published \(relative)",
+                      comment: "Now, Remote Config widget: when the active template was published. The argument is a relative time (\"2 hr ago\").")
+    }
+
+    /// "Parameters: 12 · Conditions: 3".
+    static func contents(_ summary: RemoteConfigSummary) -> String {
+        String(localized: "now.remoteConfig.contents", defaultValue: "Parameters: \(summary.parameterCount) · Conditions: \(summary.conditionCount)",
+               comment: "Now, Remote Config widget: how many parameters and conditions the active template has. Arguments: two numbers.")
+    }
+}

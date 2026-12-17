@@ -143,6 +143,19 @@ final class TodayServiceSnapshotRefresherTests: XCTestCase {
         ])
     }
 
+    func testTheProjectsNowPinsComeFirstAndAreNeverCutByTheCap() async throws {
+        try await save(firebase)
+        firebaseSnapshot = FirebaseAnalyticsWidgetSnapshot(generatedAt: start, firebaseAccountCount: 1,
+                                                           projects: (0..<(Sut.maxItemsPerKind + 2)).map { project("p\($0)", dau: 1_000 - $0) }
+                                                               + [project("pinned", dau: nil)])
+        let sut = makeSUT()
+
+        _ = await sut.refreshStale(prioritizing: [FirebaseAnalyticsWidgetProject.id(accountId: "fb", projectId: "pinned")])
+
+        XCTAssertTrue(remoteConfig.projectIds.contains("pinned"), "The quietest project, but pinned")
+        XCTAssertEqual(remoteConfig.projectIds.count, Sut.maxItemsPerKind)
+    }
+
     func testJobsAreOrderedTestFlightThenDownloadsThenRemoteConfigAndAppsByName() async throws {
         try await save(apple)
         try await save(firebase)

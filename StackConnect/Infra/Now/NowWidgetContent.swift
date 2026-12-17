@@ -71,6 +71,9 @@ struct NowFirebaseProject: Identifiable, Hashable {
     var metrics: FirebaseAnalyticsWidgetMetrics?
     /// Crash-free users per app version (last 7 days); `nil` until fetched.
     var versionStability: FirebaseVersionStability? = nil
+    /// The Remote Config template in short (the Remote Config service
+    /// snapshot); `nil` until fetched.
+    var remoteConfig: RemoteConfigSummary? = nil
 
     var id: String { target.id }
 
@@ -111,6 +114,9 @@ enum NowWidgetBody: Hashable {
     /// Stability: the pinned project's crash-free users and its worst
     /// versions.
     case stability(NowFirebaseProject)
+    /// Remote Config: the pinned project's active template version and its
+    /// publish (no version history is stored, Q12).
+    case remoteConfig(NowFirebaseProject)
 
     /// Nothing to show: the widget's empty text.
     var isEmpty: Bool {
@@ -119,6 +125,7 @@ enum NowWidgetBody: Hashable {
         case .rows(let rows):        return rows.isEmpty
         case .realtime(let project):  return project.metrics?.realtimeTotal == nil
         case .stability(let project): return project.metrics?.crashFreeRate == nil && project.worstVersions.isEmpty
+        case .remoteConfig(let project): return project.remoteConfig == nil
         }
     }
 
@@ -127,15 +134,15 @@ enum NowWidgetBody: Hashable {
         switch self {
         case .section(let section): return section.total
         case .rows(let rows):       return rows.count
-        case .realtime, .stability: return 0
+        case .realtime, .stability, .remoteConfig: return 0
         }
     }
 
     /// The pinned target's name, shown after the widget's title.
     var targetName: String? {
         switch self {
-        case .realtime(let project), .stability(let project): return project.name
-        case .section, .rows:                                 return nil
+        case .realtime(let project), .stability(let project), .remoteConfig(let project): return project.name
+        case .section, .rows:                                                             return nil
         }
     }
 
@@ -144,6 +151,7 @@ enum NowWidgetBody: Hashable {
     var mainDestination: TodayDestination? {
         switch self {
         case .realtime(let project), .stability(let project): return .analytics(project.target)
+        case .remoteConfig(let project):                      return .remoteConfig(project.target)
         case .section, .rows:                                 return nil
         }
     }
@@ -190,6 +198,8 @@ struct NowWidgetData: Hashable {
             return project(for: configuration.target) { $0.metrics?.realtimeTotal != nil }.map(NowWidgetBody.realtime)
         case .stability:
             return project(for: configuration.target) { !NowWidgetBody.stability($0).isEmpty }.map(NowWidgetBody.stability)
+        case .remoteConfig:
+            return project(for: configuration.target) { $0.remoteConfig != nil }.map(NowWidgetBody.remoteConfig)
         default:            return nil
         }
     }
@@ -240,7 +250,7 @@ struct NowWidgetDataReader: NowWidgetDataReading {
         data.connectedProviders = Set(context.accounts.values.map(\.providerType))
         data.releaseRadar = await NowReleaseRadarReader(storage: storage).rows(context: context)
         data.betaFeedback = await NowBetaFeedbackReader(storage: storage).rows(context: context)
-        data.firebaseProjects = NowFirebaseProjectsReader(snapshot: snapshot).projects(context: context)
+        data.firebaseProjects = await NowFirebaseProjectsReader(snapshot: snapshot).projects(context: context, storage: storage)
         return data
     }
 }
@@ -263,6 +273,20 @@ struct NowWidgetTargetOption: Identifiable, Hashable {
 struct NowFirebaseProjectsReader {
 
     let snapshot: @Sendable () -> FirebaseAnalyticsWidgetSnapshot?
+
+    /// `projects(context:)` with each project's Remote Config summary
+    /// (`servicesnapshot.remoteconfig.*`, `TodayServiceSnapshotRefresher`).
+    func projects(context: TodayContext, storage: PersistentStorable) async -> [NowFirebaseProject] {
+        var projects = projects(context: context)
+        let cache = ServiceSnapshotCache<RemoteConfigSummary>(storage: storage)
+        for index in projects.indices {
+            let target = projects[index].target
+            projects[index].remoteConfig = await cache.load(
+                key: ServiceSnapshotKey.remoteConfig(accountId: target.accountId, projectId: target.projectId)
+            )?.value
+        }
+        return projects
+    }
 
     func projects(context: TodayContext) -> [NowFirebaseProject] {
         guard context.accounts.values.contains(where: { $0.providerType == .firebase }),

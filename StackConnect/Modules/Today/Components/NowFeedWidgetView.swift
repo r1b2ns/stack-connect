@@ -162,6 +162,13 @@ struct NowBoardWidgetView: View {
                 NowStabilityView(project: project, rowLimit: isPreview ? 2 : NowFirebaseProject.stabilityRowLimit,
                                  onValue: { onOpenSummary(.heroValue) }, onRow: { onOpenSummary(.heroRow) })
             }
+        case .remoteConfig(let project):
+            NowSummaryWidgetFrame(kind: kind, subtitle: subtitle ?? project.name, isEmpty: content.isEmpty,
+                                  onHeaderTap: onHeaderTap) {
+                if let summary = project.remoteConfig {
+                    NowRemoteConfigView(summary: summary) { onOpenSummary(.row) }
+                }
+            }
         }
     }
 }

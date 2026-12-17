@@ -350,7 +350,11 @@ final class TodayViewModel: TodayViewModelProtocol {
     /// TestFlight, downloads and Remote Config: fetched when stale (their
     /// freshness rules), then the feed is rebuilt if one changed.
     private func refreshServiceSnapshots() async {
-        if await serviceSnapshots.refreshStale() {
+        let pinned = Set(uiState.layout.widgets.compactMap { widget -> String? in
+            guard widget.kind == .remoteConfig, case .firebaseProject(let accountId, let projectId)? = widget.target else { return nil }
+            return FirebaseAnalyticsWidgetProject.id(accountId: accountId, projectId: projectId)
+        })
+        if await serviceSnapshots.refreshStale(prioritizing: pinned) {
             await load()
         }
     }

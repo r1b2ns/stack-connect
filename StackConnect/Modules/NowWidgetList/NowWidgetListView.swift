@@ -168,6 +168,10 @@ enum NowWidgetListCopy {
             return String(localized: "now.widgetList.empty.stability",
                           defaultValue: "No crash numbers for this project yet. Open its Analytics dashboard once to load them.",
                           comment: "Now, Stability widget whose Firebase project has no crash-free numbers yet.")
+        case .remoteConfig:
+            return String(localized: "now.widgetList.empty.remoteConfig",
+                          defaultValue: "No Remote Config template read for this project yet.",
+                          comment: "Now, Remote Config widget whose Firebase project's template was not read yet.")
         default:
             return TodayActivityCopy.empty
         }
