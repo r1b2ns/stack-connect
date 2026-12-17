@@ -114,7 +114,7 @@ packages:
   # DEBUG builds only: see the StackAudit dependency of the app target.
   StackAudit:
     url: https://github.com/r1b2ns/stack-audit
-    from: 1.1.1
+    from: 1.1.4
   # Apple's Markdown parser (cmark-gfm: tables, task lists, strikethrough),
   # read by StackMarkdownParser for READMEs, pull request and issue text.
   # App target only.
