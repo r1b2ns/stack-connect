@@ -139,6 +139,49 @@ struct PushRelayEntitlement: Codable, Equatable, Sendable {
     }
 }
 
+extension PushRelayEntitlement {
+    /// The subscription no longer gives access and the relay recorded when
+    /// it stopped (`lapsedAt`): the one-time "Remove webhooks / Keep for 30
+    /// days" prompt of Settings › Push.
+    var hasLapsed: Bool { lapsedAt != nil && !Self.accessStatuses.contains(status) }
+
+    /// The states in which the subscription gives access.
+    static let accessStatuses: Set<String> = ["active", "grace"]
+}
+
+/// `POST /v1/entitlements`: the owner the device belongs to now, whether
+/// it may receive pushes and its subscription (`nil` without one).
+struct PushRelayEntitlementReport: Decodable, Equatable, Sendable {
+    /// The most transactions one report carries (the relay's limit).
+    static let maxTransactions = 10
+
+    let ownerId: String
+    let canPush: Bool
+    var entitlement: PushRelayEntitlement?
+    /// The relay moved the device to another owner (set by the client, not
+    /// on the wire).
+    var ownerChanged = false
+
+    private enum CodingKeys: String, CodingKey {
+        case ownerId, canPush, entitlement
+    }
+
+    init(ownerId: String, canPush: Bool, entitlement: PushRelayEntitlement? = nil, ownerChanged: Bool = false) {
+        self.ownerId = ownerId
+        self.canPush = canPush
+        self.entitlement = entitlement
+        self.ownerChanged = ownerChanged
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(ownerId: try container.decode(String.self, forKey: .ownerId),
+                  canPush: try container.decode(Bool.self, forKey: .canPush),
+                  // A malformed entitlement never fails the whole answer.
+                  entitlement: (try? container.decodeIfPresent(PushRelayEntitlement.self, forKey: .entitlement)) ?? nil)
+    }
+}
+
 extension PushRelayDeviceStatus {
     private enum CodingKeys: String, CodingKey {
         case ownerId, deviceId, environment, canPush, hasPushToStartToken, hasAlertToken, hasReviewPushToStartToken

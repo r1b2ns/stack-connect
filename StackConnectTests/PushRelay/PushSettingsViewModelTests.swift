@@ -34,9 +34,12 @@ final class PushSettingsViewModelTests: XCTestCase {
                                id: CodeHostAccountSnapshot.storageId(accountId: github.id))
     }
 
+    private var access: MockPushAccessResolver!
+
     private func makeViewModel(activitiesEnabled: Bool = true, showsOwnerId: Bool = true,
                                accountScope: String? = nil) -> PushSettingsViewModel {
-        PushSettingsViewModel(storage: storage, keychain: keychain, service: service, relay: relay,
+        if access == nil { access = MockPushAccessResolver() }
+        return PushSettingsViewModel(storage: storage, keychain: keychain, service: service, relay: relay, access: access,
                               providers: MockCodeHostProviderFactory(provider: MockCodeHostProvider(host: .github)),
                               analytics: analytics, areActivitiesEnabled: { activitiesEnabled },
                               notificationAuthorization: notificationCenter, showsOwnerId: showsOwnerId,
@@ -69,8 +72,74 @@ final class PushSettingsViewModelTests: XCTestCase {
 
         await sut.load()
 
-        XCTAssertEqual(sut.uiState.status, .notEnabled(ownerId: "owner-1"))
+        XCTAssertEqual(sut.uiState.status, .subscriptionRequired(ownerId: "owner-1"))
         XCTAssertTrue(sut.uiState.showsOwnerId)
+    }
+
+    // MARK: - Subscription (push-billing A3)
+
+    func testSubscribedButNotLinkedShowsActivatingAndRetries() async {
+        relay.identity = .fixture
+        relay.status = .fixture(canPush: false)
+        access = MockPushAccessResolver()
+        access.blockedStatus = .activating(isRetrying: false)
+        let sut = makeViewModel()
+        await sut.load()
+        XCTAssertEqual(sut.uiState.status, .activating(isRetrying: false))
+
+        relay.status = .fixture(canPush: true)
+        await sut.retryActivation()
+
+        XCTAssertEqual(sut.uiState.status, .ready)
+        XCTAssertEqual(access.statusReads, 2, "The retry reads the status again")
+    }
+
+    func testRetryActivationDoesNothingOutsideTheActivatingState() async {
+        relay.identity = .fixture
+        let sut = makeViewModel()
+        await sut.load()
+
+        await sut.retryActivation()
+
+        XCTAssertEqual(sut.uiState.status, .ready)
+    }
+
+    func testSeePlansBuildsTheSubscriptionFlow() async {
+        let sut = makeViewModel()
+
+        let request = await sut.subscriptionFlowRequest()
+
+        XCTAssertEqual(request.context.origin, .pushSettings)
+        XCTAssertEqual(access.flowRequests, 1)
+    }
+
+    func testLapsedSubscriptionShowsThePromptAndRemovesTheWebhooks() async {
+        relay.identity = .fixture
+        relay.status = .fixture(canPush: false)
+        access = MockPushAccessResolver()
+        access.prompt = PushSettingsLapsePrompt(lapsedAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let sut = makeViewModel()
+        await sut.load()
+        XCTAssertNotNil(sut.uiState.lapsePrompt)
+
+        await sut.answerLapsePrompt(removeWebhooks: true)
+
+        XCTAssertNil(sut.uiState.lapsePrompt)
+        XCTAssertEqual(access.removeCalls, 1)
+    }
+
+    func testKeepingTheWebhooksRemovesNothing() async {
+        relay.identity = .fixture
+        relay.status = .fixture(canPush: false)
+        access = MockPushAccessResolver()
+        access.prompt = PushSettingsLapsePrompt(lapsedAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let sut = makeViewModel()
+        await sut.load()
+
+        await sut.answerLapsePrompt(removeWebhooks: false)
+
+        XCTAssertNil(sut.uiState.lapsePrompt)
+        XCTAssertEqual(access.removeCalls, 0)
     }
 
     func testOwnerIdIsHiddenOutsideDebug() async {

@@ -85,6 +85,11 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
         .pushSettingsAccountWizard(coordinator: coordinator) {
             Task { await viewModel.load() }
         }
+        // "See plans" (no subscription) and the one-time prompt after the
+        // subscription lapsed; back from the flow, the status is read again.
+        .pushSettingsAccess(coordinator: coordinator, lapsePrompt: viewModel.uiState.lapsePrompt,
+                            onLapseAnswer: { remove in Task { await viewModel.answerLapsePrompt(removeWebhooks: remove) } },
+                            onFlowFinished: { Task { await viewModel.load() } })
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
         .onChange(of: scenePhase) { _, phase in
@@ -119,7 +124,10 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
 
     private func buildStatusSection() -> some View {
         PushSettingsStatusSection(status: viewModel.uiState.status, showsOwnerId: viewModel.uiState.showsOwnerId,
-                                  onCopyOwnerId: { coordinator.copyToPasteboard($0) })
+                                  onCopyOwnerId: { coordinator.copyToPasteboard($0) },
+                                  onRetryActivation: { Task { await viewModel.retryActivation() } },
+                                  onSubscribe: { Task { coordinator.presentSubscriptionFlow(await viewModel.subscriptionFlowRequest()) } },
+                                  onRetry: { Task { await viewModel.load() } })
     }
 
     /// Once the device is on the relay: whether notifications are allowed,

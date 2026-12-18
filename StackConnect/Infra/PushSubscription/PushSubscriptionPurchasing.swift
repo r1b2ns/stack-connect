@@ -74,10 +74,16 @@ actor StoreKitPushSubscriptionPurchasing: PushSubscriptionPurchasing {
     private let redeemSettleAttempts: Int
     private let redeemSettleInterval: Duration
     private var productsByID: [String: Product] = [:]
+    /// The push service's owner id, sent as the purchase's
+    /// `appAccountToken` (plan `push-billing.md` A1). `nil`: no token (the
+    /// screens that only read or restore).
+    private let owner: (any PushPurchaseOwnerProviding)?
 
-    init(redeemSettleAttempts: Int = 5, redeemSettleInterval: Duration = .seconds(1)) {
+    init(redeemSettleAttempts: Int = 5, redeemSettleInterval: Duration = .seconds(1),
+         owner: (any PushPurchaseOwnerProviding)? = nil) {
         self.redeemSettleAttempts = redeemSettleAttempts
         self.redeemSettleInterval = redeemSettleInterval
+        self.owner = owner
     }
 
     func products() async throws -> [PushSubscriptionProduct] {
@@ -109,7 +115,7 @@ actor StoreKitPushSubscriptionPurchasing: PushSubscriptionPurchasing {
                 Log.print.error("[PushSubscription] \(plan.rawValue, privacy: .public) is not available")
                 return .failed(PushStoreFailure(.productUnavailable, code: "product_not_found"))
             }
-            let result = try await product.purchase()
+            let result = try await product.purchase(options: await purchaseOptions())
             switch result {
             case .success(.verified(let transaction)):
                 await transaction.finish()
@@ -167,6 +173,19 @@ actor StoreKitPushSubscriptionPurchasing: PushSubscriptionPurchasing {
             if attempt + 1 < redeemSettleAttempts { try? await Task.sleep(for: redeemSettleInterval) }
         }
         return .cancelled
+    }
+
+    /// `appAccountToken(ownerId)` when the device is (or could be)
+    /// registered with the push service; nothing otherwise: the purchase
+    /// never waits on the push service, and the subscription is reported
+    /// afterwards (`PushEntitlementSync`).
+    func purchaseOptions() async -> Set<Product.PurchaseOption> {
+        guard let owner else { return [] }
+        guard let token = await owner.appAccountToken() else {
+            Log.print.notice("[PushSubscription] Purchasing without an account token: no push service owner")
+            return []
+        }
+        return [.appAccountToken(token)]
     }
 
     // MARK: - Private
@@ -274,19 +293,21 @@ actor StoreKitPushSubscriptionPurchasing: PushSubscriptionPurchasing {
     }
 }
 
-// MARK: - Entitlement reporting (stub)
+// MARK: - Entitlement reporting
 
 /// Tells the push service that this device's owner holds a subscription
-/// (plan §3.2–3.3: `POST /v1/entitlements` with the transaction's JWS).
-/// Billing comes last (U6): until then the service serves an allowlist and
-/// nothing is sent. This seam is where that call lands.
+/// (plan `push-billing.md` A2: `POST /v1/entitlements` with the
+/// transactions' JWS). Called after a purchase, a restore and a redeemed
+/// code. Never throws and never blocks the caller on the push service: the
+/// purchase itself already succeeded. Live: `RelayPushEntitlementReporter`.
 protocol PushEntitlementReporting: Sendable {
     func report(_ entitlement: PushEntitlement) async
 }
 
-/// The stub: logs and sends nothing.
+/// Logs and sends nothing: the DEBUG fake data mode and the unit tests that
+/// don't look at the report.
 struct PushEntitlementReportingStub: PushEntitlementReporting {
     func report(_ entitlement: PushEntitlement) async {
-        Log.print.info("[PushSubscription] Entitlement \(entitlement.plan.rawValue, privacy: .public) (\(entitlement.source.rawValue, privacy: .public)) not sent: entitlement checks land with billing")
+        Log.print.info("[PushSubscription] Entitlement \(entitlement.plan.rawValue, privacy: .public) (\(entitlement.source.rawValue, privacy: .public)) not sent (stub)")
     }
 }

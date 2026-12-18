@@ -12,6 +12,14 @@ protocol AppStorePushSettingsViewModelProtocol: ObservableObject {
     /// apps (from the device: no App Store Connect call), then the last
     /// delivery of every app on.
     func load() async
+    /// "Activating your subscription…" › Try Again: the subscription is
+    /// reported again and the status read again.
+    func retryActivation() async
+    /// The subscription flow of the status section's "See plans".
+    func subscriptionFlowRequest() async -> PushSubscriptionFlowRequest
+    /// The one-time prompt after the subscription lapsed: remove the
+    /// webhooks (`removeWebhooks`), or keep them for 30 days.
+    func answerLapsePrompt(removeWebhooks: Bool) async
     /// Reads again whether Live Activities are allowed (back from iOS
     /// Settings).
     func refreshActivitiesAuthorization()
@@ -173,6 +181,9 @@ struct AppStorePushSettingsUiState: Equatable {
     /// DEBUG builds: the owner id is shown (with a copy button) to add it
     /// to the relay's allowlist by hand.
     var showsOwnerId = false
+    /// The subscription lapsed: "Remove webhooks" or "Keep for 30 days",
+    /// once per lapse.
+    var lapsePrompt: PushSettingsLapsePrompt?
     /// `/v1/alert-prefs`; `nil` until read (the device registers with the
     /// first app or repository).
     var alertPreferences: PushAlertPreferences?
@@ -292,6 +303,9 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
     private let storage: PersistentStorable
     private let service: AppStorePushManaging
     private let relay: any PushRelayClienting
+    private let injectedAccess: (any PushAccessResolving)?
+    /// Built on first use (StoreKit, the sync and the stored accounts).
+    private lazy var access: any PushAccessResolving = injectedAccess ?? PushAccessResolver.live()
     private let analytics: AnalyticsTracking
     private let areActivitiesEnabled: () -> Bool
     private let notificationAuthorization: NotificationAuthorizationCenter
@@ -302,6 +316,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         storage: PersistentStorable? = nil,
         service: AppStorePushManaging? = nil,
         relay: (any PushRelayClienting)? = nil,
+        access: (any PushAccessResolving)? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         areActivitiesEnabled: @escaping () -> Bool = { ActivityAuthorizationInfo().areActivitiesEnabled },
         notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
@@ -315,6 +330,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         self.storage = storage ?? SwiftDataStorable.shared
         self.service = service ?? AppStorePushService.shared
         self.relay = relay ?? BackendEnvironment.pushRelay
+        self.injectedAccess = access
         self.revenue = revenue ?? AppStoreRevenueAlertService.shared
         self.analytics = analytics
         self.areActivitiesEnabled = areActivitiesEnabled
@@ -359,12 +375,38 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         uiState.areNotificationsDenied = await notificationAuthorization.authorizationStatus() == .denied
     }
 
+    // MARK: - Subscription
+
+    func retryActivation() async {
+        guard uiState.status == .activating(isRetrying: false) else { return }
+        Log.print.info("[AppStorePushSettings] Activation retried")
+        uiState.status = .activating(isRetrying: true)
+        uiState.status = await loadStatus()
+    }
+
+    func subscriptionFlowRequest() async -> PushSubscriptionFlowRequest {
+        Log.print.info("[AppStorePushSettings] See plans tapped")
+        return await access.subscriptionFlowRequest()
+    }
+
+    func answerLapsePrompt(removeWebhooks: Bool) async {
+        uiState.lapsePrompt = nil
+        Log.print.info("[AppStorePushSettings] Lapse prompt answered: \(removeWebhooks ? "remove" : "keep", privacy: .public)")
+        guard removeWebhooks else { return }
+        await access.removeWebhooks()
+        await load()
+    }
+
     private func loadStatus() async -> PushSettingsStatus {
         guard relay.isConfigured else { return .unavailable(message: PushRelayError.notConfiguredMessage) }
         guard relay.isRegistered else { return .notRegistered }
         do {
             let status = try await relay.deviceStatus()
-            return status.canPush ? .ready : .notEnabled(ownerId: status.ownerId)
+            let resolved = await access.status(for: status)
+            if uiState.lapsePrompt == nil, case .subscriptionRequired = resolved {
+                uiState.lapsePrompt = access.lapsePrompt(for: status)
+            }
+            return resolved
         } catch {
             let relayError = PushRelayError.from(error)
             Log.print.error("[AppStorePushSettings] Status not read: \(relayError.category, privacy: .public)")

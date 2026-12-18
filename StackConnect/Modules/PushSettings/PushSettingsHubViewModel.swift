@@ -158,6 +158,8 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
     private let permission: any PushNotificationPermissionRequesting
     private let subscriptionStatus: any PushSubscriptionStatusReading
     private let purchaseRestorer: any PushPurchaseRestoring
+    /// A restored subscription is reported to the push service (A2).
+    private let entitlementReporter: any PushEntitlementReporting
     /// Read again after a restore or Apple's manage sheet, so the tip prompts
     /// follow the subscription (`TipJarPromptService`).
     private let supporterStatus: any SupporterStatusRefreshing
@@ -180,6 +182,7 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
          permission: (any PushNotificationPermissionRequesting)? = nil,
          subscriptionStatus: (any PushSubscriptionStatusReading)? = nil,
          purchaseRestorer: (any PushPurchaseRestoring)? = nil,
+         entitlementReporter: (any PushEntitlementReporting)? = nil,
          supporterStatus: (any SupporterStatusRefreshing)? = nil,
          featureFlags: FeatureFlags = .shared,
          flagChanges: AnyPublisher<Void, Never>? = nil,
@@ -188,6 +191,7 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
         self.analyticsScreen = analyticsScreen
         self.subscriptionStatus = subscriptionStatus ?? StoreKitPushSubscriptionStatusReader()
         self.purchaseRestorer = purchaseRestorer ?? StoreKitPushSubscriptionPurchasing()
+        self.entitlementReporter = entitlementReporter ?? RelayPushEntitlementReporter()
         self.supporterStatus = supporterStatus ?? ActiveSubscriptionsMonitor.shared
         self.notificationAuthorization = notificationAuthorization
         self.permission = permission ?? LivePushNotificationPermission()
@@ -285,7 +289,8 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
         uiState.subscriptionMessage = nil
         let outcome = await purchaseRestorer.restore()
         switch outcome {
-        case .restored:
+        case .restored(let entitlement):
+            await entitlementReporter.report(entitlement)
             await loadSubscription()
             await supporterStatus.refreshSupporterState()
         case .nothingToRestore:

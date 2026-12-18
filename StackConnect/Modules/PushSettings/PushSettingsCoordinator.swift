@@ -12,6 +12,9 @@ final class PushSettingsCoordinator: ObservableObject, SystemSettingsOpening {
     /// The account wizard presented over the screen, if any: the empty
     /// state's "Connect … Account", on the screen's provider.
     @Published var wizardEntry: AccountWizardEntry?
+    /// The StackConnect Push subscription flow presented over the screen, if
+    /// any: the status section's "See plans" (no subscription).
+    @Published var subscriptionFlow: PushSubscriptionFlowRequest?
 
     private let systemSettings: SystemSettingsOpening
 
@@ -31,6 +34,15 @@ final class PushSettingsCoordinator: ObservableObject, SystemSettingsOpening {
 
     func dismissWizard() {
         wizardEntry = nil
+    }
+
+    /// Opens the subscription flow (the ViewModel builds the request).
+    func presentSubscriptionFlow(_ request: PushSubscriptionFlowRequest) {
+        subscriptionFlow = request
+    }
+
+    func dismissSubscriptionFlow() {
+        subscriptionFlow = nil
     }
 
     /// DEBUG builds: the owner id, to add it to the relay's allowlist.

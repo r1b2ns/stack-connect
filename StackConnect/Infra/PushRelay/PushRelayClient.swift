@@ -34,6 +34,12 @@ extension Notification.Name {
     /// subscriptions on the device must create theirs again
     /// (`CIPushSubscriptionService.recreateHooksAfterReRegistration()`).
     static let pushRelayDeviceReRegistered = Notification.Name("pushRelay.deviceReRegistered")
+    /// Posted (main thread) after every `POST /v1/devices` that gave the
+    /// device a new identity: the first registration and every
+    /// re-registration. The subscription is reported to the relay right
+    /// after (`PushEntitlementSync`, plan `push-billing.md` A2), with no
+    /// user action, so the new owner gets it back.
+    static let pushRelayDeviceRegistered = Notification.Name("pushRelay.deviceRegistered")
 }
 
 // MARK: - Client
@@ -147,6 +153,15 @@ protocol PushRelayClienting: AnyObject {
     /// `PUT /v1/alert-prefs` with the categories that change; the full map
     /// back.
     func updateAlertPreferences(_ changes: [PushAlertCategory: Bool]) async throws -> PushAlertPreferences
+    /// `POST /v1/entitlements` with the JWS of this Apple ID's verified
+    /// StackConnect Push transactions (at most
+    /// `PushRelayEntitlementReport.maxTransactions`; an empty list is
+    /// valid). The relay may move the device to the owner already holding
+    /// that subscription: the stored identity then takes the new owner id
+    /// (same device and secret) and `.pushRelayDeviceReRegistered` is posted,
+    /// so the turned-on repositories and apps get their hooks under it.
+    @discardableResult
+    func reportEntitlements(_ transactions: [String]) async throws -> PushRelayEntitlementReport
 }
 
 extension PushRelayClienting {
@@ -280,6 +295,7 @@ final class PushRelayClient: PushRelayClienting {
             identityStore.saveLastAlertToken(alertToken)
         }
         Log.print.info("[PushRelay] Device registered (\(self.environment.rawValue, privacy: .public), attested: \(attestation != nil, privacy: .public))")
+        notificationCenter.post(name: .pushRelayDeviceRegistered, object: self)
         return identity
     }
 
@@ -579,6 +595,29 @@ final class PushRelayClient: PushRelayClienting {
         let answer = try decode(AlertPreferencesWire.self, from: try await send("PUT", "/v1/alert-prefs", body: body))
         Log.print.info("[PushRelay] Alert preferences updated (\(changes.count) categories)")
         return PushAlertPreferences(wire: answer.categories)
+    }
+
+    // MARK: - Entitlements
+
+    @discardableResult
+    func reportEntitlements(_ transactions: [String]) async throws -> PushRelayEntitlementReport {
+        struct Body: Encodable {
+            let transactions: [String]
+        }
+        let sent = Array(transactions.prefix(PushRelayEntitlementReport.maxTransactions))
+        let data = try await send("POST", "/v1/entitlements", body: Body(transactions: sent))
+        var report = try decode(PushRelayEntitlementReport.self, from: data)
+        // Never the transactions, the owner ids or the secret: counts and
+        // states only.
+        Log.print.info("[PushRelay] Entitlements reported: \(sent.count, privacy: .public) transaction(s), canPush \(report.canPush, privacy: .public), status \(report.entitlement?.status ?? "none", privacy: .public)")
+        if let identity = identityStore.identity, identity.ownerId != report.ownerId {
+            identityStore.save(PushRelayIdentity(ownerId: report.ownerId, deviceId: identity.deviceId,
+                                                 deviceSecret: identity.deviceSecret, environment: identity.environment))
+            report.ownerChanged = true
+            Log.print.notice("[PushRelay] Device moved to the owner of its subscription: recreating the hooks")
+            notificationCenter.post(name: .pushRelayDeviceReRegistered, object: self)
+        }
+        return report
     }
 
     // MARK: - HTTP

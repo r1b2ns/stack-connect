@@ -553,6 +553,10 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// (`result`, `kind`: monthly / yearly / offer_code / restore; on failure
     /// `error_category` and `error_code`, the store's error code). Never the code.
     case onboardingPushPurchase = "onboarding_push_purchase"
+    /// The StackConnect Push subscription couldn't be reported to the push
+    /// service (`result`: failure, `error_category`). Retried on the next
+    /// launch; never the transaction or an id.
+    case entitlementReportFailed = "entitlement_report_failed"
     /// The notification prompt was answered (`outcome`: allowed / denied).
     case onboardingPushPermission = "onboarding_push_permission"
     /// The onboarding started, once per presentation (`entry`: first_launch /

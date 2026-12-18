@@ -19,6 +19,9 @@ struct StackConnectApp: App {
     /// Finishes tip transactions completed outside the tip jar (Ask to Buy,
     /// interrupted purchases). Lives as long as the app; `nil` in a unit-test host.
     private let tipJarTransactionObserver: TipJarTransactionObserver?
+    /// StackConnect Push renewals, refunds and expiries (finished and
+    /// reported to the push service).
+    private let pushTransactionObserver: PushTransactionObserver?
 
     init() {
         // The on-device network audit (flag `networkAudit`) goes in first,
@@ -73,6 +76,9 @@ struct StackConnectApp: App {
         // Listen to `Transaction.updates` as early as possible, so a tip
         // approved while the app was closed is finished right away.
         tipJarTransactionObserver = Self.isUnitTestHost ? nil : TipJarTransactionObserver()
+        // Same for StackConnect Push: a renewal or a refund made while the
+        // app was closed reaches the push service (`PushEntitlementSync`).
+        pushTransactionObserver = Self.isUnitTestHost ? nil : PushTransactionObserver()
 
         let hasSeenWelcome = UserDefaults.standard.bool(forKey: Self.hasSeenWelcomeKey)
         // Highlights gated by a feature flag (`featureFlag` in the JSON) show
@@ -152,6 +158,12 @@ struct StackConnectApp: App {
             AppStorePushService.shared.startObservingRelayReRegistration()
             AppStoreRevenueAlertService.shared.startObservingRelayReRegistration()
             GooglePlayRevenueAlertService.shared.startObservingRelayReRegistration()
+            // StackConnect Push billing: every registration of the device
+            // reports the subscription (no user action), and at launch a
+            // report that failed before, or a subscription the push service
+            // doesn't know yet, is sent again. After the fake data mode
+            // swapped the relay (`makeModelContainer`).
+            PushEntitlementSync.shared.start()
             FirstAppsLoadedTracker.shared.seedForExistingInstall(storage: SwiftDataStorable.shared)
             // The user's apps in Spotlight, rebuilt after every sync and
             // account change. Never the demo apps of the fake data mode.

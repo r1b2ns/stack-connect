@@ -23,8 +23,10 @@ struct PushOnboardingDependencies {
 
     static func live() -> PushOnboardingDependencies {
         PushOnboardingDependencies(
-            purchasing: StoreKitPushSubscriptionPurchasing(),
-            entitlementReporter: PushEntitlementReportingStub(),
+            // The purchase carries the push service's owner id (A1); the
+            // subscription is reported to it afterwards (A2).
+            purchasing: StoreKitPushSubscriptionPurchasing(owner: RelayPushPurchaseOwner()),
+            entitlementReporter: RelayPushEntitlementReporter(),
             permission: LivePushNotificationPermission(),
             analytics: AnalyticsService.shared,
             subscriptions: ActiveSubscriptionsMonitor.shared,
