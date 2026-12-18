@@ -57,7 +57,7 @@ struct RelayPushPurchaseOwner: PushPurchaseOwnerProviding {
 /// The JWS of this Apple ID's verified StackConnect Push transactions, as
 /// the push service checks them.
 protocol PushEntitlementTransactionsReading: Sendable {
-    /// Every verified transaction of the group in
+    /// Every verified, App Store-signed transaction of the group in
     /// `Transaction.currentEntitlements` (at most
     /// `PushRelayEntitlementReport.maxTransactions`); empty without one.
     func currentTransactionJWS() async -> [String]
@@ -69,13 +69,44 @@ struct StoreKitPushEntitlementTransactions: PushEntitlementTransactionsReading {
     var productIDs: Set<String> = Set(PushSubscriptionCatalog.productIDs)
 
     func currentTransactionJWS() async -> [String] {
-        var jws: [String] = []
+        var candidates: [PushEntitlementTransactionCandidate] = []
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result, productIDs.contains(transaction.productID) else { continue }
-            jws.append(result.jwsRepresentation)
-            if jws.count == PushRelayEntitlementReport.maxTransactions { break }
+            candidates.append(PushEntitlementTransactionCandidate(jws: result.jwsRepresentation,
+                                                                  environment: transaction.environment))
         }
-        return jws
+        return PushEntitlementTransactionFilter.reportableJWS(of: candidates)
+    }
+}
+
+/// A verified transaction of the group, reduced to what deciding whether
+/// to report it reads (StoreKit can't run in the unit tests).
+struct PushEntitlementTransactionCandidate: Equatable, Sendable {
+    let jws: String
+    let environment: AppStore.Environment
+}
+
+/// Which transactions reach the push service. It accepts only transactions
+/// signed by the App Store (Sandbox or Production): a StoreKit testing
+/// transaction from Xcode (`.xcode`, signed by a local certificate) makes it
+/// refuse the whole report (400), so it is never sent, and never counts as
+/// a subscription (`StoreKitPushSubscriptionPurchasing.currentEntitlement`).
+enum PushEntitlementTransactionFilter {
+
+    /// The push service checks transactions from these environments.
+    static func isReportable(_ environment: AppStore.Environment) -> Bool {
+        environment == .production || environment == .sandbox
+    }
+
+    /// The JWS of the reportable candidates, in order, at most `limit`.
+    static func reportableJWS(of candidates: [PushEntitlementTransactionCandidate],
+                              limit: Int = PushRelayEntitlementReport.maxTransactions) -> [String] {
+        let reportable = candidates.filter { isReportable($0.environment) }
+        let skipped = candidates.count - reportable.count
+        if skipped > 0 {
+            Log.print.notice("[PushEntitlement] Skipped \(skipped, privacy: .public) transaction(s) not signed by the App Store")
+        }
+        return Array(reportable.prefix(max(limit, 0)).map(\.jws))
     }
 }
 

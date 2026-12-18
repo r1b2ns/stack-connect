@@ -322694,6 +322694,89 @@
         }
       }
     },
+    "StackConnect couldn't verify this iPhone with Apple. Try again in a moment. If it keeps failing, restart your iPhone." : {
+      "comment" : "Settings › Push: Apple couldn't confirm this device runs a genuine copy of StackConnect, so push couldn't be set up. A Try Again button follows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect konnte dieses iPhone nicht bei Apple verifizieren. Versuche es gleich noch einmal. Wenn es weiterhin nicht klappt, starte dein iPhone neu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect no pudo verificar este iPhone con Apple. Inténtalo de nuevo en un momento. Si sigue fallando, reinicia tu iPhone."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect no pudo verificar este iPhone con Apple. Inténtalo de nuevo en un momento. Si sigue fallando, reinicia tu iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect n’a pas pu vérifier cet iPhone auprès d’Apple. Réessayez dans un instant. Si le problème persiste, redémarrez votre iPhone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect non è riuscito a verificare questo iPhone con Apple. Riprova tra un momento. Se il problema persiste, riavvia l’iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect はこの iPhone を Apple で確認できませんでした。しばらくしてからもう一度お試しください。それでも失敗する場合は、iPhone を再起動してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect가 Apple을 통해 이 iPhone을 확인하지 못했습니다. 잠시 후 다시 시도하세요. 계속 실패하면 iPhone을 재시동하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect kon deze iPhone niet bij Apple verifiëren. Probeer het zo opnieuw. Blijft het mislukken, start je iPhone dan opnieuw op."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O StackConnect não conseguiu verificar este iPhone com a Apple. Tente novamente em instantes. Se continuar falhando, reinicie o iPhone."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O StackConnect não conseguiu verificar este iPhone junto da Apple. Tente novamente daqui a pouco. Se continuar a falhar, reinicie o iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect не удалось проверить этот iPhone через Apple. Повторите попытку через минуту. Если ошибка повторяется, перезагрузите iPhone."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect kunde inte verifiera den här iPhonen hos Apple. Försök igen om en stund. Om det fortsätter att misslyckas startar du om din iPhone."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect 無法透過 Apple 驗證這部 iPhone。請稍後再試。如果仍然失敗，請重新啟動 iPhone。"
+          }
+        }
+      }
+    },
     "StackConnect's push service didn't answer. Try again in a moment." : {
       "comment" : "Settings › Push: the push service failed (server error, rate limit, network).",
       "localizations" : {

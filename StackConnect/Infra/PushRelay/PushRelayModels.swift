@@ -572,6 +572,15 @@ extension PushRelayError {
         String(localized: "Push isn't configured in this build of StackConnect.",
                comment: "Settings › Push: the build has no push relay address, so push can't be turned on.")
     }
+
+    /// Shown wherever a push service call fails because this device couldn't
+    /// prove to Apple that it runs a genuine copy of the app (App Attest):
+    /// the push service was never reached, so "didn't answer" would be wrong.
+    /// Retryable: the screens keep their Try Again action.
+    static var attestationFailedMessage: String {
+        String(localized: "StackConnect couldn't verify this iPhone with Apple. Try again in a moment. If it keeps failing, restart your iPhone.",
+               comment: "Settings › Push: Apple couldn't confirm this device runs a genuine copy of StackConnect, so push couldn't be set up. A Try Again button follows.")
+    }
 }
 
 // MARK: - Hex

@@ -249,6 +249,48 @@ final class PushEntitlementSyncTests: XCTestCase {
         XCTAssertFalse(PushTransactionObserver.shouldHandle(productID: "com.example.app.tip", isVerified: true, productIDs: ids))
     }
 
+    // MARK: - Reportable transactions
+
+    // Regression: a StoreKit testing transaction from Xcode made the push
+    // service refuse the whole report (400), so Settings › Push stayed on
+    // "Activating your subscription…" forever.
+    func testOnlyAppStoreSignedTransactionsAreReportable() {
+        XCTAssertTrue(PushEntitlementTransactionFilter.isReportable(.production))
+        XCTAssertTrue(PushEntitlementTransactionFilter.isReportable(.sandbox))
+        XCTAssertFalse(PushEntitlementTransactionFilter.isReportable(.xcode))
+    }
+
+    func testAnXcodeTransactionIsLeftOutOfTheReport() {
+        let candidates = [
+            PushEntitlementTransactionCandidate(jws: "jws.xcode", environment: .xcode),
+            PushEntitlementTransactionCandidate(jws: "jws.sandbox", environment: .sandbox),
+            PushEntitlementTransactionCandidate(jws: "jws.production", environment: .production)
+        ]
+
+        XCTAssertEqual(PushEntitlementTransactionFilter.reportableJWS(of: candidates), ["jws.sandbox", "jws.production"])
+    }
+
+    func testOnlyXcodeTransactionsReportNothing() {
+        let candidates = [PushEntitlementTransactionCandidate(jws: "jws.xcode", environment: .xcode)]
+
+        XCTAssertEqual(PushEntitlementTransactionFilter.reportableJWS(of: candidates), [])
+    }
+
+    func testTheReportableLimitCountsOnlyReportableTransactions() {
+        let candidates = [PushEntitlementTransactionCandidate(jws: "jws.xcode", environment: .xcode)]
+            + (1...3).map { PushEntitlementTransactionCandidate(jws: "jws.\($0)", environment: .sandbox) }
+
+        XCTAssertEqual(PushEntitlementTransactionFilter.reportableJWS(of: candidates, limit: 2), ["jws.1", "jws.2"])
+    }
+
+    func testTheDefaultLimitIsTheReportMaximum() {
+        let candidates = (1...(PushRelayEntitlementReport.maxTransactions + 2))
+            .map { PushEntitlementTransactionCandidate(jws: "jws.\($0)", environment: .production) }
+
+        XCTAssertEqual(PushEntitlementTransactionFilter.reportableJWS(of: candidates).count,
+                       PushRelayEntitlementReport.maxTransactions)
+    }
+
     // MARK: - Settings › Push (A3)
 
     private func makeResolver(subscribed: Bool, sync: MockPushEntitlementSync = MockPushEntitlementSync(),
@@ -269,6 +311,19 @@ final class PushEntitlementSyncTests: XCTestCase {
         let status = await makeResolver(subscribed: false).status(for: .fixture(canPush: false))
 
         XCTAssertEqual(status, .subscriptionRequired(ownerId: "owner-1"))
+    }
+
+    // Regression: with only a StoreKit testing transaction, nothing counts
+    // as a subscription, so Settings › Push shows the plans, not
+    // "Activating your subscription…", and nothing is reported.
+    func testNoReportableSubscriptionIsNeverActivating() async {
+        let sync = MockPushEntitlementSync()
+
+        let status = await makeResolver(subscribed: false, sync: sync).status(for: .fixture(canPush: false))
+
+        XCTAssertEqual(status, .subscriptionRequired(ownerId: "owner-1"))
+        XCTAssertNotEqual(status, .activating(isRetrying: false))
+        XCTAssertTrue(sync.triggers.isEmpty)
     }
 
     func testSubscribedButUnknownToThePushServiceIsReportedThenActivating() async {

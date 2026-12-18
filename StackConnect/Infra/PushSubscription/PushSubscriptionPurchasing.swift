@@ -98,10 +98,15 @@ actor StoreKitPushSubscriptionPurchasing: PushSubscriptionPurchasing {
         return PushSubscriptionPlan.allCases.compactMap { plan in mapped.first { $0.plan == plan } }
     }
 
+    /// Only App Store-signed transactions count: a StoreKit testing one
+    /// (Xcode) can never turn push on (the push service refuses it), so with
+    /// nothing else the app shows "no subscription", never "Activating your
+    /// subscription…" (`PushEntitlementTransactionFilter`).
     func currentEntitlement() async -> PushEntitlement? {
         var best: PushEntitlement?
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result,
+                  PushEntitlementTransactionFilter.isReportable(transaction.environment),
                   let entitlement = Self.entitlement(of: transaction) else { continue }
             // Yearly wins over Monthly when both show (an upgrade in flight).
             if best == nil || entitlement.plan == .yearly { best = entitlement }
