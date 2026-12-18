@@ -115,8 +115,8 @@ final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
     func testDoneFromARowsScreenClosesThePages() {
         launchPush(step: "configure")
         waitForStep("configure", timeout: launchTimeout)
-        element("pushSettings.googlePlay").tap()
-        XCTAssertTrue(app.navigationBars["Google Play"].waitForExistence(timeout: stepTimeout))
+        element("pushSettings.github").tap()
+        XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: stepTimeout))
 
         tapPrimary()
 

@@ -54,6 +54,10 @@ class PushOnboardingUITestCase: XCTestCase {
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
             "-StackFakePushDelay", "50",
+            // Pinned OFF (default) so the fake store seeds no Google Play
+            // account and Settings › Push hides its row, whatever a previous
+            // run left on the simulator.
+            "-featureFlag.googlePlayAccounts", "NO",
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ] + arguments
@@ -70,8 +74,10 @@ class PushOnboardingUITestCase: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "pushOnboarding.step.\(name)").firstMatch
     }
 
-    /// Settings › Push's rows, shown by "Choose what sends alerts".
-    static let hubRows = ["pushSettings.appStoreConnect", "pushSettings.googlePlay",
+    /// Settings › Push's rows, shown by "Choose what sends alerts". Google
+    /// Play is not one of them: its row shows only with `googlePlayAccounts`
+    /// ON or a Google Play account stored, and these launches have neither.
+    static let hubRows = ["pushSettings.appStoreConnect",
                           "pushSettings.github", "pushSettings.gitlab", "pushSettings.azureDevOps"]
 
     /// "Choose what sends alerts": Settings › Push's rows and a single Done.
@@ -82,6 +88,9 @@ class PushOnboardingUITestCase: XCTestCase {
         for identifier in Self.hubRows {
             XCTAssertTrue(element(identifier).waitForExistence(timeout: stepTimeout), identifier, file: file, line: line)
         }
+        // Regression (c2015058): no Google Play row without the flag or a
+        // Google Play account.
+        XCTAssertFalse(element("pushSettings.googlePlay").exists, "No Google Play row", file: file, line: line)
         assertPrimary("Done", file: file, line: line)
         XCTAssertFalse(secondary.exists, "No Later", file: file, line: line)
     }
