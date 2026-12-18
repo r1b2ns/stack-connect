@@ -476,6 +476,34 @@ final class PushRelayAppAttestTests: XCTestCase {
                        Data("assertion-1".utf8).base64EncodedString())
     }
 
+    /// Regression: a reinstall leaves the old key id in the Keychain and iOS
+    /// refuses its assertion with `DCError.invalidInput`. The device attests
+    /// a new key and the call goes out once, signed with it.
+    func testInvalidInputAssertionAttestsANewKeyThenSendsTheCall() async throws {
+        identityStore.identity = .fixture
+        keyStore.keyId = "lost-key"
+        attest.assertionErrors = [AppAttestError(DCError(.invalidInput))]
+        let transport = ScriptedTransport { request, _ in
+            switch (request.httpMethod, request.url?.path) {
+            case ("POST", "/v1/attest/challenge"): return (201, Self.challengeBody)
+            case ("POST", "/v1/devices/me/attest"): return (200, #"{"ok":true,"environment":"production"}"#)
+            case ("PUT", "/v1/alert-prefs"): return (200, Self.prefs)
+            default: return (404, "{}")
+            }
+        }
+        let client = makeClient(transport)
+
+        _ = try await client.updateAlertPreferences([.prMerged: true])
+
+        XCTAssertEqual(transport.calls, ["POST /v1/attest/challenge", "POST /v1/devices/me/attest", "PUT /v1/alert-prefs"],
+                       "The call never went out with the lost key")
+        XCTAssertEqual(attest.assertionCalls.map(\.keyId), ["lost-key", "key-1"])
+        XCTAssertEqual(attest.generatedKeys, ["key-1"], "One new key, no loop")
+        XCTAssertEqual(keyStore.keyId, "key-1")
+        XCTAssertEqual(transport.requests.last?.value(forHTTPHeaderField: "X-Attest-Assertion"),
+                       Data("assertion-1".utf8).base64EncodedString())
+    }
+
     func testAttestRequiredWithoutAKeyAttestsOne() async throws {
         identityStore.identity = .fixture
         let transport = ScriptedTransport { request, _ in
@@ -623,8 +651,15 @@ final class PushRelayAppAttestTests: XCTestCase {
         XCTAssertEqual(AppAttestError(DCError(.invalidKey)), .invalidKey)
         XCTAssertEqual(AppAttestError(DCError(.serverUnavailable)), .serverUnavailable)
         XCTAssertEqual(AppAttestError(DCError(.featureUnsupported)), .unsupported)
-        XCTAssertEqual(AppAttestError(DCError(.invalidInput)), .failed)
+        XCTAssertEqual(AppAttestError(DCError(.unknownSystemFailure)), .failed)
         XCTAssertEqual(AppAttestError(URLError(.timedOut)), .failed)
+    }
+
+    /// Regression: after a reinstall iOS reports the lost key id as
+    /// `DCError.invalidInput` (not `.invalidKey`); it must still recover.
+    func testInvalidInputMapsToInvalidKey() {
+        XCTAssertEqual(AppAttestError(DCError(.invalidInput)), .invalidKey)
+        XCTAssertEqual(AppAttestError(DCError(.invalidInput)).category, "invalid_key")
     }
 
     func testKeyStoreKeepsTheKeyIdInTheKeychainAndSurvivesTheAppReset() {

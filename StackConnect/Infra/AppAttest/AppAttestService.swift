@@ -7,9 +7,13 @@ import Foundation
 /// What an App Attest call can fail with, reduced to what the relay client
 /// acts on (`PushRelayClient`).
 enum AppAttestError: Error, Equatable, Sendable {
-    /// `DCError.invalidKey`: the key is gone (a reinstall keeps the key id in
-    /// the Keychain, never the key) or was already attested. A new key fixes
-    /// it.
+    /// The stored key is unusable: it is gone (a reinstall keeps the key id
+    /// in the Keychain, never the key) or was already attested. A new key
+    /// fixes it. Comes from `DCError.invalidKey` and also from
+    /// `DCError.invalidInput`: after a reinstall iOS reports the lost key id
+    /// as `invalidInput`, not `invalidKey`. Our only other input, the
+    /// `clientDataHash`, is always a 32-byte SHA-256, so `invalidInput` can
+    /// only mean an unusable key id.
     case invalidKey
     /// `DCError.serverUnavailable`: Apple's attestation server didn't answer.
     /// Worth a retry after a short wait.
@@ -17,7 +21,7 @@ enum AppAttestError: Error, Equatable, Sendable {
     /// `DCError.featureUnsupported`, or `isSupported` is `false` (Simulator,
     /// unsupported devices).
     case unsupported
-    /// Any other failure (`invalidInput`, `unknownSystemFailure`, ...).
+    /// Any other failure (`unknownSystemFailure`, ...).
     case failed
 
     init(_ error: Error) {
@@ -30,7 +34,8 @@ enum AppAttestError: Error, Equatable, Sendable {
             return
         }
         switch error.code {
-        case .invalidKey:         self = .invalidKey
+        case .invalidKey,
+             .invalidInput:       self = .invalidKey
         case .serverUnavailable:  self = .serverUnavailable
         case .featureUnsupported: self = .unsupported
         default:                  self = .failed
@@ -110,8 +115,8 @@ final class AppAttestService: AppAttestServicing, @unchecked Sendable {
 
 /// Where the id of the App Attest key the relay accepted lives: the Keychain
 /// (device-only, never synced to iCloud). The id survives a reinstall while
-/// the key itself does not; the relay client then gets `.invalidKey` and
-/// attests a new key.
+/// the key itself does not; the relay client then gets `.invalidKey` (iOS
+/// reports `DCError.invalidKey` or `.invalidInput`) and attests a new key.
 @MainActor
 protocol AppAttestKeyStoring: AnyObject {
     var keyId: String? { get }

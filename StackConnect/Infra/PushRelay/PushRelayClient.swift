@@ -678,9 +678,11 @@ final class PushRelayClient: PushRelayClienting {
 
     /// `perform`, and for a signed call the App Attest recovery: an
     /// `attest_required` is retried once with a fresh assertion; a second
-    /// one, an assertion `invalidKey` (the key is gone after a reinstall) or
-    /// a missing key make the device attest a new key
+    /// one, an assertion `invalidKey` (the key is gone after a reinstall; iOS
+    /// may report it as `DCError.invalidInput`, mapped to `.invalidKey` by
+    /// `AppAttestError`) or a missing key make the device attest a new key
     /// (`POST /v1/devices/me/attest`), then the call is retried once more.
+    /// The retry after the new key is not recovered again: no loop.
     private func attestedPerform(_ method: String, _ path: String, body: (some Encodable)?, secret: String,
                                  signed: Bool) async throws -> (Data, HTTPURLResponse) {
         guard signed else {
