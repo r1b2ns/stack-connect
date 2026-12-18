@@ -157,7 +157,8 @@ final class AppDataResetter: AppDataResetting {
     typealias ProgressAccountCascade = @MainActor (AccountModel, AccountDeletionProgressHandler?) async throws -> AccountDeletionResult
 
     /// Keychain items that survive the reset: the relay device identity
-    /// (device id and secret) and the tokens it last accepted. Not user
+    /// (device id and secret), the tokens it last accepted and the id of its
+    /// App Attest key. Not user
     /// data; the relay keeps the device registered after `deleteAllHooks`,
     /// so push access survives and the token observers can still clear the
     /// alert token once nothing is turned on.
@@ -165,7 +166,8 @@ final class AppDataResetter: AppDataResetting {
         PushRelayIdentityStore.identityKey,
         PushRelayIdentityStore.pushToStartTokenKey,
         PushRelayIdentityStore.alertTokenKey,
-        PushRelayIdentityStore.reviewPushToStartTokenKey
+        PushRelayIdentityStore.reviewPushToStartTokenKey,
+        AppAttestKeyStore.keyIdKey
     ]
 
     private let storage: PersistentStorable
