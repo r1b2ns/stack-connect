@@ -340,6 +340,13 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
             push(route)
             return
         }
+        // A lapse whose one-time prompt wasn't answered: the settings screen
+        // shows it (and its "subscription required" status), not the flow.
+        if await gate.hasUnansweredLapse() {
+            Log.print.info("[PushGate] No push subscription, unanswered lapse: opening the push settings for its prompt")
+            push(route)
+            return
+        }
         Log.print.info("[PushGate] No push subscription: the subscription flow instead of the push settings")
         let context = await gate.flowContext(origin: .pushSettings)
         pendingPushDestination = route
