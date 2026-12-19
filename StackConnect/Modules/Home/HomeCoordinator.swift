@@ -353,6 +353,28 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
         pushSubscriptionFlow = PushSubscriptionFlowRequest(context: context)
     }
 
+    /// The "subscription ended" billing push (`DeepLink.pushSubscriptionSubscribe`):
+    /// the subscription flow from its first page, over this stack as it is.
+    /// `false` when there is nothing to buy (subscribed again, or before
+    /// iOS 17.2, where the push pages are never offered): the caller opens
+    /// Settings › Push instead. Nothing opens once the flow ends: the user
+    /// stays where they were (the flow's last step sets up alerts).
+    @MainActor
+    func presentPushSubscriptionFlow() async -> Bool {
+        // Already showing (a second tap on the push): leave it as it is.
+        guard pushSubscriptionFlow == nil else { return true }
+        let gate = resolvedPushGate()
+        guard gate.isGated, await !gate.hasSubscription() else {
+            Log.print.info("[PushGate] Billing push to subscribe, already subscribed: no flow")
+            return false
+        }
+        Log.print.info("[PushGate] Billing push to subscribe: the subscription flow")
+        let context = await gate.flowContext(origin: .pushSettings)
+        pendingPushDestination = nil
+        pushSubscriptionFlow = PushSubscriptionFlowRequest(context: context)
+        return true
+    }
+
     /// The flow ended (Close, Not now or finished): it goes away, and the
     /// destination asked for opens only when subscribed.
     @MainActor

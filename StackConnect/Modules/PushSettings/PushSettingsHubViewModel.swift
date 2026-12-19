@@ -36,6 +36,10 @@ protocol PushSettingsHubViewModelProtocol: ObservableObject {
     func loadSubscription() async
     /// "Manage Subscription": Apple's manage subscriptions sheet.
     func manageSubscription()
+    /// The "renewal failed" billing push (`DeepLink.pushSubscriptionManage`)
+    /// opened the screen: Apple's manage subscriptions sheet, untracked as
+    /// a tap (the open is tracked as `app_opened_from`).
+    func presentManageSubscriptionFromLink()
     /// Apple's sheet closed: the plan or auto-renew may have changed.
     func manageSubscriptionDismissed() async
     /// "Restore Purchases", when no subscription shows.
@@ -293,6 +297,11 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
     func manageSubscription() {
         analytics.track(.buttonTap(.pushSubscriptionManage, on: analyticsScreen))
         Log.print.info("[PushSettings] Opening the App Store's manage subscriptions sheet")
+        uiState.isManageSubscriptionPresented = true
+    }
+
+    func presentManageSubscriptionFromLink() {
+        Log.print.info("[PushSettings] Billing push: opening the App Store's manage subscriptions sheet")
         uiState.isManageSubscriptionPresented = true
     }
 

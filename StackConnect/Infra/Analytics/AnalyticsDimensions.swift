@@ -238,6 +238,12 @@ enum AnalyticsDeepLinkDestination: String, CaseIterable, Sendable {
     case repository = "repository"
     /// An app's Revenue screen (revenue alert pushes).
     case revenue = "revenue"
+    /// Settings › Push with the manage subscriptions sheet (the "renewal
+    /// failed" billing push).
+    case pushSubscriptionManage = "push_subscription_manage"
+    /// The StackConnect Push subscription flow (the "subscription ended"
+    /// billing push).
+    case pushSubscriptionSubscribe = "push_subscription_subscribe"
     /// Not a link the app understands.
     case unknown = "unknown"
 
@@ -263,6 +269,8 @@ enum AnalyticsDeepLinkDestination: String, CaseIterable, Sendable {
         case .pullRequest:  self = .pullRequest
         case .repository:   self = .repository
         case .revenue:      self = .revenue
+        case .pushSubscriptionManage:    self = .pushSubscriptionManage
+        case .pushSubscriptionSubscribe: self = .pushSubscriptionSubscribe
         }
     }
 }

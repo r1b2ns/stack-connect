@@ -512,6 +512,89 @@
         }
       }
     },
+    "Apple couldn’t renew your subscription. Check your payment method to keep push alerts and Live Activities." : {
+      "comment" : "Push notification body (the relay sends it as loc-key): the StackConnect Push subscription renewal payment failed; tapping opens Settings › Push and the App Store's manage subscriptions sheet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple konnte dein Abo nicht verlängern. Prüfe deine Zahlungsmethode, um Push-Mitteilungen und Live-Aktivitäten zu behalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple no pudo renovar tu suscripción. Revisa tu método de pago para seguir recibiendo alertas push y Actividades en vivo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple no pudo renovar tu suscripción. Revisa tu método de pago para seguir recibiendo alertas push y Actividades en vivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple n’a pas pu renouveler votre abonnement. Vérifiez votre moyen de paiement pour conserver les alertes push et les Activités en direct."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple non è riuscita a rinnovare l’abbonamento. Controlla il metodo di pagamento per mantenere gli avvisi push e le Attività in tempo reale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appleがサブスクリプションを更新できませんでした。プッシュ通知とライブアクティビティを引き続き利用するには、お支払い方法を確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple이 구독을 갱신하지 못했습니다. 푸시 알림과 실시간 현황을 계속 받으려면 결제 수단을 확인하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple kon je abonnement niet verlengen. Controleer je betaalmethode om pushmeldingen en Live Activities te behouden."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Apple não conseguiu renovar sua assinatura. Verifique sua forma de pagamento para manter os alertas push e as Atividades ao Vivo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Apple não conseguiu renovar a sua subscrição. Verifique o método de pagamento para manter os alertas push e as Atividades em direto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple не удалось продлить подписку. Проверьте способ оплаты, чтобы сохранить push-уведомления и Live Activities."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple kunde inte förnya ditt abonnemang. Kontrollera din betalningsmetod för att behålla pushaviseringar och Live Activities."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 無法續訂你的訂閱。請檢查付款方式，以繼續使用推播通知與即時動態。"
+          }
+        }
+      }
+    },
     "Client X" : {
       "comment" : "Projects intro sheet, pages 3 and 4 animations: example name of a project (page 3) and of a group (page 4) for one client.",
       "localizations" : {
@@ -1951,6 +2034,89 @@
         }
       }
     },
+    "Push alerts and Live Activities stopped. Subscribe again to turn them back on." : {
+      "comment" : "Push notification body (the relay sends it as loc-key): the StackConnect Push subscription ended, so push alerts and Live Activities stopped; tapping opens the subscription flow.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push-Mitteilungen und Live-Aktivitäten wurden gestoppt. Schließe erneut ein Abo ab, um sie wieder zu aktivieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las alertas push y las Actividades en vivo se detuvieron. Vuelve a suscribirte para activarlas de nuevo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las alertas push y las Actividades en vivo se detuvieron. Vuelve a suscribirte para activarlas otra vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les alertes push et les Activités en direct sont arrêtées. Abonnez-vous à nouveau pour les réactiver."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli avvisi push e le Attività in tempo reale si sono interrotti. Abbonati di nuovo per riattivarli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プッシュ通知とライブアクティビティが停止しました。再度登録すると再開します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "푸시 알림과 실시간 현황이 중지되었습니다. 다시 구독하면 다시 켜집니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pushmeldingen en Live Activities zijn gestopt. Neem opnieuw een abonnement om ze weer aan te zetten."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os alertas push e as Atividades ao Vivo pararam. Assine novamente para ativá-los de novo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os alertas push e as Atividades em direto pararam. Subscreva novamente para os reativar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push-уведомления и Live Activities остановлены. Оформите подписку снова, чтобы включить их."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pushaviseringar och Live Activities har stoppats. Prenumerera igen för att slå på dem."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推播通知與即時動態已停止。再次訂閱即可重新開啟。"
+          }
+        }
+      }
+    },
     "Put projects in groups, like a client or a team. Create a group from the + menu, then swipe a project to move it." : {
       "comment" : "Projects intro sheet, page 4 message: what a group is for and how to use it. \"+ menu\" is the projects list's Add button (it has \"New Group\"); a swipe on a project shows \"Move\".",
       "localizations" : {
@@ -2362,6 +2528,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "部分 Webhook 仍然存在"
+          }
+        }
+      }
+    },
+    "StackConnect Push renewal failed" : {
+      "comment" : "Push notification title (the relay sends it as title-loc-key): Apple couldn't renew the user's StackConnect Push subscription (payment failed). \"StackConnect Push\" is the product name, keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlängerung von StackConnect Push fehlgeschlagen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo renovar StackConnect Push"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo renovar StackConnect Push"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec du renouvellement de StackConnect Push"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rinnovo di StackConnect Push non riuscito"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect Pushを更新できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect Push 갱신 실패"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlenging van StackConnect Push mislukt"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falha na renovação do StackConnect Push"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falha na renovação do StackConnect Push"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось продлить StackConnect Push"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Förnyelsen av StackConnect Push misslyckades"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect Push 續訂失敗"
           }
         }
       }

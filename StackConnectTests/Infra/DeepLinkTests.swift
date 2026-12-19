@@ -15,7 +15,9 @@ final class DeepLinkTests: XCTestCase {
             .app(accountId: "acc-1", appId: "123456"),
             .review(accountId: "acc-1", appId: "123456", reviewId: "rev-789"),
             .reimport(accountId: "acc-1"),
-            .analyticsDashboard(accountId: "acc-1", projectId: "my-app-1a2b3")
+            .analyticsDashboard(accountId: "acc-1", projectId: "my-app-1a2b3"),
+            .pushSubscriptionManage,
+            .pushSubscriptionSubscribe
         ]
         for link in cases {
             let parsed = DeepLink(url: link.url)

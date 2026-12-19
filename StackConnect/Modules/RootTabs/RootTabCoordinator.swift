@@ -112,9 +112,9 @@ final class RootTabCoordinator: ObservableObject {
 
 // MARK: - Deep Links
 
-/// Every deep link opens in the Now tab — except the network audit, which
-/// lives in Settings and opens on the Settings stack (Back returns to
-/// Settings), and the projects list / a project, which open in the Projects
+/// Every deep link opens in the Now tab — except the network audit and
+/// Settings › Push, which live in Settings and open on the Settings stack
+/// (Back returns to Settings), and the projects list / a project, which open in the Projects
 /// tab (Back returns to the list).
 extension RootTabCoordinator: HomeRootNavigating {
     func showHome() {
@@ -152,5 +152,21 @@ extension RootTabCoordinator: HomeRootNavigating {
     func showAccount(_ account: AccountModel, section: RootAccountSection, routes: [HomeRoute]) {
         selection = .accounts
         accountsCoordinator.showAccount(account, section: section, routes: routes)
+    }
+
+    /// On the Settings stack, as reached by hand (Settings › Push).
+    func showPushSettings() {
+        selection = .settings
+        settingsCoordinator.showPushSettings()
+    }
+
+    /// Over the Now tab (its root presents the flow,
+    /// `pushSubscriptionGate`), left as it was underneath.
+    func showPushSubscription() async {
+        if await accountsCoordinator.presentPushSubscriptionFlow() {
+            selection = .accounts
+        } else {
+            showPushSettings()
+        }
     }
 }

@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 // MARK: - Factory
@@ -59,6 +60,12 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var homeCoordinator: HomeCoordinator
+    /// The billing push's manage subscriptions sheet waits here
+    /// (`DeepLink.pushSubscriptionManage`).
+    var manageRouter: PushSubscriptionManageRouter = .shared
+    /// Only the screen on display presents the billing push's sheet (a
+    /// copy left in a tab that isn't selected never does).
+    @State private var isOnScreen = false
 
     var body: some View {
         PushSettingsHubList(viewModel: viewModel, navigator: homeCoordinator, showsSubscription: Self.showsSubscription)
@@ -72,7 +79,24 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
             .pushWebhookRemovalCover(viewModel.uiState.webhookRemoval) {
                 Task { await viewModel.webhookRemovalClosed() }
             }
+            // The "renewal failed" billing push: Apple's sheet once on
+            // screen (opened by the link), or right away when already here.
+            .onAppear {
+                isOnScreen = true
+                presentManageSubscriptionIfRequested()
+            }
+            .onDisappear { isOnScreen = false }
+            .onReceive(manageRouter.$isPending.filter { $0 }) { _ in
+                presentManageSubscriptionIfRequested()
+            }
             .trackScreen(.pushSettings)
+    }
+}
+
+private extension PushSettingsView {
+    func presentManageSubscriptionIfRequested() {
+        guard isOnScreen, manageRouter.consume() else { return }
+        viewModel.presentManageSubscriptionFromLink()
     }
 }
 

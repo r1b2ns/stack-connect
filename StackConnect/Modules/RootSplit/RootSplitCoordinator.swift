@@ -311,4 +311,19 @@ extension RootSplitCoordinator: HomeRootNavigating {
         showInDetail(first)
         routes.dropFirst().forEach(detailCoordinator.push)
     }
+
+    /// Selects Settings and opens Settings › Push as the detail root, as
+    /// the Settings row does (past the gate).
+    func showPushSettings() {
+        selection = .settings
+        showInDetail(.pushSettings)
+    }
+
+    /// Over the detail column (its stack presents the flow,
+    /// `pushSubscriptionGate`), left as it was underneath.
+    func showPushSubscription() async {
+        if await !detailCoordinator.presentPushSubscriptionFlow() {
+            showPushSettings()
+        }
+    }
 }
