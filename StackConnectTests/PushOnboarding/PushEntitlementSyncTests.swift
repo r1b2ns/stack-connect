@@ -365,10 +365,10 @@ final class PushEntitlementSyncTests: XCTestCase {
             status: "expired", lapsedAt: Date(timeIntervalSince1970: 1_800_000_000)))), "Allowlisted: nothing lapsed for the user")
     }
 
-    func testRemovingTheWebhooksGoesThroughTheRemover() async {
+    func testRemovingTheWebhooksGoesThroughTheRemover() async throws {
         let webhooks = MockPushWebhooksRemover()
 
-        await makeResolver(subscribed: false, webhooks: webhooks).removeWebhooks()
+        _ = try await makeResolver(subscribed: false, webhooks: webhooks).webhookRemover.removeEveryWebhook(progress: nil)
 
         XCTAssertEqual(webhooks.calls, 1)
     }

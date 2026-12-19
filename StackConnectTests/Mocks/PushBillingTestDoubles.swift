@@ -44,13 +44,40 @@ final class InMemoryPushLapsePromptStore: PushLapsePromptStoring {
     func markShown(for lapsedAt: Date) { shown.append(lapsedAt) }
 }
 
+/// `PushWebhooksRemoving` with scripted runs: each call plays the next
+/// entry of `runs` (the last one repeats), reporting `planned`, then
+/// `started`/`finished` per account.
 @MainActor
 final class MockPushWebhooksRemover: PushWebhooksRemoving {
-    private(set) var calls = 0
 
-    func removeEveryWebhook() async -> PushHookRemovalReport {
+    struct Run {
+        var accounts: [(account: PushWebhookRemovalAccount, report: PushHookRemovalReport)] = []
+        /// Thrown instead (the accounts couldn't be read).
+        var error: PushWebhookRemovalError?
+    }
+
+    var runs: [Run] = [Run()]
+    private(set) var calls = 0
+    /// Every event reported, in order, across calls.
+    private(set) var events: [PushWebhookRemovalEvent] = []
+
+    func removeEveryWebhook(progress: PushWebhookRemovalProgressHandler?) async throws -> PushHookRemovalReport {
+        let run = runs[min(calls, runs.count - 1)]
         calls += 1
-        return .none
+        if let error = run.error { throw error }
+        report(.planned(run.accounts.map(\.account)), to: progress)
+        var total = PushHookRemovalReport.none
+        for (account, accountReport) in run.accounts {
+            report(.started(accountId: account.id), to: progress)
+            total = total + accountReport
+            report(.finished(accountId: account.id, report: accountReport), to: progress)
+        }
+        return total
+    }
+
+    private func report(_ event: PushWebhookRemovalEvent, to progress: PushWebhookRemovalProgressHandler?) {
+        events.append(event)
+        progress?(event)
     }
 }
 
@@ -61,7 +88,7 @@ final class MockPushAccessResolver: PushAccessResolving {
     var blockedStatus: PushSettingsStatus = .subscriptionRequired(ownerId: "owner-1")
     var prompt: PushSettingsLapsePrompt?
     private(set) var statusReads = 0
-    private(set) var removeCalls = 0
+    let webhooks = MockPushWebhooksRemover()
     private(set) var flowRequests = 0
 
     func status(for status: PushRelayDeviceStatus) async -> PushSettingsStatus {
@@ -74,9 +101,7 @@ final class MockPushAccessResolver: PushAccessResolving {
         return prompt
     }
 
-    func removeWebhooks() async {
-        removeCalls += 1
-    }
+    var webhookRemover: any PushWebhooksRemoving { webhooks }
 
     func subscriptionFlowRequest() async -> PushSubscriptionFlowRequest {
         flowRequests += 1

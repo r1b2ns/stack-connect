@@ -64,6 +64,14 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
         PushSettingsHubList(viewModel: viewModel, navigator: homeCoordinator, showsSubscription: Self.showsSubscription)
             .navigationTitle(String(localized: "Push", comment: "Settings: row that opens Settings › Push (live CI runs on the Lock Screen), and that screen's title."))
             .navigationBarTitleDisplayMode(.inline)
+            // After a lapse (opened past the gate with no subscription): the
+            // provider screens' one-time prompt and webhook removal screen.
+            .pushSettingsLapsePrompt(viewModel.uiState.lapsePrompt) { removeWebhooks in
+                Task { await viewModel.answerLapsePrompt(removeWebhooks: removeWebhooks) }
+            }
+            .pushWebhookRemovalCover(viewModel.uiState.webhookRemoval) {
+                Task { await viewModel.webhookRemovalClosed() }
+            }
             .trackScreen(.pushSettings)
     }
 }

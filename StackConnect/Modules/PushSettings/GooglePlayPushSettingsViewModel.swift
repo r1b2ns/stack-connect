@@ -18,6 +18,8 @@ protocol GooglePlayPushSettingsViewModelProtocol: ObservableObject {
     /// The one-time prompt after the subscription lapsed: remove the
     /// webhooks (`removeWebhooks`), or keep them for 30 days.
     func answerLapsePrompt(removeWebhooks: Bool) async
+    /// The webhook removal screen closed: the screen loads again.
+    func webhookRemovalClosed() async
     /// Reads again whether notifications are allowed (back from iOS
     /// Settings).
     func refreshNotificationAuthorization() async
@@ -125,6 +127,8 @@ struct GooglePlayPushSettingsUiState: Equatable {
     /// The subscription lapsed: "Remove webhooks" or "Keep for 30 days",
     /// once per lapse.
     var lapsePrompt: PushSettingsLapsePrompt?
+    /// "Remove Webhooks" answered: the removal screen shows.
+    var webhookRemoval: PushWebhookRemovalRequest?
     /// `/v1/alert-prefs`; `nil` until read.
     var alertPreferences: PushAlertPreferences?
     var alertPreferencesError: String?
@@ -292,7 +296,11 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         uiState.lapsePrompt = nil
         Log.print.info("[GooglePlayPushSettings] Lapse prompt answered: \(removeWebhooks ? "remove" : "keep", privacy: .public)")
         guard removeWebhooks else { return }
-        await access.removeWebhooks()
+        uiState.webhookRemoval = PushWebhookRemovalRequest(remover: access.webhookRemover)
+    }
+
+    func webhookRemovalClosed() async {
+        uiState.webhookRemoval = nil
         await load()
     }
 

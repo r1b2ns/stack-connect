@@ -55,8 +55,9 @@ protocol PushAccessResolving: AnyObject {
     func status(for status: PushRelayDeviceStatus) async -> PushSettingsStatus
     /// The lapse prompt to show now, once per lapse (marked shown).
     func lapsePrompt(for status: PushRelayDeviceStatus) -> PushSettingsLapsePrompt?
-    /// "Remove Webhooks" of the lapse prompt.
-    func removeWebhooks() async
+    /// "Remove Webhooks" of the lapse prompt: what the removal screen
+    /// (`PushWebhookRemovalView`) runs.
+    var webhookRemover: any PushWebhooksRemoving { get }
     /// The subscription flow, from its first page.
     func subscriptionFlowRequest() async -> PushSubscriptionFlowRequest
 }
@@ -110,9 +111,7 @@ final class PushAccessResolver: PushAccessResolving {
         return PushSettingsLapsePrompt(lapsedAt: lapsedAt)
     }
 
-    func removeWebhooks() async {
-        await webhooks.removeEveryWebhook()
-    }
+    var webhookRemover: any PushWebhooksRemoving { webhooks }
 
     func subscriptionFlowRequest() async -> PushSubscriptionFlowRequest {
         PushSubscriptionFlowRequest(context: await gate.flowContext(origin: .pushSettings))
@@ -163,12 +162,17 @@ extension View {
     /// The subscription flow presented by `coordinator` (the status
     /// section's "See plans") and the one-time lapse prompt. `onFlowFinished`
     /// runs once the flow is gone (the screen loads again);
-    /// `onLapseAnswer(true)` removes the webhooks.
+    /// `onLapseAnswer(true)` asks for the webhook removal screen, shown
+    /// while `webhookRemoval` is set; `onWebhookRemovalClosed` runs when
+    /// its result is closed (the screen loads again).
     func pushSettingsAccess(coordinator: PushSettingsCoordinator, lapsePrompt: PushSettingsLapsePrompt?,
                             onLapseAnswer: @escaping (Bool) -> Void,
+                            webhookRemoval: PushWebhookRemovalRequest?,
+                            onWebhookRemovalClosed: @escaping () -> Void,
                             onFlowFinished: @escaping () -> Void) -> some View {
         modifier(PushSettingsAccessModifier(coordinator: coordinator, lapsePrompt: lapsePrompt,
                                             onLapseAnswer: onLapseAnswer, onFlowFinished: onFlowFinished))
+            .pushWebhookRemovalCover(webhookRemoval, onClosed: onWebhookRemovalClosed)
     }
 }
 
@@ -186,15 +190,25 @@ private struct PushSettingsAccessModifier: ViewModifier {
                     coordinator.dismissSubscriptionFlow()
                 }
             }
-            .alert(PushSettingsAccessCopy.lapseTitle,
-                   isPresented: Binding(get: { lapsePrompt != nil }, set: { _ in }),
-                   presenting: lapsePrompt) { _ in
-                Button(PushSettingsAccessCopy.removeWebhooks, role: .destructive) { onLapseAnswer(true) }
-                    .accessibilityIdentifier("pushSettings.lapse.remove")
-                Button(PushSettingsAccessCopy.keepWebhooks, role: .cancel) { onLapseAnswer(false) }
-                    .accessibilityIdentifier("pushSettings.lapse.keep")
-            } message: { _ in
-                Text(PushSettingsAccessCopy.lapseMessage)
-            }
+            .pushSettingsLapsePrompt(lapsePrompt, onAnswer: onLapseAnswer)
+    }
+}
+
+extension View {
+    /// The one-time prompt after the subscription lapsed: "Remove Webhooks"
+    /// answers `true`, "Keep for 30 Days" `false`. Settings › Push and the
+    /// provider screens (through `pushSettingsAccess`).
+    func pushSettingsLapsePrompt(_ lapsePrompt: PushSettingsLapsePrompt?,
+                                 onAnswer: @escaping (Bool) -> Void) -> some View {
+        alert(PushSettingsAccessCopy.lapseTitle,
+              isPresented: Binding(get: { lapsePrompt != nil }, set: { _ in }),
+              presenting: lapsePrompt) { _ in
+            Button(PushSettingsAccessCopy.removeWebhooks, role: .destructive) { onAnswer(true) }
+                .accessibilityIdentifier("pushSettings.lapse.remove")
+            Button(PushSettingsAccessCopy.keepWebhooks, role: .cancel) { onAnswer(false) }
+                .accessibilityIdentifier("pushSettings.lapse.keep")
+        } message: { _ in
+            Text(PushSettingsAccessCopy.lapseMessage)
+        }
     }
 }

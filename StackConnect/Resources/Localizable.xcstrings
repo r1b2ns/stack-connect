@@ -263,6 +263,89 @@
         }
       }
     },
+    "Account %lld of %lld" : {
+      "comment" : "Push webhook removal screen: which account of how many is being gone through.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account %1$lld von %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta %1$lld de %2$lld"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta %1$lld de %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte %1$lld sur %2$lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account %1$lld di %2$lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld件中%1$lld件目のアカウント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정 %1$lld/%2$lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account %1$lld van %2$lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conta %1$lld de %2$lld"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conta %1$lld de %2$lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Учетная запись %1$lld из %2$lld"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto %1$lld av %2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 個帳號，共 %2$lld 個"
+          }
+        }
+      }
+    },
     "All iOS apps" : {
       "comment" : "Projects intro sheet, page 3 animation: example project name (a project with every iOS app).",
       "localizations" : {
@@ -597,6 +680,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "社群"
+          }
+        }
+      }
+    },
+    "Couldn't remove the webhooks" : {
+      "comment" : "Push webhook removal screen: title when nothing could be removed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhooks konnten nicht entfernt werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron eliminar los webhooks"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron eliminar los webhooks"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de supprimer les webhooks"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile rimuovere i webhook"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhookを削除できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹훅을 제거할 수 없습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan de webhooks niet verwijderen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível remover os webhooks"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível remover os webhooks"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось удалить веб-хуки"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det gick inte att ta bort webhooks"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法移除 Webhook"
           }
         }
       }
@@ -1868,6 +2034,172 @@
         }
       }
     },
+    "Reading your accounts…" : {
+      "comment" : "Push webhook removal screen: shown under the progress bar before the accounts are known.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Accounts werden gelesen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyendo tus cuentas…"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyendo tus cuentas…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture de vos comptes…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lettura dei tuoi account…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントを読み込んでいます…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정을 읽는 중…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je accounts worden gelezen…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lendo suas contas…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ler as suas contas…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтение учетных записей…"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läser dina konton …"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在讀取你的帳號⋯"
+          }
+        }
+      }
+    },
+    "Removing Webhooks" : {
+      "comment" : "Push webhook removal screen (after the push subscription ended): title while the webhooks are being removed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhooks werden entfernt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminando webhooks"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminando webhooks"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppression des webhooks"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimozione dei webhook"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhookを削除しています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹훅 제거 중"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhooks verwijderen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removendo webhooks"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A remover webhooks"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удаление веб-хуков"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tar bort webhooks"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在移除 Webhook"
+          }
+        }
+      }
+    },
     "Repository" : {
       "comment" : "Projects intro sheet, page 1 animation: example item chip (a code repository).",
       "localizations" : {
@@ -1947,6 +2279,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "儲存庫"
+          }
+        }
+      }
+    },
+    "Some webhooks are still there" : {
+      "comment" : "Push webhook removal screen: title when some webhooks couldn't be removed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Webhooks sind noch vorhanden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos webhooks siguen ahí"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos webhooks siguen ahí"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains webhooks sont toujours là"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni webhook sono ancora presenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部のWebhookが残っています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 웹훅이 아직 남아 있습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommige webhooks zijn er nog"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguns webhooks continuam lá"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguns webhooks continuam lá"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Некоторые веб-хуки остались"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Några webhooks finns kvar"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分 Webhook 仍然存在"
           }
         }
       }
@@ -2746,6 +3161,255 @@
         }
       }
     },
+    "The ones below couldn't be removed. Try again, or remove them yourself. StackConnect's push service stops them 30 days after your subscription ended." : {
+      "comment" : "Push webhook removal screen: text when some webhooks couldn't be removed; the list of what is left follows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die folgenden konnten nicht entfernt werden. Versuche es erneut oder entferne sie selbst. Der Push-Dienst von StackConnect stoppt sie 30 Tage nach dem Ende deines Abos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los siguientes no se pudieron eliminar. Inténtalo de nuevo o elimínalos tú. El servicio push de StackConnect los detiene 30 días después de que terminó tu suscripción."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los siguientes no se pudieron eliminar. Vuelve a intentarlo o elimínalos tú. El servicio push de StackConnect los detiene 30 días después de que terminó tu suscripción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ceux ci-dessous n’ont pas pu être supprimés. Réessayez ou supprimez-les vous-même. Le service push de StackConnect les arrête 30 jours après la fin de votre abonnement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelli qui sotto non sono stati rimossi. Riprova o rimuovili tu. Il servizio push di StackConnect li interrompe 30 giorni dopo la fine dell’abbonamento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以下は削除できませんでした。もう一度試すか、自分で削除してください。StackConnectのプッシュサービスは、サブスクリプション終了から30日後にこれらを停止します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래 항목은 제거하지 못했습니다. 다시 시도하거나 직접 제거하세요. StackConnect 푸시 서비스는 구독이 끝나고 30일 후에 이를 중지합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De onderstaande konden niet worden verwijderd. Probeer het opnieuw of verwijder ze zelf. De pushdienst van StackConnect stopt ze 30 dagen nadat je abonnement is afgelopen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os itens abaixo não puderam ser removidos. Tente novamente ou remova-os você mesmo. O serviço de push do StackConnect os interrompe 30 dias após o fim da sua assinatura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os itens abaixo não puderam ser removidos. Tente novamente ou remova-os manualmente. O serviço de push do StackConnect interrompe-os 30 dias após o fim da sua subscrição."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти веб-хуки удалить не удалось. Повторите попытку или удалите их сами. Push-сервис StackConnect отключит их через 30 дней после окончания подписки."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De nedan kunde inte tas bort. Försök igen eller ta bort dem själv. StackConnects pushtjänst stoppar dem 30 dagar efter att ditt abonnemang tog slut."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下列項目無法移除。請再試一次，或自行移除。StackConnect 推播服務會在你的訂閱結束 30 天後停用它們。"
+          }
+        }
+      }
+    },
+    "The webhooks StackConnect added to your repositories and apps, account by account." : {
+      "comment" : "Push webhook removal screen: subtitle while the webhooks are being removed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Webhooks, die StackConnect deinen Repositorys und Apps hinzugefügt hat, Account für Account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los webhooks que StackConnect añadió a tus repositorios y apps, cuenta por cuenta."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los webhooks que StackConnect agregó a tus repositorios y apps, cuenta por cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les webhooks ajoutés par StackConnect à vos dépôts et apps, compte par compte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I webhook che StackConnect ha aggiunto ai tuoi repository e alle tue app, account per account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnectがリポジトリとAppに追加したWebhookを、アカウントごとに削除します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect가 저장소와 앱에 추가한 웹훅을 계정별로 제거합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De webhooks die StackConnect aan je repository's en apps heeft toegevoegd, account voor account."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os webhooks que o StackConnect adicionou aos seus repositórios e apps, conta por conta."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os webhooks que o StackConnect adicionou aos seus repositórios e apps, conta a conta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Веб-хуки, которые StackConnect добавил в ваши репозитории и приложения, по одной учетной записи."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhooks som StackConnect har lagt till i dina repon och appar, konto för konto."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect 加入你的儲存庫與 App 的 Webhook，逐一帳號移除。"
+          }
+        }
+      }
+    },
+    "Webhooks removed" : {
+      "comment" : "Push webhook removal screen: title once every webhook was removed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhooks entfernt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhooks eliminados"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhooks eliminados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhooks supprimés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhook rimossi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhookを削除しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹훅 제거됨"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhooks verwijderd"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhooks removidos"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhooks removidos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Веб-хуки удалены"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhooks borttagna"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已移除 Webhook"
+          }
+        }
+      }
+    },
     "When someone stars a repository you turned on. Several stars in a short time come as one notification." : {
       "comment" : "Settings › Push › Notifications: description of the 'New stars' toggle.",
       "localizations" : {
@@ -2831,6 +3495,172 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有人為你開啟的儲存庫加上星號時。短時間內的多個星號會合併成一則通知。"
+          }
+        }
+      }
+    },
+    "Your accounts couldn't be read, so nothing was removed. Try again, or close and try later." : {
+      "comment" : "Push webhook removal screen: text when the accounts couldn't be read.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Accounts konnten nicht gelesen werden, daher wurde nichts entfernt. Versuche es erneut oder schließe und versuche es später."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer tus cuentas, así que no se eliminó nada. Inténtalo de nuevo o cierra y prueba más tarde."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer tus cuentas, así que no se eliminó nada. Vuelve a intentarlo o cierra e inténtalo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos comptes n’ont pas pu être lus, rien n’a donc été supprimé. Réessayez, ou fermez et réessayez plus tard."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile leggere i tuoi account, quindi non è stato rimosso nulla. Riprova, oppure chiudi e riprova più tardi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントを読み込めなかったため、何も削除されませんでした。もう一度試すか、閉じて後で試してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정을 읽을 수 없어 아무것도 제거하지 않았습니다. 다시 시도하거나 닫고 나중에 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je accounts konden niet worden gelezen, dus er is niets verwijderd. Probeer het opnieuw, of sluit en probeer het later."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler suas contas, então nada foi removido. Tente novamente ou feche e tente mais tarde."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler as suas contas, por isso nada foi removido. Tente novamente ou feche e tente mais tarde."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать учетные записи, поэтому ничего не удалено. Повторите попытку или закройте и попробуйте позже."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dina konton kunde inte läsas, så inget togs bort. Försök igen, eller stäng och försök senare."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取你的帳號，因此未移除任何內容。請再試一次，或關閉後稍後再試。"
+          }
+        }
+      }
+    },
+    "Your repositories and apps no longer send anything to StackConnect." : {
+      "comment" : "Push webhook removal screen: text once every webhook was removed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Repositorys und Apps senden nichts mehr an StackConnect."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus repositorios y apps ya no envían nada a StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus repositorios y apps ya no envían nada a StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos dépôts et apps n’envoient plus rien à StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi repository e le tue app non inviano più nulla a StackConnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリとAppからStackConnectに何も送信されなくなりました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이제 저장소와 앱이 StackConnect로 아무것도 보내지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je repository's en apps sturen niets meer naar StackConnect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus repositórios e apps não enviam mais nada ao StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os seus repositórios e apps já não enviam nada ao StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши репозитории и приложения больше ничего не отправляют в StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dina repon och appar skickar inte längre något till StackConnect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的儲存庫與 App 不再傳送任何內容給 StackConnect。"
           }
         }
       }

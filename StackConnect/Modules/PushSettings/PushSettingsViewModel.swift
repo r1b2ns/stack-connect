@@ -19,6 +19,8 @@ protocol PushSettingsViewModelProtocol: ObservableObject {
     /// The one-time prompt after the subscription lapsed: remove the
     /// webhooks (`removeWebhooks`), or keep them for 30 days.
     func answerLapsePrompt(removeWebhooks: Bool) async
+    /// The webhook removal screen closed: the screen loads again.
+    func webhookRemovalClosed() async
     /// Reads again whether Live Activities are allowed (back from iOS
     /// Settings).
     func refreshActivitiesAuthorization()
@@ -118,6 +120,8 @@ struct PushSettingsUiState: Equatable {
     /// The subscription lapsed: "Remove webhooks" or "Keep for 30 days",
     /// once per lapse.
     var lapsePrompt: PushSettingsLapsePrompt?
+    /// "Remove Webhooks" answered: the removal screen shows.
+    var webhookRemoval: PushWebhookRemovalRequest?
     /// The code host alert categories (`/v1/alert-prefs`); `nil` until read
     /// (the device registers with the first repository).
     var alertPreferences: PushAlertPreferences?
@@ -445,7 +449,11 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         uiState.lapsePrompt = nil
         Log.print.info("[PushSettings] Lapse prompt answered: \(removeWebhooks ? "remove" : "keep", privacy: .public)")
         guard removeWebhooks else { return }
-        await access.removeWebhooks()
+        uiState.webhookRemoval = PushWebhookRemovalRequest(remover: access.webhookRemover)
+    }
+
+    func webhookRemovalClosed() async {
+        uiState.webhookRemoval = nil
         await load()
     }
 

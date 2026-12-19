@@ -113,7 +113,7 @@ final class PushSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(access.flowRequests, 1)
     }
 
-    func testLapsedSubscriptionShowsThePromptAndRemovesTheWebhooks() async {
+    func testLapsedSubscriptionShowsThePromptAndOpensTheRemovalScreen() async {
         relay.identity = .fixture
         relay.status = .fixture(canPush: false)
         access = MockPushAccessResolver()
@@ -125,7 +125,13 @@ final class PushSettingsViewModelTests: XCTestCase {
         await sut.answerLapsePrompt(removeWebhooks: true)
 
         XCTAssertNil(sut.uiState.lapsePrompt)
-        XCTAssertEqual(access.removeCalls, 1)
+        XCTAssertNotNil(sut.uiState.webhookRemoval)
+        XCTAssertTrue(sut.uiState.webhookRemoval?.remover === access.webhooks, "The removal screen runs the resolver's remover")
+        XCTAssertEqual(access.webhooks.calls, 0, "Nothing is removed before the screen runs")
+
+        await sut.webhookRemovalClosed()
+
+        XCTAssertNil(sut.uiState.webhookRemoval)
     }
 
     func testKeepingTheWebhooksRemovesNothing() async {
@@ -139,7 +145,8 @@ final class PushSettingsViewModelTests: XCTestCase {
         await sut.answerLapsePrompt(removeWebhooks: false)
 
         XCTAssertNil(sut.uiState.lapsePrompt)
-        XCTAssertEqual(access.removeCalls, 0)
+        XCTAssertNil(sut.uiState.webhookRemoval, "Keep never opens the removal screen")
+        XCTAssertEqual(access.webhooks.calls, 0)
     }
 
     func testOwnerIdIsHiddenOutsideDebug() async {

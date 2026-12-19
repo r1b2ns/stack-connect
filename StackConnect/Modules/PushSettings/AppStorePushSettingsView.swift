@@ -89,6 +89,8 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
         // subscription lapsed; back from the flow, the status is read again.
         .pushSettingsAccess(coordinator: coordinator, lapsePrompt: viewModel.uiState.lapsePrompt,
                             onLapseAnswer: { remove in Task { await viewModel.answerLapsePrompt(removeWebhooks: remove) } },
+                            webhookRemoval: viewModel.uiState.webhookRemoval,
+                            onWebhookRemovalClosed: { Task { await viewModel.webhookRemovalClosed() } },
                             onFlowFinished: { Task { await viewModel.load() } })
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }

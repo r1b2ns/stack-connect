@@ -21,7 +21,6 @@ struct AccountDeletionViewFactory {
 struct AccountDeletionView<ViewModel: AccountDeletionViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
-    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var uiState: AccountDeletionUiState { viewModel.uiState }
@@ -48,9 +47,16 @@ struct AccountDeletionView<ViewModel: AccountDeletionViewModelProtocol>: View {
         // Header + progress pinned at the top and the footer at the bottom;
         // the accounts and the steps scroll together in between, so a long
         // account list never squeezes the steps out of the screen.
-        VStack(alignment: .leading, spacing: 20) {
-            buildHeader()
-            buildProgress()
+        StackBlockingTaskRunningLayout {
+            StackBlockingTaskHeader(iconName: uiState.header.providerType?.iconName ?? "arrow.counterclockwise",
+                                    iconColor: uiState.header.providerType?.color ?? Color(.systemGray),
+                                    eyebrow: uiState.eyebrow,
+                                    title: uiState.header.title,
+                                    subtitle: uiState.header.subtitle)
+        } progress: {
+            StackBlockingTaskProgress(progress: uiState.progress, counterText: uiState.stepCounterText,
+                                      percentText: uiState.percentText, accessibilityIdentifier: "accountDeletion.progress")
+        } content: {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
@@ -68,61 +74,13 @@ struct AccountDeletionView<ViewModel: AccountDeletionViewModelProtocol>: View {
                     }
                 }
             }
-            buildFooter()
+        } footer: {
+            StackBlockingTaskFooter(text: AccountDeletionCopy.lockedFooter)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 32)
-        .padding(.bottom, 16)
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
-    }
-
-    private func buildHeader() -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let providerType = uiState.header.providerType {
-                StackIconTile(systemName: providerType.iconName, color: providerType.color, size: 56, font: .title)
-                    .accessibilityHidden(true)
-            } else {
-                StackIconTile(systemName: "arrow.counterclockwise", color: Color(.systemGray), size: 56, font: .title)
-                    .accessibilityHidden(true)
-            }
-            if let eyebrow = uiState.eyebrow {
-                Text(eyebrow)
-                    .font(.footnote.weight(.semibold))
-                    .textCase(.uppercase)
-                    .foregroundStyle(.orange)
-            }
-            Text(uiState.header.title)
-                .font(.title.bold())
-                .accessibilityAddTraits(.isHeader)
-            Text(uiState.header.subtitle)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private func buildProgress() -> some View {
-        VStack(spacing: 6) {
-            ProgressView(value: uiState.progress)
-                .tint(.accentColor)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.4), value: uiState.progress)
-            HStack {
-                Text(uiState.stepCounterText)
-                Spacer()
-                Text(uiState.percentText)
-                    .monospacedDigit()
-            }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(uiState.stepCounterText)
-        .accessibilityValue(uiState.percentText)
-        .accessibilityIdentifier("accountDeletion.progress")
     }
 
     private func buildAccounts() -> some View {
-        VStack(spacing: 0) {
+        StackBlockingTaskCard {
             ForEach(uiState.accounts) { account in
                 HStack(spacing: 10) {
                     StackIconTile(systemName: account.providerType.iconName, color: account.providerType.color, size: 24, font: .caption)
@@ -143,12 +101,10 @@ struct AccountDeletionView<ViewModel: AccountDeletionViewModelProtocol>: View {
                 }
             }
         }
-        .padding(.horizontal, 14)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private func buildSteps() -> some View {
-        VStack(spacing: 0) {
+        StackBlockingTaskCard {
             ForEach(uiState.steps) { step in
                 StackProgressStepRow(
                     title: step.title,
@@ -163,130 +119,39 @@ struct AccountDeletionView<ViewModel: AccountDeletionViewModelProtocol>: View {
                 }
             }
         }
-        .padding(.horizontal, 14)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityIdentifier("accountDeletion.steps")
-    }
-
-    private func buildFooter() -> some View {
-        Label(AccountDeletionCopy.lockedFooter, systemImage: "lock.fill")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
     }
 
     // MARK: - Result
 
     private func buildResult() -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    buildResultIcon()
-                    Text(uiState.resultTitle)
-                        .font(.title.bold())
-                        .accessibilityAddTraits(.isHeader)
-                    Text(uiState.resultBody)
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                    if !uiState.summary.isEmpty {
-                        buildSummary()
-                    }
-                    ForEach(uiState.leftovers) { row in
-                        buildLeftover(row)
-                    }
-                }
-                .padding(.top, 48)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        StackBlockingTaskResultLayout(outcome: resultOutcome, title: uiState.resultTitle, message: uiState.resultBody) {
+            if !uiState.summary.isEmpty {
+                StackBlockingTaskSummary(rows: uiState.summary)
             }
-            if uiState.showsTryAgain {
-                Button {
-                    viewModel.tryAgain()
-                } label: {
-                    Text(AccountDeletionCopy.tryAgain)
-                        .frame(maxWidth: .infinity, minHeight: 34)
-                }
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("accountDeletion.tryAgain")
-            }
-            if uiState.showsTryAgain {
-                Button {
-                    viewModel.close()
-                } label: {
-                    Text(uiState.primaryButtonTitle)
-                        .frame(maxWidth: .infinity, minHeight: 34)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("accountDeletion.close")
-            } else {
-                Button {
-                    viewModel.done()
-                } label: {
-                    Text(uiState.primaryButtonTitle)
-                        .frame(maxWidth: .infinity, minHeight: 34)
-                }
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("accountDeletion.done")
-            }
-        }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 16)
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
-    }
-
-    @ViewBuilder
-    private func buildResultIcon() -> some View {
-        switch uiState.outcome {
-        case .success:
-            resultSymbol("checkmark.circle.fill", color: .green)
-        case .warning:
-            resultSymbol("exclamationmark.triangle.fill", color: .orange)
-        case .failed:
-            resultSymbol("xmark.circle.fill", color: .red)
-        case nil:
-            EmptyView()
-        }
-    }
-
-    private func resultSymbol(_ name: String, color: Color) -> some View {
-        Image(systemName: name)
-            .resizable()
-            .scaledToFit()
-            .frame(width: 64, height: 64)
-            .foregroundStyle(color)
-            .accessibilityHidden(true)
-    }
-
-    private func buildSummary() -> some View {
-        VStack(spacing: 0) {
-            ForEach(uiState.summary) { row in
-                HStack(spacing: 12) {
-                    Text(row.label)
-                    Spacer()
-                    Text(row.value)
-                        .foregroundStyle(toneColor(row.tone))
-                        .monospacedDigit()
-                }
-                .frame(minHeight: 40)
-                .accessibilityElement(children: .combine)
-                if row.id != uiState.summary.last?.id {
-                    Divider()
-                }
-            }
-        }
-        .padding(.horizontal, 14)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-    }
-
-    private func buildLeftover(_ row: AccountDeletionUiState.LeftoverRow) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            StackNoteBox(text: row.message, systemImage: "exclamationmark.triangle.fill", tint: .orange)
-            if let linkTitle = row.linkTitle, let url = row.leftover.settingsURL {
-                Button(linkTitle) {
+            ForEach(uiState.leftovers) { row in
+                StackBlockingTaskLeftover(message: row.message, linkTitle: row.linkTitle, url: row.leftover.settingsURL,
+                                          linkIdentifier: "accountDeletion.openWebhookSettings") {
                     viewModel.openLeftover(row)
-                    openURL(url)
                 }
-                .accessibilityIdentifier("accountDeletion.openWebhookSettings")
             }
+        } actions: {
+            StackBlockingTaskActions(showsTryAgain: uiState.showsTryAgain,
+                                     tryAgainTitle: AccountDeletionCopy.tryAgain,
+                                     tryAgainIdentifier: "accountDeletion.tryAgain",
+                                     closeTitle: uiState.primaryButtonTitle,
+                                     closeIdentifier: uiState.showsTryAgain ? "accountDeletion.close" : "accountDeletion.done",
+                                     onTryAgain: { viewModel.tryAgain() },
+                                     onClose: { uiState.showsTryAgain ? viewModel.close() : viewModel.done() })
+        }
+    }
+
+    private var resultOutcome: StackBlockingTaskOutcome? {
+        switch uiState.outcome {
+        case .success: return .success
+        case .warning: return .warning
+        case .failed:  return .failed
+        case nil:      return nil
         }
     }
 
@@ -308,16 +173,6 @@ struct AccountDeletionView<ViewModel: AccountDeletionViewModelProtocol>: View {
         case .deleted: return .green
         case .running: return .accentColor
         case .waiting: return .secondary
-        }
-    }
-
-    private func toneColor(_ tone: AccountDeletionUiState.SummaryRow.Tone) -> Color {
-        switch tone {
-        case .normal: return .primary
-        case .success: return .green
-        case .warning: return .orange
-        case .danger: return .red
-        case .secondary: return .secondary
         }
     }
 }

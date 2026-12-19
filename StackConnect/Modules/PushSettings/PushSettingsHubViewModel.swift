@@ -40,6 +40,11 @@ protocol PushSettingsHubViewModelProtocol: ObservableObject {
     func manageSubscriptionDismissed() async
     /// "Restore Purchases", when no subscription shows.
     func restorePurchases() async
+    /// The one-time prompt after the subscription lapsed (Settings › Push
+    /// only): `true` opens the webhook removal screen; `false` keeps them (the relay drops its own hooks after 30 days).
+    func answerLapsePrompt(removeWebhooks: Bool) async
+    /// The webhook removal screen closed: the rows' counts load again.
+    func webhookRemovalClosed() async
 }
 
 // MARK: - UiState
@@ -111,6 +116,13 @@ struct PushSettingsHubUiState: Equatable {
     var isRestoringPurchases = false
     /// Why Restore Purchases found nothing or failed.
     var subscriptionMessage: String?
+    /// The subscription lapsed: "Remove Webhooks" or "Keep for 30 Days",
+    /// once per lapse (shared with the provider screens'
+    /// `PushLapsePromptStore`). Settings › Push only, never the
+    /// subscription flow's "Choose what sends alerts".
+    var lapsePrompt: PushSettingsLapsePrompt?
+    /// "Remove Webhooks" answered: the removal screen shows.
+    var webhookRemoval: PushWebhookRemovalRequest?
 
     var showsBackgroundSync: Bool { backgroundSync != nil }
 
@@ -163,6 +175,11 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
     /// Read again after a restore or Apple's manage sheet, so the tip prompts
     /// follow the subscription (`TipJarPromptService`).
     private let supporterStatus: any SupporterStatusRefreshing
+    private let injectedAccess: (any PushAccessResolving)?
+    /// The lapse prompt and "Remove Webhooks". Built on first use (StoreKit,
+    /// the sync and the stored accounts): only when the relay reports a
+    /// device that can't push.
+    private lazy var access: any PushAccessResolving = injectedAccess ?? PushAccessResolver.live()
     /// A permission check in flight: a second one (the foreground refresh
     /// racing the appearance) doesn't ask again.
     private var isCheckingPermission = false
@@ -184,6 +201,7 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
          purchaseRestorer: (any PushPurchaseRestoring)? = nil,
          entitlementReporter: (any PushEntitlementReporting)? = nil,
          supporterStatus: (any SupporterStatusRefreshing)? = nil,
+         access: (any PushAccessResolving)? = nil,
          featureFlags: FeatureFlags = .shared,
          flagChanges: AnyPublisher<Void, Never>? = nil,
          analyticsScreen: AnalyticsScreen = .pushSettings) {
@@ -193,6 +211,7 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
         self.purchaseRestorer = purchaseRestorer ?? StoreKitPushSubscriptionPurchasing()
         self.entitlementReporter = entitlementReporter ?? RelayPushEntitlementReporter()
         self.supporterStatus = supporterStatus ?? ActiveSubscriptionsMonitor.shared
+        self.injectedAccess = access
         self.notificationAuthorization = notificationAuthorization
         self.permission = permission ?? LivePushNotificationPermission()
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -222,6 +241,7 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
         uiState.isRelayConfigured = relay.isConfigured
         await loadSummaries()
         await loadBackgroundSync()
+        await loadLapsePrompt()
     }
 
     // MARK: - Notification permission
@@ -299,6 +319,45 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
             uiState.subscriptionMessage = PushOnboardingCopy.restoreFailed
         }
         uiState.isRestoringPurchases = false
+    }
+
+    // MARK: - Lapse prompt
+
+    /// Settings › Push asks about a lapsed subscription; "Choose what sends
+    /// alerts" comes right after subscribing and never does.
+    private var offersLapsePrompt: Bool { analyticsScreen == .pushSettings }
+
+    /// The relay's status, only when the device is on it and no prompt is
+    /// up; a device that can't push and has no StoreKit subscription gets
+    /// the prompt once per lapse (as the provider screens). A failed read
+    /// shows nothing and blocks nothing.
+    private func loadLapsePrompt() async {
+        guard offersLapsePrompt, uiState.lapsePrompt == nil, relay.isConfigured, relay.isRegistered else { return }
+        let status: PushRelayDeviceStatus
+        do {
+            status = try await relay.deviceStatus()
+        } catch {
+            let relayError = PushRelayError.from(error)
+            Log.print.error("[PushSettings] Status not read for the lapse prompt: \(relayError.category, privacy: .public)")
+            return
+        }
+        guard !status.canPush, case .subscriptionRequired = await access.status(for: status) else { return }
+        uiState.lapsePrompt = access.lapsePrompt(for: status)
+        if uiState.lapsePrompt != nil {
+            Log.print.notice("[PushSettings] Subscription lapsed: showing the lapse prompt")
+        }
+    }
+
+    func answerLapsePrompt(removeWebhooks: Bool) async {
+        uiState.lapsePrompt = nil
+        Log.print.info("[PushSettings] Lapse prompt answered: \(removeWebhooks ? "remove" : "keep", privacy: .public)")
+        guard removeWebhooks else { return }
+        uiState.webhookRemoval = PushWebhookRemovalRequest(remover: access.webhookRemover)
+    }
+
+    func webhookRemovalClosed() async {
+        uiState.webhookRemoval = nil
+        await loadSummaries()
     }
 
     // MARK: - Rows
