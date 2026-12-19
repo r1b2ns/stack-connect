@@ -76,6 +76,8 @@ final class MockPushRelayClient: PushRelayClienting {
     /// Runs after a registration (the real client posts
     /// `.pushRelayDeviceRegistered` there).
     var onRegister: (() -> Void)?
+    /// Runs inside a registration, before it ends (suspends it).
+    var beforeRegister: (() async -> Void)?
     private(set) var pushToStartTokensSent: [String] = []
     private(set) var clearCalls = 0
     private(set) var activityTokensSent: [(runKey: String, token: String)] = []
@@ -98,6 +100,8 @@ final class MockPushRelayClient: PushRelayClienting {
         if let identity { return identity }
         registerCalls += 1
         registeredAlertTokens.append(alertToken)
+        // A slow `POST /v1/devices` (concurrent callers would register twice).
+        await beforeRegister?()
         if let registerError { throw registerError }
         identity = .fixture
         onRegister?()

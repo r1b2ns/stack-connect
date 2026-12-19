@@ -45,9 +45,9 @@ extension Notification.Name {
 // MARK: - Client
 
 /// The relay's device API (plan `push-subscription.md`, Phase 2 T1). The
-/// device registers lazily, the first time a repository is turned on
-/// (`ensureRegistered`); every other call is authenticated with the
-/// Keychain's device secret. Where App Attest is supported, the device
+/// device registers (`ensureRegistered`) as soon as notifications are allowed
+/// (`PushAlertTokenController`), or the first time a repository is turned
+/// on; every other call is authenticated with the Keychain's device secret. Where App Attest is supported, the device
 /// registers with an attestation and every write call carries an assertion
 /// (`PushRelayClient`).
 @MainActor

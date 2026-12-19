@@ -18,8 +18,8 @@ protocol PushNotificationPermissionRequesting: AnyObject {
 /// this grant.
 ///
 /// Once allowed, the alert token forwarding is refreshed
-/// (`PushAlertTokenRefreshing`), so alerts already turned on register the
-/// device token now instead of at the next launch. The setup tasks that
+/// (`PushAlertTokenRefreshing`): the device registers with the relay and
+/// sends its token now instead of at the next launch. The setup tasks that
 /// follow refresh it again as they turn items on.
 @MainActor
 final class LivePushNotificationPermission: PushNotificationPermissionRequesting {

@@ -33,6 +33,12 @@ protocol NotificationPermissionRequesting: AnyObject {
     func requestAuthorization(options: UNAuthorizationOptions) async -> Bool
 }
 
+extension Notification.Name {
+    /// The system prompt was answered with Allow (posted by
+    /// `NotificationPermissionService`, whatever screen asked).
+    static let notificationPermissionGranted = Notification.Name("notifications.permissionGranted")
+}
+
 /// The one place that shows the notification permission prompt and reports
 /// it: the answer as a `request_notification_permission` action (`success` =
 /// granted, `cancelled` = denied, `failure` = the request threw), and the
@@ -84,6 +90,11 @@ final class NotificationPermissionService: NotificationPermissionRequesting {
             analytics.track(.action(.requestNotificationPermission, on: nil, result: .failure))
         }
         setUserProperty(enabled: granted)
+        if granted {
+            // Whatever screen asked: the device registers for pushes
+            // (`PushAlertTokenController`).
+            notificationCenter.post(name: .notificationPermissionGranted, object: self)
+        }
         return granted
     }
 

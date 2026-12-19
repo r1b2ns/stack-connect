@@ -142,11 +142,11 @@ struct StackConnectApp: App {
             // token while an App Store Connect app is on in Settings › Push ›
             // App Store Connect.
             LiveActivityTokenObserver.appReview.start()
-            // Code host and App Store Connect alert pushes: while a
-            // repository or an App Store Connect app is turned on and
-            // notifications are allowed, the APNs device token sent to the
-            // relay when it changed, and the webhooks' events brought up to
-            // date once per launch. Nothing turned on clears the token.
+            // Alert pushes: whenever notifications are allowed (any user,
+            // subscribed or not), the device registered with the relay and
+            // the APNs device token sent when it changed; not allowed clears
+            // it. The webhooks' events brought up to date once per launch
+            // while something is turned on.
             PushAlertTokenController.shared.start()
             // The relay forgot the device (401) and the client registered
             // it again: the turned-on repositories' webhooks are created

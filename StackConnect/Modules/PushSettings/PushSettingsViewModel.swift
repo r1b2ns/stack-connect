@@ -51,7 +51,8 @@ protocol PushSettingsViewModelProtocol: ObservableObject {
 /// The device on the relay.
 enum PushSettingsStatus: Equatable {
     case loading
-    /// No repository turned on yet: the device registers with the first.
+    /// Not on the relay yet: notifications never allowed and no repository
+    /// turned on (the device registers with either).
     case notRegistered
     /// The relay delivers to this device.
     case ready
