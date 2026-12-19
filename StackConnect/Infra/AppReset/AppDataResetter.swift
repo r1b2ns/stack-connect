@@ -67,10 +67,11 @@ struct AppPreferencesDomain {
 ///   `first_apps_loaded` event, tip revenue already reported, release notes
 ///   already seen, the review prompt counter, a tip already given — StoreKit
 ///   keeps purchases across reinstalls anyway);
+/// - the support sheets' schedule (`SupportSheetStore`): not account data;
 /// - keys of the system and of the bundled SDKs (Firebase, Google).
 enum AppPreferencesWipePolicy {
 
-    static let keptKeys: Set<String> = [
+    static let keptKeys: Set<String> = Set([
         AppSetting.analyticsEnabled.rawValue,
         "lastSeenReleaseNotesVersion",
         ReviewPromptService.launchCountKey,
@@ -84,7 +85,7 @@ enum AppPreferencesWipePolicy {
         LegacyProjectsCleanup.doneKey,
         "networkAudit.didScrubAppValues.v2",
         "appLock.didMigrateAuthenticatorLock"
-    ]
+    ]).union(SupportSheetStore.allKeys)
 
     static let keptPrefixes: [String] = [
         "featureFlag.",

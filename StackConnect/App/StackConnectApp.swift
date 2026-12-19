@@ -223,6 +223,19 @@ struct StackConnectApp: App {
         // The StackConnect Push pages over the Home, once, for users who
         // completed the onboarding before them.
         center.register(PushUpdateLaunchNotice())
+        // The support sheets after a successful foreground sync (flag
+        // `supportSheets`; inert until the sheet UI exists).
+        let supportSheets = SupportSheetScheduler(
+            store: SupportSheetStore(),
+            launchCounter: LaunchCounter.shared,
+            isEnabledForProcess: ReviewPromptService.isEnabledForCurrentProcess,
+            eligibility: SupportSheetEligibility(
+                pushPlan: LivePushPlanEligibility(gate: PushSubscriptionGate.live()),
+                tipJar: LiveTipJarEligibility(tipJar: .shared, supporterStatus: ActiveSubscriptionsMonitor.shared)
+            )
+        )
+        supportSheets.recordFirstSeenIfNeeded()
+        center.register(SupportSheetLaunchNotice(scheduler: supportSheets))
     }
 
     /// The App Group store shared with the widget extension, or — in the DEBUG

@@ -21,6 +21,9 @@ import StackProtocols
 /// deferred to a later sync of the same launch, and the tip card stays off
 /// for the launch as if it had been made. Each successful foreground sync
 /// also tells the center (post-sync launch notices).
+///
+/// While the `supportSheets` flag is ON, no automatic review request is made:
+/// the `appStoreRating` support sheet owns the review (decision D3).
 @MainActor
 final class PostSyncPrompts {
 
@@ -32,6 +35,7 @@ final class PostSyncPrompts {
     private let supporterStatus: any SupporterStatusRefreshing
     private let launchNotices: (any LaunchNoticeArbitrating)?
     private let reviewRequest: ReviewRequestLaunchNotice
+    private let featureFlags: FeatureFlags
     /// The review's rules held but the center denied the slot in this launch.
     private(set) var hasDeferredReviewThisLaunch = false
 
@@ -42,8 +46,10 @@ final class PostSyncPrompts {
         tipJarPrompt: TipJarPromptService,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         supporterStatus: any SupporterStatusRefreshing = ActiveSubscriptionsMonitor.shared,
-        launchNotices: (any LaunchNoticeArbitrating)? = nil
+        launchNotices: (any LaunchNoticeArbitrating)? = nil,
+        featureFlags: FeatureFlags = .shared
     ) {
+        self.featureFlags = featureFlags
         self.reviewPrompt = reviewPrompt
         self.tipJarPrompt = tipJarPrompt
         self.analytics = analytics
@@ -77,6 +83,10 @@ final class PostSyncPrompts {
         let succeeded = ReviewPromptService.isSuccessfulForegroundSyncCompletion(from: old, to: new)
 
         var shouldRequestReview = reviewPrompt.shouldRequestReview(syncSucceeded: succeeded)
+        if shouldRequestReview, featureFlags.isEnabled(.supportSheets) {
+            shouldRequestReview = false
+            Log.print.info("[ReviewPrompt] Not requesting: the support sheets own the review")
+        }
         if shouldRequestReview, !reviewRequest.claimSlot() {
             shouldRequestReview = false
             hasDeferredReviewThisLaunch = true
