@@ -224,7 +224,8 @@ struct StackConnectApp: App {
         // completed the onboarding before them.
         center.register(PushUpdateLaunchNotice())
         // The support sheets after a successful foreground sync (flag
-        // `supportSheets`; inert until the sheet UI exists).
+        // `supportSheets`; DEBUG `-SupportSheetForce <kind>` shows one
+        // whatever the rules, fake data mode included, recording nothing).
         let supportSheets = SupportSheetScheduler(
             store: SupportSheetStore(),
             launchCounter: LaunchCounter.shared,
@@ -232,10 +233,11 @@ struct StackConnectApp: App {
             eligibility: SupportSheetEligibility(
                 pushPlan: LivePushPlanEligibility(gate: PushSubscriptionGate.live()),
                 tipJar: LiveTipJarEligibility(tipJar: .shared, supporterStatus: ActiveSubscriptionsMonitor.shared)
-            )
+            ),
+            forcedKind: SupportSheetForce.forcedKindForCurrentProcess
         )
         supportSheets.recordFirstSeenIfNeeded()
-        center.register(SupportSheetLaunchNotice(scheduler: supportSheets))
+        center.register(SupportSheetLaunchNotice(scheduler: supportSheets, viewBuilder: SupportSheetViewBuilder()))
     }
 
     /// The App Group store shared with the widget extension, or — in the DEBUG

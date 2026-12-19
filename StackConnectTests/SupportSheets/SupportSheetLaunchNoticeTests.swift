@@ -87,7 +87,7 @@ final class SupportSheetLaunchNoticeTests: XCTestCase {
         XCTAssertEqual(store.state.queue.last, .openSource)
     }
 
-    func testPrimaryRetiresAndEndsTheNotice() async {
+    func testPrimaryRetiresAndKeepsTheSheetUntilItsRouteEnds() async {
         let views = SpySupportSheetViewBuilder()
         let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true), viewBuilder: views)
         let center = await centerAfterSync(provider)
@@ -98,8 +98,14 @@ final class SupportSheetLaunchNoticeTests: XCTestCase {
         await center.waitUntilIdle()
 
         XCTAssertEqual(views.kinds, [.openSource])
-        XCTAssertEqual(store.state.retired, [.openSource])
+        XCTAssertEqual(store.state.retired, [.openSource], "Retired on the tap")
+        XCTAssertEqual(center.current?.id, notice.id, "A flow may open over the sheet")
+
+        views.close?()
+        await center.waitUntilIdle()
+
         XCTAssertNil(center.current)
+        XCTAssertEqual(store.state.retired, [.openSource])
     }
 
     func testNotNowKeepsTheKindAtTheEndAndEndsTheNotice() async {

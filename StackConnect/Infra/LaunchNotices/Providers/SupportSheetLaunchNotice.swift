@@ -1,13 +1,19 @@
 import SwiftUI
 
-/// Builds the support sheet of a kind (phase 3, `Modules/SupportSheet`).
+/// Builds the support sheet of a kind (`Modules/SupportSheet`,
+/// `SupportSheetViewBuilder`). The sheet disables swipe-to-dismiss itself.
 @MainActor
 protocol SupportSheetViewBuilding: AnyObject {
     /// - Parameters:
-    ///   - onNotNow: "Not Now" on either step.
-    ///   - onPrimary: the primary of step 2 (after it ran its action).
+    ///   - onNotNow: "Not Now" on either step: records it and closes the
+    ///     sheet.
+    ///   - onPrimary: the primary of step 2 was tapped: retires the kind,
+    ///     whatever happens next. Does not close the sheet, so a flow it
+    ///     opens (the Push plans, the tip jar) can be presented over it.
+    ///   - onClose: the primary's route ended (a link opened, the review
+    ///     requested, the flow it opened closed): closes the sheet.
     func makeSupportSheet(kind: SupportSheetKind, onNotNow: @escaping () -> Void,
-                          onPrimary: @escaping () -> Void) -> AnyView
+                          onPrimary: @escaping () -> Void, onClose: @escaping () -> Void) -> AnyView
 }
 
 /// The support sheets as a launch notice (level `support`, asked after a
@@ -15,10 +21,10 @@ protocol SupportSheetViewBuilding: AnyObject {
 /// rules live in `SupportSheetScheduler`; the center adds "nothing of higher
 /// priority showed in this launch" and "one promo per launch".
 ///
-/// Until the sheet UI exists (`viewBuilder == nil`), the provider is inert:
-/// it publishes the kind the scheduler would pick (`chosenKind`, logged)
-/// but presents nothing and records nothing. With the `supportSheets` flag
-/// OFF the scheduler picks nothing at all.
+/// Without a view builder (`viewBuilder == nil`) the provider is inert: it
+/// publishes the kind the scheduler would pick (`chosenKind`, logged) but
+/// presents nothing and records nothing. With the `supportSheets` flag OFF
+/// the scheduler picks nothing at all (unless DEBUG `-SupportSheetForce`).
 @MainActor
 final class SupportSheetLaunchNotice: ObservableObject, LaunchNoticeProviding {
 
@@ -73,6 +79,8 @@ final class SupportSheetLaunchNotice: ObservableObject, LaunchNoticeProviding {
             },
             onPrimary: {
                 scheduler.primaryTapped(kind)
+            },
+            onClose: {
                 finish(.finished)
             }
         )

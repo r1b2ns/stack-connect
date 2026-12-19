@@ -172,7 +172,8 @@ enum AnalyticsParameterKey {
     static let selected = "selected"
     /// The item belongs to the product suggestion the project started from.
     static let suggested = "suggested"
-    /// The project creation step a Continue left (`name`, `items`).
+    /// The project creation step a Continue left (`name`, `items`); the
+    /// support sheet's step (1 or 2, an int).
     static let step = "step"
     /// The project started from a product suggestion.
     static let fromSuggestion = "from_suggestion"
@@ -390,6 +391,25 @@ extension AnalyticsEvent {
                 AnalyticsParameterKey.source: .string(origin.rawValue)
             ]
         )
+    }
+
+    /// A support sheet step became visible: `kind` (`SupportSheetKind` raw
+    /// value) and `step` (1 or 2).
+    static func supportSheetStep(kind: SupportSheetKind, step: Int) -> AnalyticsEvent {
+        screenView(.supportSheet, parameters: supportSheetParameters(kind: kind, step: step))
+    }
+
+    /// A support sheet button (`continue`, `not_now`,
+    /// `support_sheet_primary`) on `step` of `kind`.
+    static func supportSheetTap(_ button: AnalyticsButton, kind: SupportSheetKind, step: Int) -> AnalyticsEvent {
+        buttonTap(button, on: .supportSheet, parameters: supportSheetParameters(kind: kind, step: step))
+    }
+
+    private static func supportSheetParameters(kind: SupportSheetKind, step: Int) -> [String: AnalyticsValue] {
+        [
+            AnalyticsParameterKey.kind: .string(kind.rawValue),
+            AnalyticsParameterKey.step: .int(step)
+        ]
     }
 
     /// The opt-out "last event", sent right before sending stops.

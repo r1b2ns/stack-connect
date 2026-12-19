@@ -21,6 +21,10 @@ import Foundation
 /// the end of the queue (so the app killed with the sheet up counts as "Not
 /// Now"); "Not Now" moves it to the end; the primary retires it for good.
 /// When every kind is retired the feature is done for this install.
+///
+/// DEBUG only: a forced kind (`-SupportSheetForce <kind>`,
+/// `SupportSheetForce`) is returned once per process whatever the gate, the
+/// flag and the fake data mode say, and nothing is ever written.
 @MainActor
 final class SupportSheetScheduler {
 
@@ -41,6 +45,8 @@ final class SupportSheetScheduler {
     private let isEnabledForProcess: Bool
     private let eligibility: any SupportSheetEligibilityProviding
     private let now: () -> Date
+    /// DEBUG `-SupportSheetForce <kind>`: shown once, nothing recorded.
+    private let forcedKind: SupportSheetKind?
 
     /// A sheet was presented in this process.
     private(set) var hasPresentedThisRun = false
@@ -48,13 +54,15 @@ final class SupportSheetScheduler {
     /// - Parameters:
     ///   - isEnabledForProcess: `false` in a unit-test host and in the DEBUG
     ///     fake data mode: nothing is shown nor written.
+    ///   - forcedKind: the DEBUG force argument's kind (`nil` in Release).
     init(
         store: SupportSheetStoring,
         launchCounter: any LaunchCounting,
         featureFlags: FeatureFlags = .shared,
         isEnabledForProcess: Bool,
         eligibility: any SupportSheetEligibilityProviding,
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        forcedKind: SupportSheetKind? = nil
     ) {
         self.store = store
         self.launchCounter = launchCounter
@@ -62,7 +70,12 @@ final class SupportSheetScheduler {
         self.isEnabledForProcess = isEnabledForProcess
         self.eligibility = eligibility
         self.now = now
+        self.forcedKind = forcedKind
     }
+
+    /// Whether this scheduler may write to its store: never while a kind is
+    /// forced, nor outside an eligible process.
+    private var canRecord: Bool { isEnabledForProcess && forcedKind == nil }
 
     // MARK: - Lifecycle
 
@@ -70,7 +83,7 @@ final class SupportSheetScheduler {
     /// this code), whatever the flag says, so the 3 days are already counted
     /// when it turns ON.
     func recordFirstSeenIfNeeded() {
-        guard isEnabledForProcess else { return }
+        guard canRecord else { return }
         var state = store.load()
         guard state.firstSeenAt == nil else { return }
         state.firstSeenAt = now()
@@ -80,6 +93,11 @@ final class SupportSheetScheduler {
     /// The kind to show now, or `nil` (gate closed, nothing eligible). Changes
     /// no state: call `didPresent(_:)` once it is on screen.
     func nextKind() async -> SupportSheetKind? {
+        if let forcedKind {
+            guard !hasPresentedThisRun else { return nil }
+            Log.print.info("[SupportSheets] Forced \(forcedKind.rawValue, privacy: .public)")
+            return forcedKind
+        }
         guard featureFlags.isEnabled(.supportSheets), isEnabledForProcess, !hasPresentedThisRun,
               launchCounter.hasRegisteredLaunch else { return nil }
         let state = store.load()
@@ -104,19 +122,19 @@ final class SupportSheetScheduler {
     /// The sheet of `kind` is on screen.
     func didPresent(_ kind: SupportSheetKind) {
         hasPresentedThisRun = true
-        guard isEnabledForProcess else { return }
+        guard canRecord else { return }
         store.save(Self.presenting(kind, in: store.load(), launchCount: launchCounter.launchCount, now: now()))
     }
 
     /// "Not Now" on either step.
     func notNow(_ kind: SupportSheetKind) {
-        guard isEnabledForProcess else { return }
+        guard canRecord else { return }
         store.save(Self.notNow(kind, in: store.load()))
     }
 
     /// The primary of step 2: retired for good.
     func primaryTapped(_ kind: SupportSheetKind) {
-        guard isEnabledForProcess else { return }
+        guard canRecord else { return }
         store.save(Self.primary(kind, in: store.load()))
     }
 

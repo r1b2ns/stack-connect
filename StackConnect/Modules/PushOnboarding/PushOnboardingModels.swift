@@ -117,6 +117,8 @@ enum PushOnboardingOrigin: String, Equatable, Sendable {
     /// Over the Home, once, for people who completed the onboarding before
     /// the push pages existed (`PushUpdatePromptViewModel`).
     case update
+    /// "See Plans" on the `pushPlan` support sheet (`SupportSheetCoordinator`).
+    case supportSheet = "support_sheet"
 
     /// Close at the top of every page.
     var canClose: Bool { self != .onboarding }

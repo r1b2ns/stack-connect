@@ -105,6 +105,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case appsPermissionPicker = "apps_permission_picker"
     case license = "license"
     case tipJar = "tip_jar"
+    /// A support sheet shown at launch (`Modules/SupportSheet`), with `kind`
+    /// (`SupportSheetKind` raw value) and `step` (1 or 2).
+    case supportSheet = "support_sheet"
     /// Settings › Privacy › Audit and its screens (flag `networkAudit`).
     case networkAudit = "network_audit"
     case networkAuditDetail = "network_audit_detail"

@@ -53,12 +53,14 @@ final class SpySupportSheetViewBuilder: SupportSheetViewBuilding {
     private(set) var kinds: [SupportSheetKind] = []
     var notNow: (() -> Void)?
     var primary: (() -> Void)?
+    var close: (() -> Void)?
 
     func makeSupportSheet(kind: SupportSheetKind, onNotNow: @escaping () -> Void,
-                          onPrimary: @escaping () -> Void) -> AnyView {
+                          onPrimary: @escaping () -> Void, onClose: @escaping () -> Void) -> AnyView {
         kinds.append(kind)
         notNow = onNotNow
         primary = onPrimary
+        close = onClose
         return AnyView(EmptyView())
     }
 }
