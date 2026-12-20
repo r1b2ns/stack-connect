@@ -1,36 +1,36 @@
 {
-  "version": "2.7.0",
+  "version": "3.0.0",
   "title": "新功能",
   "highlights": [
     {
-      "icon": "dot.radiowaves.left.and.right",
-      "color": "green",
-      "title": "即時 CI",
-      "description": "在鎖定畫面和動態島上即時追蹤 GitHub 與 GitLab 的 CI 執行，並直接在那裡核准或拒絕等待中的部署。"
-    },
-    {
       "icon": "bell.badge.fill",
       "color": "orange",
-      "title": "程式碼提醒",
-      "description": "接收 GitHub 與 GitLab 的 pull request 審查、執行失敗、發行版本與部署的通知，並直接在通知中核准或拒絕等待中的部署。"
+      "title": "StackConnect Push",
+      "description": "全新訂閱方案，即時提醒你 App 與程式碼的動態：建置、App 審查、TestFlight、營收、pull request、部署，以及 GitHub 的新星號。"
     },
     {
-      "icon": "checkmark.seal.fill",
+      "icon": "dot.radiowaves.left.and.right",
+      "color": "green",
+      "title": "在鎖定畫面即時追蹤",
+      "description": "在鎖定畫面和動態島上即時追蹤 CI 執行與 App 審查，並直接在那裡核准或拒絕等待中的部署。"
+    },
+    {
+      "icon": "square.grid.2x2.fill",
       "color": "blue",
-      "title": "即時 App 審查",
-      "description": "在鎖定畫面上追蹤 App 的審查進度，狀態一有變化就會收到提醒。"
+      "title": "「現在」標籤頁",
+      "description": "依你的方式排列的小工具面板：發行版本、評分、pull request、CI 狀態、穩定性、Beta 意見回饋等。"
     },
     {
-      "icon": "dollarsign.circle.fill",
-      "color": "mint",
-      "title": "收入提醒",
-      "description": "購買、新訂閱、續訂、退款、取消與帳單問題一發生就會通知你。"
+      "icon": "folder.fill",
+      "color": "purple",
+      "title": "專案",
+      "description": "將每個產品的 App、Firebase 專案與儲存庫集中在同一處，並有專屬圖示與最愛。"
     },
     {
-      "icon": "ladybug.fill",
-      "color": "red",
-      "title": "錯誤修正",
-      "description": "修正了多個錯誤，以提升穩定性與效能。"
+      "icon": "chevron.left.forwardslash.chevron.right",
+      "color": "indigo",
+      "title": "程式碼功能更豐富",
+      "description": "在 GitHub、GitLab 與 Azure DevOps 上瀏覽儲存庫、管理 issue、審查並合併 pull request，以及建立標籤與發行版本。"
     }
   ]
 }

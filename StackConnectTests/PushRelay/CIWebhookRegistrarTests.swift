@@ -356,6 +356,30 @@ final class CIWebhookRegistrarTests: XCTestCase {
         XCTAssertTrue(message.contains("Webhooks"))
     }
 
+    // Regression: an App Attest failure read "StackConnect's push service
+    // didn't answer", though the push service was never reached.
+    func testAttestationFailureHasItsOwnMessageNotTheGenericOne() {
+        let message = CIWebhookError.relay(.attestationFailed).message
+        let generic = CIWebhookError.relay(.server(statusCode: 500)).message
+
+        XCTAssertEqual(message, PushRelayError.attestationFailedMessage)
+        XCTAssertNotEqual(message, generic)
+        XCTAssertFalse(PushRelayError.attestationFailedMessage.isEmpty)
+        XCTAssertNotEqual(PushRelayError.attestationFailedMessage, generic)
+    }
+
+    func testAttestationFailureKeepsTheTryAgainAction() {
+        XCTAssertTrue(CIWebhookError.relay(.attestationFailed).isRetryable)
+    }
+
+    func testAttestationFailureMessageIsSharedByEveryPushScreen() {
+        let expected = PushRelayError.attestationFailedMessage
+
+        XCTAssertEqual(AppStorePushError.relay(.attestationFailed).message, expected)
+        XCTAssertEqual(AppStorePushSettingsViewModel.revenueMessage(for: .relay(.attestationFailed)), expected)
+        XCTAssertEqual(GooglePlayRevenueAlertError.relay(.attestationFailed).message, expected)
+    }
+
     private func setUpTransport() {
         transport = StubCodeHostTransport()
     }

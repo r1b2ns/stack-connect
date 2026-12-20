@@ -1,36 +1,36 @@
 {
-  "version": "2.7.0",
+  "version": "3.0.0",
   "title": "Novidades",
   "highlights": [
     {
-      "icon": "dot.radiowaves.left.and.right",
-      "color": "green",
-      "title": "CI em direto",
-      "description": "Acompanhe as suas execuções de CI do GitHub e do GitLab em direto no ecrã bloqueado e na Dynamic Island, e aprove ou rejeite uma implementação pendente aí mesmo."
-    },
-    {
       "icon": "bell.badge.fill",
       "color": "orange",
-      "title": "Alertas de código",
-      "description": "Receba avisos de revisões de pull requests, execuções com falha, versões e implementações do GitHub e do GitLab, e aprove ou rejeite uma implementação pendente diretamente na notificação."
+      "title": "StackConnect Push",
+      "description": "Uma nova subscrição de alertas em tempo real sobre as suas apps e o seu código: builds, revisão da app, TestFlight, receitas, pull requests, implementações e novas estrelas no GitHub."
     },
     {
-      "icon": "checkmark.seal.fill",
+      "icon": "dot.radiowaves.left.and.right",
+      "color": "green",
+      "title": "Em direto no ecrã bloqueado",
+      "description": "Acompanhe as suas execuções de CI e a revisão da sua app em direto no ecrã bloqueado e na Dynamic Island, e aprove ou rejeite uma implementação pendente aí mesmo."
+    },
+    {
+      "icon": "square.grid.2x2.fill",
       "color": "blue",
-      "title": "Revisão da app em direto",
-      "description": "Acompanhe a revisão da sua app no ecrã bloqueado e receba um alerta assim que o estado mudar."
+      "title": "O separador Agora",
+      "description": "Um painel de widgets organizado à sua maneira: versões, classificações, pull requests, estado do CI, estabilidade, feedback de beta e muito mais."
     },
     {
-      "icon": "dollarsign.circle.fill",
-      "color": "mint",
-      "title": "Alertas de receita",
-      "description": "Receba avisos de compras, novas subscrições, renovações, reembolsos, cancelamentos e problemas de faturação assim que acontecem."
+      "icon": "folder.fill",
+      "color": "purple",
+      "title": "Projetos",
+      "description": "Reúna num só sítio as apps, os projetos do Firebase e os repositórios de cada produto, com ícone próprio e favoritos."
     },
     {
-      "icon": "ladybug.fill",
-      "color": "red",
-      "title": "Correções de Erros",
-      "description": "Foram corrigidos vários erros para melhorar a estabilidade e o desempenho."
+      "icon": "chevron.left.forwardslash.chevron.right",
+      "color": "indigo",
+      "title": "Mais para o seu código",
+      "description": "Explore repositórios, faça a gestão de issues, reveja e faça merge de pull requests, e crie tags e versões no GitHub, GitLab e Azure DevOps."
     }
   ]
 }

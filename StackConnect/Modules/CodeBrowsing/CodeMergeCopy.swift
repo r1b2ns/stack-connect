@@ -348,6 +348,63 @@ enum CodeMergeCopy {
         }
     }
 
+    // MARK: Bypass
+
+    /// The switch merging without waiting for the requirements.
+    static func bypassToggle(_ host: CodeHostKind) -> String {
+        if host == .azureDevOps {
+            return String(localized: "code.merge.bypass.toggle.azure", defaultValue: "Complete without waiting for policies to be met (bypass policies)",
+                          comment: "Pull request merge sheet, Azure DevOps: switch completing the pull request even though its branch policies aren't met. Shown in red: it overrides the repository's rules.")
+        }
+        return String(localized: "code.merge.bypass.toggle", defaultValue: "Merge without waiting for requirements to be met (bypass rules)",
+                      comment: "Pull request merge sheet, GitHub: switch merging even though the branch rules (checks, approvals) aren't met. Shown in red: it overrides the repository's rules.")
+    }
+
+    /// Under the switch, once on: what the bypass ignores and that it is
+    /// recorded.
+    static func bypassWarning(_ host: CodeHostKind) -> String {
+        if host == .azureDevOps {
+            return String(localized: "code.merge.bypass.warning.azure", defaultValue: "The policies marked above will be ignored. Azure DevOps records the bypass and your reason on the pull request.",
+                          comment: "Pull request merge sheet, Azure DevOps: warning once the bypass switch is on. The blocked policies are listed above it.")
+        }
+        return String(localized: "code.merge.bypass.warning", defaultValue: "The requirements marked above will be ignored. GitHub records the bypass in the repository's audit log.",
+                      comment: "Pull request merge sheet, GitHub: warning once the bypass switch is on. The unmet requirements (checks, approvals) are listed above it.")
+    }
+
+    static let bypassReasonHeader = String(localized: "code.merge.bypass.reason.header", defaultValue: "Reason for Bypassing",
+                                           comment: "Pull request merge sheet, Azure DevOps: header of the field with the reason for bypassing the branch policies.")
+    static let bypassReasonPlaceholder = String(localized: "code.merge.bypass.reason.placeholder", defaultValue: "Required by Azure DevOps",
+                                                comment: "Pull request merge sheet, Azure DevOps: placeholder of the required field with the reason for bypassing the branch policies.")
+
+    /// The sheet's Merge while bypassing.
+    static func bypassConfirmTitle(_ host: CodeHostKind) -> String {
+        if host == .azureDevOps {
+            return String(localized: "code.merge.bypass.confirm.azure", defaultValue: "Complete, Bypassing Policies",
+                          comment: "Pull request merge sheet, Azure DevOps: the confirm button once the bypass switch is on. Complete is Azure DevOps' word for merging.")
+        }
+        return String(localized: "code.merge.bypass.confirm", defaultValue: "Merge, Bypassing Rules",
+                      comment: "Pull request merge sheet, GitHub: the merge button once the bypass switch is on.")
+    }
+
+    /// The confirmation before a merge bypassing the rules.
+    static func bypassConfirmation(_ reference: String, target: String, host: CodeHostKind) -> StackConfirmation {
+        let title: String
+        let message: String
+        if host == .azureDevOps {
+            title = String(localized: "code.merge.bypass.alert.title.azure", defaultValue: "Bypass the policies?",
+                           comment: "Pull request merge sheet, Azure DevOps: title of the confirmation before completing while bypassing the branch policies.")
+            message = String(localized: "code.merge.bypass.alert.message.azure", defaultValue: "\(reference) will be completed into \(target) although its policies aren't met. Azure DevOps records this bypass with your reason.",
+                             comment: "Pull request merge sheet, Azure DevOps: confirmation before bypassing the branch policies. Arguments: the pull request's reference (e.g. !47), the target branch.")
+        } else {
+            title = String(localized: "code.merge.bypass.alert.title", defaultValue: "Bypass the rules?",
+                           comment: "Pull request merge sheet, GitHub: title of the confirmation before merging while bypassing the branch rules.")
+            message = String(localized: "code.merge.bypass.alert.message", defaultValue: "\(reference) will be merged into \(target) although its requirements aren't met. GitHub records this bypass.",
+                             comment: "Pull request merge sheet, GitHub: confirmation before bypassing the branch rules. Arguments: the pull request's reference (e.g. #47), the target branch.")
+        }
+        return StackConfirmation(title: title, message: message, confirmTitle: bypassConfirmTitle(host), isDestructive: true,
+                                 confirmIdentifier: "codeMerge.sheet.bypassConfirm")
+    }
+
     static let readOnlyNote = String(localized: "code.merge.readOnlyNote", defaultValue: "This token only reads. Tap Merge to see the permission it needs.",
                                      comment: "Pull request merge sheet: the token can't merge; the Merge button stays on and explains the permission needed.")
 
@@ -389,9 +446,22 @@ enum CodeMergeCopy {
     /// A refused merge: the head moved, the host's message, or the review
     /// copy.
     static func message(for error: CodePullRequestWriteError, host: CodeHostKind) -> String {
-        guard error == .headChanged else { return CodeReviewCopy.message(for: error, host: host) }
-        return String(localized: "code.merge.error.headChanged", defaultValue: "New commits were pushed. Reload and review them before merging.",
-                      comment: "Pull request merge sheet: the source branch moved since the pull request was read; nothing was merged.")
+        switch error {
+        case .headChanged:
+            return String(localized: "code.merge.error.headChanged", defaultValue: "New commits were pushed. Reload and review them before merging.",
+                          comment: "Pull request merge sheet: the source branch moved since the pull request was read; nothing was merged.")
+        case .bypassUnsupported:
+            return String(localized: "code.merge.error.bypassUnsupported", defaultValue: "This server can't merge while bypassing the rules. Nothing was merged.",
+                          comment: "Pull request merge sheet, GitHub Enterprise Server: the server has no merge that bypasses the branch rules; nothing was merged.")
+        case .mergeStillProcessing:
+            return String(localized: "code.merge.error.stillProcessing", defaultValue: "\(host.displayName) is still processing the merge. The pull request updates once it finishes.",
+                          comment: "Pull request merge sheet: the host accepted the merge but hadn't finished it yet. The placeholder is the host name, e.g. GitHub.")
+        case .mergeQueued:
+            return String(localized: "code.merge.error.queued", defaultValue: "\(host.displayName) added the pull request to the merge queue. It merges once the queue reaches it.",
+                          comment: "Pull request merge sheet: the host put the pull request in its merge queue instead of merging it now. The placeholder is the host name, e.g. GitHub.")
+        default:
+            return CodeReviewCopy.message(for: error, host: host)
+        }
     }
 
     // MARK: Read-only sheet

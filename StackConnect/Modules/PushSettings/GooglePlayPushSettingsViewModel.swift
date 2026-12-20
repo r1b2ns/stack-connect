@@ -10,6 +10,16 @@ protocol GooglePlayPushSettingsViewModelProtocol: ObservableObject {
     /// The relay status, the revenue categories and the Google Play
     /// accounts with their apps (from the device: no Google call).
     func load() async
+    /// "Activating your subscription…" › Try Again: the subscription is
+    /// reported again and the status read again.
+    func retryActivation() async
+    /// The subscription flow of the status section's "See plans".
+    func subscriptionFlowRequest() async -> PushSubscriptionFlowRequest
+    /// The one-time prompt after the subscription lapsed: remove the
+    /// webhooks (`removeWebhooks`), or keep them for 30 days.
+    func answerLapsePrompt(removeWebhooks: Bool) async
+    /// The webhook removal screen closed: the screen loads again.
+    func webhookRemovalClosed() async
     /// Reads again whether notifications are allowed (back from iOS
     /// Settings).
     func refreshNotificationAuthorization() async
@@ -114,6 +124,11 @@ struct GooglePlayPushSettingsUiState: Equatable {
     var isLoading = false
     var accounts: [GooglePlayPushAccountSection] = []
     var showsOwnerId = false
+    /// The subscription lapsed: "Remove webhooks" or "Keep for 30 days",
+    /// once per lapse.
+    var lapsePrompt: PushSettingsLapsePrompt?
+    /// "Remove Webhooks" answered: the removal screen shows.
+    var webhookRemoval: PushWebhookRemovalRequest?
     /// `/v1/alert-prefs`; `nil` until read.
     var alertPreferences: PushAlertPreferences?
     var alertPreferencesError: String?
@@ -200,6 +215,9 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
     private let storage: PersistentStorable
     private let service: GooglePlayRevenueAlertManaging
     private let relay: any PushRelayClienting
+    private let injectedAccess: (any PushAccessResolving)?
+    /// Built on first use (StoreKit, the sync and the stored accounts).
+    private lazy var access: any PushAccessResolving = injectedAccess ?? PushAccessResolver.live()
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
     private let notificationAuthorization: NotificationAuthorizationCenter
@@ -210,6 +228,7 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         storage: PersistentStorable? = nil,
         service: GooglePlayRevenueAlertManaging? = nil,
         relay: (any PushRelayClienting)? = nil,
+        access: (any PushAccessResolving)? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
@@ -224,6 +243,7 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         self.releaseAlertsSettings = releaseAlertsSettings ?? GooglePlayReleaseAlertsSettingsStore(storage: self.storage)
         self.service = service ?? GooglePlayRevenueAlertService.shared
         self.relay = relay ?? BackendEnvironment.pushRelay
+        self.injectedAccess = access
         self.keychain = keychain
         self.analytics = analytics
         self.notificationAuthorization = notificationAuthorization
@@ -258,12 +278,42 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         uiState.areNotificationsDenied = await notificationAuthorization.authorizationStatus() == .denied
     }
 
+    // MARK: - Subscription
+
+    func retryActivation() async {
+        guard uiState.status == .activating(isRetrying: false) else { return }
+        Log.print.info("[GooglePlayPushSettings] Activation retried")
+        uiState.status = .activating(isRetrying: true)
+        uiState.status = await loadStatus()
+    }
+
+    func subscriptionFlowRequest() async -> PushSubscriptionFlowRequest {
+        Log.print.info("[GooglePlayPushSettings] See plans tapped")
+        return await access.subscriptionFlowRequest()
+    }
+
+    func answerLapsePrompt(removeWebhooks: Bool) async {
+        uiState.lapsePrompt = nil
+        Log.print.info("[GooglePlayPushSettings] Lapse prompt answered: \(removeWebhooks ? "remove" : "keep", privacy: .public)")
+        guard removeWebhooks else { return }
+        uiState.webhookRemoval = PushWebhookRemovalRequest(remover: access.webhookRemover)
+    }
+
+    func webhookRemovalClosed() async {
+        uiState.webhookRemoval = nil
+        await load()
+    }
+
     private func loadStatus() async -> PushSettingsStatus {
         guard relay.isConfigured else { return .unavailable(message: PushRelayError.notConfiguredMessage) }
         guard relay.isRegistered else { return .notRegistered }
         do {
             let status = try await relay.deviceStatus()
-            return status.canPush ? .ready : .notEnabled(ownerId: status.ownerId)
+            let resolved = await access.status(for: status)
+            if uiState.lapsePrompt == nil, case .subscriptionRequired = resolved {
+                uiState.lapsePrompt = access.lapsePrompt(for: status)
+            }
+            return resolved
         } catch {
             let relayError = PushRelayError.from(error)
             Log.print.error("[GooglePlayPushSettings] Status not read: \(relayError.category, privacy: .public)")

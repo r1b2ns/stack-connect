@@ -11,6 +11,16 @@ protocol PushSettingsViewModelProtocol: ObservableObject {
     /// The relay status, the host's accounts' repositories and which ones
     /// are on.
     func load() async
+    /// "Activating your subscription…" › Try Again: the subscription is
+    /// reported again and the status read again.
+    func retryActivation() async
+    /// The subscription flow of the status section's "See plans".
+    func subscriptionFlowRequest() async -> PushSubscriptionFlowRequest
+    /// The one-time prompt after the subscription lapsed: remove the
+    /// webhooks (`removeWebhooks`), or keep them for 30 days.
+    func answerLapsePrompt(removeWebhooks: Bool) async
+    /// The webhook removal screen closed: the screen loads again.
+    func webhookRemovalClosed() async
     /// Reads again whether Live Activities are allowed (back from iOS
     /// Settings).
     func refreshActivitiesAuthorization()
@@ -41,13 +51,19 @@ protocol PushSettingsViewModelProtocol: ObservableObject {
 /// The device on the relay.
 enum PushSettingsStatus: Equatable {
     case loading
-    /// No repository turned on yet: the device registers with the first.
+    /// Not on the relay yet: notifications never allowed and no repository
+    /// turned on (the device registers with either).
     case notRegistered
     /// The relay delivers to this device.
     case ready
-    /// Registered, but the relay doesn't deliver to this owner yet (not on
-    /// its allowlist).
-    case notEnabled(ownerId: String)
+    /// Subscribed (StoreKit), but the relay doesn't deliver to this device
+    /// yet: "Activating your subscription…" with Try Again (`isRetrying`
+    /// while the report is in flight).
+    case activating(isRetrying: Bool)
+    /// Registered, without a subscription giving access: the paywall
+    /// ("See plans"). The owner id shows in DEBUG builds only (the relay's
+    /// allowlist).
+    case subscriptionRequired(ownerId: String)
     /// The relay couldn't be read.
     case unavailable(message: String)
 }
@@ -102,6 +118,11 @@ struct PushSettingsUiState: Equatable {
     /// DEBUG builds: the owner id is shown (with a copy button) to add it
     /// to the relay's allowlist by hand.
     var showsOwnerId = false
+    /// The subscription lapsed: "Remove webhooks" or "Keep for 30 days",
+    /// once per lapse.
+    var lapsePrompt: PushSettingsLapsePrompt?
+    /// "Remove Webhooks" answered: the removal screen shows.
+    var webhookRemoval: PushWebhookRemovalRequest?
     /// The code host alert categories (`/v1/alert-prefs`); `nil` until read
     /// (the device registers with the first repository).
     var alertPreferences: PushAlertPreferences?
@@ -262,6 +283,9 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
     private let keychain: KeyStorable
     private let service: CIPushSubscriptionManaging
     private let relay: any PushRelayClienting
+    private let injectedAccess: (any PushAccessResolving)?
+    /// Built on first use (StoreKit, the sync and the stored accounts).
+    private lazy var access: any PushAccessResolving = injectedAccess ?? PushAccessResolver.live()
     private let providers: (any CodeHostProviderMaking)?
     private let analytics: AnalyticsTracking
     private let areActivitiesEnabled: () -> Bool
@@ -278,6 +302,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         keychain: KeyStorable = KeychainStorable.shared,
         service: CIPushSubscriptionManaging? = nil,
         relay: (any PushRelayClienting)? = nil,
+        access: (any PushAccessResolving)? = nil,
         providers: (any CodeHostProviderMaking)? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         areActivitiesEnabled: @escaping () -> Bool = { ActivityAuthorizationInfo().areActivitiesEnabled },
@@ -292,6 +317,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         self.keychain = keychain
         self.service = service ?? CIPushSubscriptionService.shared
         self.relay = relay ?? BackendEnvironment.pushRelay
+        self.injectedAccess = access
         self.providers = providers
         self.analytics = analytics
         self.areActivitiesEnabled = areActivitiesEnabled
@@ -406,12 +432,42 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         }
     }
 
+    // MARK: - Subscription
+
+    func retryActivation() async {
+        guard uiState.status == .activating(isRetrying: false) else { return }
+        Log.print.info("[PushSettings] Activation retried")
+        uiState.status = .activating(isRetrying: true)
+        uiState.status = await loadStatus()
+    }
+
+    func subscriptionFlowRequest() async -> PushSubscriptionFlowRequest {
+        Log.print.info("[PushSettings] See plans tapped")
+        return await access.subscriptionFlowRequest()
+    }
+
+    func answerLapsePrompt(removeWebhooks: Bool) async {
+        uiState.lapsePrompt = nil
+        Log.print.info("[PushSettings] Lapse prompt answered: \(removeWebhooks ? "remove" : "keep", privacy: .public)")
+        guard removeWebhooks else { return }
+        uiState.webhookRemoval = PushWebhookRemovalRequest(remover: access.webhookRemover)
+    }
+
+    func webhookRemovalClosed() async {
+        uiState.webhookRemoval = nil
+        await load()
+    }
+
     private func loadStatus() async -> PushSettingsStatus {
         guard relay.isConfigured else { return .unavailable(message: PushRelayError.notConfiguredMessage) }
         guard relay.isRegistered else { return .notRegistered }
         do {
             let status = try await relay.deviceStatus()
-            return status.canPush ? .ready : .notEnabled(ownerId: status.ownerId)
+            let resolved = await access.status(for: status)
+            if uiState.lapsePrompt == nil, case .subscriptionRequired = resolved {
+                uiState.lapsePrompt = access.lapsePrompt(for: status)
+            }
+            return resolved
         } catch {
             let relayError = PushRelayError.from(error)
             Log.print.error("[PushSettings] Status not read: \(relayError.category, privacy: .public)")

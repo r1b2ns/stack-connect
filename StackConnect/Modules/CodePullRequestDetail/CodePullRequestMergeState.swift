@@ -210,6 +210,13 @@ struct CodeMergeSheetState: Equatable {
     /// "This token only reads", over the merge sheet.
     var tokenFlow = CodeReadOnlyTokenFlow()
     var result: CodeMergeResult?
+    /// "Merge without waiting for requirements to be met": off each time
+    /// the sheet opens, never stored.
+    var bypassRules = false
+    /// Azure DevOps: why the policies are bypassed (required there).
+    var bypassReason = ""
+    /// Merge was tapped with the bypass on: the confirmation is showing.
+    var isConfirmingBypass = false
 }
 
 // MARK: - UiState
@@ -226,6 +233,9 @@ struct CodePullRequestMergeUiState {
     /// The token is known to only read: the sheet says so, Merge stays on
     /// and opens "This token only reads".
     var isKnownReadOnly = false
+    /// The server can't merge bypassing the rules (GitHub Enterprise Server
+    /// without the asynchronous merge): not offered this session.
+    var isBypassUnsupported = false
     var sheet: CodeMergeSheetState
 
     init(repository: CodeRepository, account: AccountModel, detail: CodePullRequestDetail) {
@@ -280,11 +290,38 @@ struct CodePullRequestMergeUiState {
     /// stays on (turning it off wouldn't keep the branch).
     var isDeletionHostManaged: Bool { host == .github && detail.deletesSourceBranchByDefault }
 
-    /// Merge is enabled: nothing blocks, nothing in flight, not merged yet.
-    var canMerge: Bool { canShowMerge && !isBlocked && !sheet.isMerging && sheet.result == nil }
+    // MARK: Bypass
+
+    /// The sheet offers "Merge without waiting for requirements to be met":
+    /// blocked only by requirements a bypass skips, and the host lets the
+    /// viewer try (`CodePullRequestDetail.offersMergeBypass(on:)`; never on
+    /// GitLab, never for conflicts or a draft).
+    var offersBypass: Bool {
+        canShowMerge && isBlocked && !isBypassUnsupported && detail.offersMergeBypass(on: host)
+    }
+
+    /// The bypass switch is on (and still offered).
+    var isBypassing: Bool { offersBypass && sheet.bypassRules }
+
+    /// Azure DevOps asks for a reason to bypass its policies.
+    var requiresBypassReason: Bool { isBypassing && host == .azureDevOps }
+
+    /// The reason without surrounding blanks; `nil` when blank.
+    var trimmedBypassReason: String? {
+        let text = sheet.bypassReason.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
+
+    /// Merge is enabled: nothing blocks (or every block is bypassed, with
+    /// the reason Azure DevOps asks for), nothing in flight, not merged yet.
+    var canMerge: Bool {
+        guard canShowMerge, !sheet.isMerging, sheet.result == nil else { return false }
+        guard isBlocked else { return true }
+        return isBypassing && (!requiresBypassReason || trimmedBypassReason != nil)
+    }
 
     /// What Merge sends: the title / message only when edited (else the
-    /// host's own), the head the user saw.
+    /// host's own), the head the user saw, the bypass when switched on.
     var options: CodeMergeOptions {
         let method = sheet.method
         let defaultTitle = CodeMergeDefaults.title(for: method, detail: detail, repository: repository)
@@ -294,7 +331,9 @@ struct CodePullRequestMergeUiState {
         return CodeMergeOptions(
             method: method, title: title, message: message,
             deleteSourceBranch: canDeleteSourceBranch && (sheet.deleteSourceBranch || isDeletionHostManaged),
-            expectedHeadSHA: detail.headSHA
+            expectedHeadSHA: detail.headSHA,
+            bypassRules: isBypassing,
+            bypassReason: requiresBypassReason ? trimmedBypassReason : nil
         )
     }
 }

@@ -1,36 +1,36 @@
 {
-  "version": "2.7.0",
+  "version": "3.0.0",
   "title": "Nouveautés",
   "highlights": [
     {
-      "icon": "dot.radiowaves.left.and.right",
-      "color": "green",
-      "title": "CI en direct",
-      "description": "Suivez vos exécutions CI GitHub et GitLab en direct sur l’écran verrouillé et dans la Dynamic Island, et approuvez ou rejetez un déploiement en attente directement depuis celui-ci."
-    },
-    {
       "icon": "bell.badge.fill",
       "color": "orange",
-      "title": "Alertes de code",
-      "description": "Soyez averti des revues de pull requests, des exécutions en échec, des versions et des déploiements GitHub et GitLab, et approuvez ou rejetez un déploiement en attente depuis la notification."
+      "title": "StackConnect Push",
+      "description": "Un nouvel abonnement pour des alertes en temps réel sur vos apps et votre code : builds, examen de l’app, TestFlight, revenus, pull requests, déploiements et nouvelles étoiles GitHub."
     },
     {
-      "icon": "checkmark.seal.fill",
+      "icon": "dot.radiowaves.left.and.right",
+      "color": "green",
+      "title": "En direct sur l’écran verrouillé",
+      "description": "Suivez vos exécutions CI et l’examen de votre app en direct sur l’écran verrouillé et dans la Dynamic Island, et approuvez ou rejetez un déploiement en attente directement depuis celui-ci."
+    },
+    {
+      "icon": "square.grid.2x2.fill",
       "color": "blue",
-      "title": "Examen de l’app en direct",
-      "description": "Suivez l’examen de votre app sur l’écran verrouillé et recevez une alerte dès que son statut change."
+      "title": "L’onglet Maintenant",
+      "description": "Un tableau de widgets à organiser comme vous le souhaitez : versions, notes, pull requests, santé de la CI, stabilité, retours bêta et plus encore."
     },
     {
-      "icon": "dollarsign.circle.fill",
-      "color": "mint",
-      "title": "Alertes de revenus",
-      "description": "Soyez averti des achats, nouveaux abonnements, renouvellements, remboursements, résiliations et problèmes de facturation dès qu’ils se produisent."
+      "icon": "folder.fill",
+      "color": "purple",
+      "title": "Projets",
+      "description": "Regroupez au même endroit les apps, les projets Firebase et les dépôts de chaque produit, avec leur propre icône et leurs favoris."
     },
     {
-      "icon": "ladybug.fill",
-      "color": "red",
-      "title": "Corrections de bugs",
-      "description": "Plusieurs bugs ont été corrigés pour améliorer la stabilité et les performances."
+      "icon": "chevron.left.forwardslash.chevron.right",
+      "color": "indigo",
+      "title": "Plus pour votre code",
+      "description": "Parcourez vos dépôts, gérez les issues, relisez et fusionnez les pull requests, et créez des tags et des versions sur GitHub, GitLab et Azure DevOps."
     }
   ]
 }

@@ -100,6 +100,13 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
             onSheetDismiss: { viewModel.tokenSheetDidDismiss() },
             onTokenUpdateFinished: { Task { await viewModel.tokenUpdateDidFinish() } }
         )
+        // "See plans" (no subscription) and the one-time prompt after the
+        // subscription lapsed; back from the flow, the status is read again.
+        .pushSettingsAccess(coordinator: coordinator, lapsePrompt: viewModel.uiState.lapsePrompt,
+                            onLapseAnswer: { remove in Task { await viewModel.answerLapsePrompt(removeWebhooks: remove) } },
+                            webhookRemoval: viewModel.uiState.webhookRemoval,
+                            onWebhookRemovalClosed: { Task { await viewModel.webhookRemovalClosed() } },
+                            onFlowFinished: { Task { await viewModel.load() } })
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
         // Back from iOS Settings: Live Activities or notifications may be
@@ -128,7 +135,10 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
 
     private func buildStatusSection() -> some View {
         PushSettingsStatusSection(status: viewModel.uiState.status, showsOwnerId: viewModel.uiState.showsOwnerId,
-                                  onCopyOwnerId: { coordinator.copyToPasteboard($0) })
+                                  onCopyOwnerId: { coordinator.copyToPasteboard($0) },
+                                  onRetryActivation: { Task { await viewModel.retryActivation() } },
+                                  onSubscribe: { Task { coordinator.presentSubscriptionFlow(await viewModel.subscriptionFlowRequest()) } },
+                                  onRetry: { Task { await viewModel.load() } })
     }
 
     /// The code host alerts (once the device is on the relay): whether

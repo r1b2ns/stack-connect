@@ -39,7 +39,7 @@ final class PushOnboardingCloseTests: XCTestCase {
     // MARK: - First page
 
     func testEveryOriginStartsOnTheFirstPageWithoutBack() async {
-        for origin in [PushOnboardingOrigin.onboarding, .pushSettings, .update] {
+        for origin in [PushOnboardingOrigin.onboarding, .pushSettings, .update, .supportSheet] {
             let sut = makeSUT(origin: origin)
             await sut.start()
 
@@ -61,10 +61,11 @@ final class PushOnboardingCloseTests: XCTestCase {
         XCTAssertTrue(closeTaps.isEmpty)
     }
 
-    /// Close on any page before subscribing ends as declined.
+    /// Close on any page before subscribing (the permission page
+    /// included: it comes before the paywall) ends as declined.
     func testCloseFromAnyPageBeforeSubscribingEndsDeclined() async {
-        for origin in [PushOnboardingOrigin.pushSettings, .update] {
-            for pagesForward in 0...3 {
+        for origin in [PushOnboardingOrigin.pushSettings, .update, .supportSheet] {
+            for pagesForward in 0...4 {
                 let sut = makeSUT(origin: origin)
                 await sut.start()
                 for _ in 0..<pagesForward { await sut.primary() }
@@ -77,7 +78,7 @@ final class PushOnboardingCloseTests: XCTestCase {
                 XCTAssertEqual(sut.uiState.result, .declined, "\(origin.rawValue) \(step.rawValue)")
             }
         }
-        XCTAssertEqual(closeTaps.count, 8)
+        XCTAssertEqual(closeTaps.count, 15)
     }
 
     /// Past the purchase the subscription exists: Close ends subscribed, so
@@ -85,8 +86,8 @@ final class PushOnboardingCloseTests: XCTestCase {
     func testCloseAfterSubscribingEndsSubscribed() async {
         let sut = makeSUT()
         await sut.start()
-        for _ in 0..<4 { await sut.primary() }
-        XCTAssertEqual(sut.uiState.step, .permission)
+        for _ in 0..<5 { await sut.primary() } // … permission allowed, bought
+        XCTAssertEqual(sut.uiState.step, .configure)
 
         sut.close()
 
@@ -118,9 +119,12 @@ final class PushOnboardingCloseTests: XCTestCase {
     func testPaywallReportsTheUpdateSource() async {
         let sut = makeSUT(origin: .update)
         await sut.start()
-        for _ in 0..<3 { await sut.primary() }
+        for _ in 0..<4 { await sut.primary() } // … permission allowed
+        XCTAssertEqual(sut.uiState.step, .paywall)
 
-        let paywall = analytics.trackedEvents.last { $0.name == AnalyticsEventName.screenView }
-        XCTAssertEqual(paywall?.parameters[AnalyticsParameterKey.source], .string("update"))
+        let screens = analytics.trackedEvents.filter { $0.name == AnalyticsEventName.screenView }
+        XCTAssertEqual(screens.last?.parameters[AnalyticsParameterKey.source], .string("update"))
+        let permission = screens.first { $0.parameters[AnalyticsParameterKey.screenName] == .string("onboarding_push_permission") }
+        XCTAssertEqual(permission?.parameters[AnalyticsParameterKey.source], .string("update"), "The permission page too")
     }
 }

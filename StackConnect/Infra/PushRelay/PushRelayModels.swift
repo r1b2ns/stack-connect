@@ -77,11 +77,115 @@ struct PushRelayDeviceStatus: Codable, Equatable, Sendable {
     /// The relay holds the app review Live Activity's push-to-start token
     /// (Phase 4). `false` when an older relay leaves it out.
     var hasReviewPushToStartToken = false
+    /// The relay holds an App Attest key for this device. `false` when an
+    /// older relay leaves it out.
+    var attested = false
+    /// The relay will refuse this device's write calls until it attests
+    /// (`POST /v1/devices/me/attest`). `false` when an older relay leaves it
+    /// out.
+    var needsAttestation = false
+    /// The owner's push subscription; `nil` without one (or from an older
+    /// relay).
+    var entitlement: PushRelayEntitlement?
+}
+
+/// `entitlement` of `GET /v1/devices/me`: the owner's push subscription as
+/// the relay last saw it (App Store Server Notifications). Dates are unix
+/// seconds on the wire.
+struct PushRelayEntitlement: Codable, Equatable, Sendable {
+    /// `active`, `grace`, `billing_retry`, `expired`, `revoked`, ...
+    let status: String
+    var productId: String?
+    var expiresAt: Date?
+    var graceUntil: Date?
+    var autoRenew: Bool?
+    var lapsedAt: Date?
+
+    private enum CodingKeys: String, CodingKey {
+        case status, productId, expiresAt, graceUntil, autoRenew, lapsedAt
+    }
+
+    init(status: String, productId: String? = nil, expiresAt: Date? = nil, graceUntil: Date? = nil,
+         autoRenew: Bool? = nil, lapsedAt: Date? = nil) {
+        self.status = status
+        self.productId = productId
+        self.expiresAt = expiresAt
+        self.graceUntil = graceUntil
+        self.autoRenew = autoRenew
+        self.lapsedAt = lapsedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        func date(_ key: CodingKeys) -> Date? {
+            (try? container.decodeIfPresent(Double.self, forKey: key)).flatMap { $0 }.map { Date(timeIntervalSince1970: $0) }
+        }
+        self.init(status: try container.decode(String.self, forKey: .status),
+                  productId: try? container.decodeIfPresent(String.self, forKey: .productId),
+                  expiresAt: date(.expiresAt),
+                  graceUntil: date(.graceUntil),
+                  autoRenew: try? container.decodeIfPresent(Bool.self, forKey: .autoRenew),
+                  lapsedAt: date(.lapsedAt))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(status, forKey: .status)
+        try container.encodeIfPresent(productId, forKey: .productId)
+        try container.encodeIfPresent(expiresAt?.timeIntervalSince1970, forKey: .expiresAt)
+        try container.encodeIfPresent(graceUntil?.timeIntervalSince1970, forKey: .graceUntil)
+        try container.encodeIfPresent(autoRenew, forKey: .autoRenew)
+        try container.encodeIfPresent(lapsedAt?.timeIntervalSince1970, forKey: .lapsedAt)
+    }
+}
+
+extension PushRelayEntitlement {
+    /// The subscription no longer gives access and the relay recorded when
+    /// it stopped (`lapsedAt`): the one-time "Remove webhooks / Keep for 30
+    /// days" prompt of Settings › Push.
+    var hasLapsed: Bool { lapsedAt != nil && !Self.accessStatuses.contains(status) }
+
+    /// The states in which the subscription gives access.
+    static let accessStatuses: Set<String> = ["active", "grace"]
+}
+
+/// `POST /v1/entitlements`: the owner the device belongs to now, whether
+/// it may receive pushes and its subscription (`nil` without one).
+struct PushRelayEntitlementReport: Decodable, Equatable, Sendable {
+    /// The most transactions one report carries (the relay's limit).
+    static let maxTransactions = 10
+
+    let ownerId: String
+    let canPush: Bool
+    var entitlement: PushRelayEntitlement?
+    /// The relay moved the device to another owner (set by the client, not
+    /// on the wire).
+    var ownerChanged = false
+
+    private enum CodingKeys: String, CodingKey {
+        case ownerId, canPush, entitlement
+    }
+
+    init(ownerId: String, canPush: Bool, entitlement: PushRelayEntitlement? = nil, ownerChanged: Bool = false) {
+        self.ownerId = ownerId
+        self.canPush = canPush
+        self.entitlement = entitlement
+        self.ownerChanged = ownerChanged
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(ownerId: try container.decode(String.self, forKey: .ownerId),
+                  canPush: try container.decode(Bool.self, forKey: .canPush),
+                  // A malformed entitlement never fails the whole answer.
+                  entitlement: (try? container.decodeIfPresent(PushRelayEntitlement.self, forKey: .entitlement)) ?? nil)
+    }
 }
 
 extension PushRelayDeviceStatus {
     private enum CodingKeys: String, CodingKey {
         case ownerId, deviceId, environment, canPush, hasPushToStartToken, hasAlertToken, hasReviewPushToStartToken
+        case attested, needsAttestation, entitlement
     }
 
     init(from decoder: Decoder) throws {
@@ -92,7 +196,11 @@ extension PushRelayDeviceStatus {
                   canPush: try container.decode(Bool.self, forKey: .canPush),
                   hasPushToStartToken: try container.decode(Bool.self, forKey: .hasPushToStartToken),
                   hasAlertToken: try container.decodeIfPresent(Bool.self, forKey: .hasAlertToken) ?? false,
-                  hasReviewPushToStartToken: try container.decodeIfPresent(Bool.self, forKey: .hasReviewPushToStartToken) ?? false)
+                  hasReviewPushToStartToken: try container.decodeIfPresent(Bool.self, forKey: .hasReviewPushToStartToken) ?? false,
+                  attested: (try? container.decodeIfPresent(Bool.self, forKey: .attested)) ?? false,
+                  needsAttestation: (try? container.decodeIfPresent(Bool.self, forKey: .needsAttestation)) ?? false,
+                  // A malformed entitlement never fails the whole status.
+                  entitlement: (try? container.decodeIfPresent(PushRelayEntitlement.self, forKey: .entitlement)) ?? nil)
     }
 }
 
@@ -401,11 +509,15 @@ enum PushRelayError: Error, Equatable, Sendable {
     case offline
     case network
     case invalidResponse
+    /// App Attest couldn't prove this device to the relay (Apple's server
+    /// unavailable, a key the relay refused even after a new one). Worth a
+    /// retry later.
+    case attestationFailed
 
     /// Worth a retry later as is.
     var isRetryable: Bool {
         switch self {
-        case .rateLimited, .server, .offline, .network: return true
+        case .rateLimited, .server, .offline, .network, .attestationFailed: return true
         case .notConfigured, .notRegistered, .unauthorized, .notFound, .notSupported, .rejected, .invalidResponse: return false
         }
     }
@@ -424,6 +536,7 @@ enum PushRelayError: Error, Equatable, Sendable {
         case .offline:         return "offline"
         case .network:         return "network"
         case .invalidResponse: return "invalid_response"
+        case .attestationFailed: return "attestation_failed"
         }
     }
 
@@ -458,6 +571,15 @@ extension PushRelayError {
     static var notConfiguredMessage: String {
         String(localized: "Push isn't configured in this build of StackConnect.",
                comment: "Settings › Push: the build has no push relay address, so push can't be turned on.")
+    }
+
+    /// Shown wherever a push service call fails because this device couldn't
+    /// prove to Apple that it runs a genuine copy of the app (App Attest):
+    /// the push service was never reached, so "didn't answer" would be wrong.
+    /// Retryable: the screens keep their Try Again action.
+    static var attestationFailedMessage: String {
+        String(localized: "StackConnect couldn't verify this iPhone with Apple. Try again in a moment. If it keeps failing, restart your iPhone.",
+               comment: "Settings › Push: Apple couldn't confirm this device runs a genuine copy of StackConnect, so push couldn't be set up. A Try Again button follows.")
     }
 }
 

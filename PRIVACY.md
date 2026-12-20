@@ -1,10 +1,10 @@
 # StackConnect Privacy Policy
 
-_Last updated: November 27, 2026_
+_Last updated: December 20, 2026_
 
 StackConnect is an open-source iOS app for managing App Store Connect, Firebase and Google Play accounts from your iPhone or iPad. This policy explains what data the app handles, where it goes, and the choices you have.
 
-**In short:** your credentials and your app data stay on your device and are sent only to Apple and Google, the services you connected. StackConnect has no servers and no accounts of its own. The only data that reaches the developer is anonymous usage analytics and crash reports, and you can turn both off in Settings.
+**In short:** your credentials and your app data stay on your device and are sent only to Apple and Google, the services you connected. StackConnect has no user accounts. Only if you use StackConnect Push (optional push alerts, see section 6) does its push service keep the little it needs to deliver your alerts, tied to an anonymous identifier and never to your credentials. Otherwise, the only data that reaches the developer is anonymous usage analytics and crash reports, and you can turn both off in Settings.
 
 ## 1. Data that stays on your device
 
@@ -32,7 +32,7 @@ If you add an App Store Connect account with "Sign in with email and password" (
 
 ## 2. Services the app connects to on your behalf
 
-StackConnect talks **directly** from your device to the official APIs of the services you choose to connect, using the credentials you provide. No proxy or StackConnect server sits in between.
+StackConnect talks **directly** from your device to the official APIs of the services you choose to connect, using the credentials you provide. No proxy or StackConnect server sits in between, and your credentials are never sent to StackConnect. The optional StackConnect Push service (section 6) only receives the events the services you connect send to it; it never calls them with your credentials.
 
 - **Apple:** the App Store Connect API (`api.appstoreconnect.apple.com`) and the public iTunes Lookup API (`itunes.apple.com`), used for rating summaries. Accounts added with "Sign in with email and password" use Apple's sign-in service (`idmsa.apple.com`), App Store Connect (`appstoreconnect.apple.com`) and the Apple Developer website (`developer.apple.com`) instead of the API.
 - **Google:** Google OAuth, the Firebase Management, Remote Config, Cloud Messaging and Analytics Data APIs, the Google Play Developer API, and Google Play image servers for app icons.
@@ -87,7 +87,13 @@ Builds of the open-source code without a Firebase configuration file send no ana
 
 ## 4. Purchases
 
-The optional tip jar uses Apple's In-App Purchase. Payment is handled entirely by Apple: StackConnect never sees your payment details. Only the outcome and the fixed product identifier of a tip are recorded in analytics, never the price, the receipt or a transaction identifier.
+The optional tip jar and the StackConnect Push subscription use Apple's In-App Purchase. Payment is handled entirely by Apple: StackConnect never sees your payment details, your name or your Apple ID. Only the outcome and the fixed product identifier of a purchase are recorded in analytics, never the price, the receipt or a transaction identifier.
+
+For the StackConnect Push subscription only, the push service needs to know whether the subscription is active. It receives the subscription's status from your device and from Apple (App Store Server Notifications) and keeps:
+
+- a one-way hash (SHA-256) of the subscription's original transaction identifier, never the identifier itself;
+- the product, the App Store environment (production or sandbox), the status (active, in a billing grace period, expired or refunded), the expiry date and whether it renews;
+- the anonymous identifier of the devices it belongs to (see section 6).
 
 ## 5. Exported account files
 
@@ -95,13 +101,27 @@ You can export an account to a file, for example to move it to another device. T
 
 ## 6. Notifications
 
-Notifications are generated locally on your device (for example when a review status changes) after a background sync. StackConnect does not use a push notification server.
+Notifications are generated locally on your device (for example when a review status changes) after a background sync.
+
+### StackConnect Push (optional)
+
+StackConnect Push sends alerts through Apple's push notification service (APNs), for example when a CI run finishes, an App Store review status changes or a sale or refund comes in, and shows CI runs live on the Lock Screen. It is off until you turn it on and it needs an active subscription. To deliver those alerts, the app uses a push service run by the developer. That service:
+
+- **Identifies you only anonymously:** each device gets a random identifier and a random secret. Devices that share a subscription share a random owner identifier. No name, email address, Apple ID or account credential is sent to it.
+- **Checks that requests come from the real app:** with Apple's App Attest, it stores a public key generated for the app on your device (never a private key).
+- **Stores the push tokens** Apple gives the app for notifications and Live Activities, so it can send alerts to your devices.
+- **Creates webhook addresses** that you add to the services you choose (for example a GitHub or GitLab repository, Azure DevOps, App Store Connect or Google Play). For each one it keeps a random secret to verify events and the minimum needed to route them: the repository or project name and identifier, your user name on that service when you choose to be alerted only about your own runs, and the App Store app identifiers you watch for reviews.
+- **Processes webhook events without keeping them:** an event is read only to decide whether to alert you and to build the alert text. It keeps only an event's delivery identifier (to avoid duplicate alerts) for 3 days, the alerts it sent for 1 day, the duration of finished CI runs (to estimate the progress of the next ones) for 90 days, and live CI runs for 2 days.
+- **Keeps your alert preferences**, which kinds of alert you turned on or off.
+
+The subscription status it keeps is described in section 4. Your credentials, account data and app content are never sent to the push service. Push alerts are encrypted between the push service and Apple, and Apple delivers them to your devices.
 
 ## 7. Data retention
 
 - **Data on your device:** kept until you delete the account in the app or delete the app.
 - **Analytics events:** kept by Google Analytics for the retention period configured for the project, at most 14 months.
 - **Crash reports:** kept by Firebase Crashlytics for 90 days.
+- **StackConnect Push:** the webhook addresses and their routing data are kept while the subscription is active and deleted 30 days after it ends; you can also remove each alert source in the app at any time. Event data is kept for the short periods listed in section 6. Owner identifiers with no device left and no subscription are deleted automatically. To have the data of your devices deleted sooner, contact the developer (section 11).
 
 ## 8. Children
 
@@ -109,7 +129,7 @@ StackConnect is a developer tool and is not directed at children under 13. It do
 
 ## 9. Your rights
 
-Because analytics data is anonymous and cannot be linked to you, the developer cannot look it up or delete it for a specific person. You can stop future collection at any time with the setting in section 3, and remove everything stored on your device by deleting the app. Depending on where you live (for example under the GDPR or the LGPD), you may have further rights. Contact the developer to exercise them.
+Because analytics data is anonymous and cannot be linked to you, the developer cannot look it up or delete it for a specific person. StackConnect Push data is tied only to anonymous identifiers: you can remove your alert sources in the app at any time, and the rest is deleted as described in section 7. You can stop future collection at any time with the setting in section 3, and remove everything stored on your device by deleting the app. Depending on where you live (for example under the GDPR or the LGPD), you may have further rights. Contact the developer to exercise them.
 
 ## 10. Changes to this policy
 

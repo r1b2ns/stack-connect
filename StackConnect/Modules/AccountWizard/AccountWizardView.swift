@@ -45,7 +45,9 @@ private struct AccountWizardEntryView: View {
 /// One wizard for every account type (plan `unified-accounts.md` §3): a
 /// progress bar, the step's title and caption, the step, and its primary
 /// button as a section of the step's form, so it scrolls with the content
-/// (plan `account-connection-conversion.md` §2.3). Back and Cancel sit in the
+/// (plan `account-connection-conversion.md` §2.3). On a selection step
+/// (repositories, apps, projects, teams) the list can be long, so the button
+/// is pinned to the bottom of the screen instead. Back and Cancel sit in the
 /// navigation bar.
 struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
 
@@ -146,11 +148,20 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
             } else {
                 buildContent()
                 buildErrorSection()
-                buildPrimaryButtonSection()
+                if !pinsPrimaryButton {
+                    buildPrimaryButtonSection()
+                }
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             AccountWizardProgressHeader(progress: state.progress, label: AccountWizardCopy.stepLabel(for: state), tint: tint)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if pinsPrimaryButton, viewModel.primaryTitle != nil {
+                StackActionBar {
+                    buildPrimaryButton()
+                }
+            }
         }
         .disabled(state.isWorking)
         .appleSignInLifecycle(state.method == .appleIdSignIn ? viewModel.appleSignIn : nil)
@@ -434,33 +445,49 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         }
     }
 
+    /// The selection step (repositories, apps, projects, teams) pins its
+    /// primary button to the bottom of the screen: the list may be long, and
+    /// Continue must stay in reach while it scrolls. Every other step keeps
+    /// the button right after its fields, in the form.
+    private var pinsPrimaryButton: Bool {
+        state.step == .items
+    }
+
     /// The step's primary button (Continue, Verify, Connect Account, …) as
     /// the form's own section: full width, on a clear row.
     @ViewBuilder
     private func buildPrimaryButtonSection() -> some View {
-        if let title = viewModel.primaryTitle {
+        if viewModel.primaryTitle != nil {
             Section {
-                Button {
-                    Task { await viewModel.primaryAction() }
-                } label: {
-                    HStack(spacing: 8) {
-                        if isBusy {
-                            ProgressView()
-                                .tint(.white)
-                        }
-                        Text(title)
-                            .fontWeight(.semibold)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(tint)
-                .disabled(!viewModel.canContinue)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                // UI tests: the step's primary button, whatever its title.
-                .accessibilityIdentifier("accountWizard.primaryButton")
+                buildPrimaryButton()
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
             }
+        }
+    }
+
+    /// The primary button itself, in a form section or the pinned bottom bar.
+    @ViewBuilder
+    private func buildPrimaryButton() -> some View {
+        if let title = viewModel.primaryTitle {
+            Button {
+                Task { await viewModel.primaryAction() }
+            } label: {
+                HStack(spacing: 8) {
+                    if isBusy {
+                        ProgressView()
+                            .tint(.white)
+                    }
+                    Text(title)
+                        .fontWeight(.semibold)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(tint)
+            .disabled(!viewModel.canContinue)
+            // UI tests: the step's primary button, whatever its title.
+            .accessibilityIdentifier("accountWizard.primaryButton")
         }
     }
 

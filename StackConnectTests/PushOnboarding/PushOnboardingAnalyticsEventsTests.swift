@@ -78,11 +78,13 @@ final class PushOnboardingAnalyticsEventsTests: XCTestCase {
         clock = clock.addingTimeInterval(seconds)
     }
 
-    /// Live → Alerts → Privacy → Paywall.
-    private func advanceToPaywall(_ sut: PushOnboardingViewModel) async {
+    /// Live → Alerts → Privacy → Permission (allowed) → Paywall.
+    private func advanceToPaywall(_ sut: PushOnboardingViewModel, file: StaticString = #filePath, line: UInt = #line) async {
         await sut.start()
         await sut.primary(); await sut.primary(); await sut.primary()
-        XCTAssertEqual(sut.uiState.step, .paywall)
+        XCTAssertEqual(sut.uiState.step, .permission, file: file, line: line)
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .paywall, file: file, line: line)
     }
 
     private func actions(_ action: AnalyticsAction) -> [AnalyticsEvent] {
@@ -126,6 +128,8 @@ final class PushOnboardingAnalyticsEventsTests: XCTestCase {
         XCTAssertEqual(stepExits.last?.parameters["page"], .int(2))
 
         await sut.primary(); await sut.primary(); await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .permission)
+        await sut.primary() // allowed
         XCTAssertEqual(sut.uiState.step, .paywall)
         advance(20)
         await sut.secondary() // Not now
@@ -139,9 +143,8 @@ final class PushOnboardingAnalyticsEventsTests: XCTestCase {
 
     func testDoneOnConfigureCompletes() async {
         let sut = makeSUT()
-        await advanceToPaywall(sut)
+        await advanceToPaywall(sut) // … permission allowed
         await sut.primary() // bought
-        await sut.primary() // allowed
         XCTAssertEqual(sut.uiState.step, .configure)
 
         await sut.primary() // Done
@@ -149,6 +152,10 @@ final class PushOnboardingAnalyticsEventsTests: XCTestCase {
         XCTAssertEqual(stepExits.last?.parameters["step"], .string("onboarding_push_configure"))
         XCTAssertEqual(stepExits.last?.parameters["exit"], .string("completed"))
         XCTAssertEqual(stepExits.compactMap { $0.parameters["step_index"] }, (1...6).map { AnalyticsValue.int($0) })
+        XCTAssertEqual(stepExits.map { $0.parameters["step"] },
+                       ["onboarding_push", "onboarding_push", "onboarding_push", "onboarding_push_permission",
+                        "onboarding_push_paywall", "onboarding_push_configure"].map { AnalyticsValue.string($0) },
+                       "The permission is left before the paywall")
     }
 
     func testCloseOutsideTheOnboardingIsASkipWithItsSource() async {
@@ -183,6 +190,31 @@ final class PushOnboardingAnalyticsEventsTests: XCTestCase {
             "reason": .string("purchase_failed")
         ])
         XCTAssertTrue(revenue.reported.isEmpty)
+    }
+
+    func testAPurchaseFromTheSupportSheetCarriesItsSource() async {
+        let store = ScriptedPushPurchasing()
+        store.purchaseOutcome = .cancelled
+        let sut = makeSUT(purchasing: store, origin: .supportSheet)
+        await advanceToPaywall(sut)
+
+        await sut.primary()
+
+        let purchase = actions(.onboardingPushPurchase).last
+        XCTAssertEqual(purchase?.parameters["result"], .string("cancelled"))
+        XCTAssertEqual(purchase?.parameters["source"], .string("support_sheet"))
+    }
+
+    func testAPurchaseFromTheOnboardingHasNoSource() async {
+        let store = ScriptedPushPurchasing()
+        store.purchaseOutcome = .cancelled
+        let sut = makeSUT(purchasing: store)
+        await advanceToPaywall(sut)
+
+        await sut.primary()
+
+        XCTAssertNotNil(actions(.onboardingPushPurchase).last)
+        XCTAssertNil(actions(.onboardingPushPurchase).last?.parameters["source"])
     }
 
     func testANotAllowedPurchase() async {
@@ -278,7 +310,7 @@ final class PushOnboardingAnalyticsEventsTests: XCTestCase {
 
         await sut.primary()
 
-        XCTAssertEqual(sut.uiState.step, .permission)
+        XCTAssertEqual(sut.uiState.step, .configure)
         XCTAssertEqual(revenue.reported, [transaction])
     }
 
@@ -301,7 +333,7 @@ final class PushOnboardingAnalyticsEventsTests: XCTestCase {
 
         await sut.restorePurchases()
 
-        XCTAssertEqual(sut.uiState.step, .permission)
+        XCTAssertEqual(sut.uiState.step, .configure)
         XCTAssertTrue(revenue.reported.isEmpty)
     }
 
@@ -311,7 +343,7 @@ final class PushOnboardingAnalyticsEventsTests: XCTestCase {
 
         await sut.primary()
 
-        XCTAssertEqual(sut.uiState.step, .permission)
+        XCTAssertEqual(sut.uiState.step, .configure)
         XCTAssertTrue(revenue.reported.isEmpty)
     }
 }

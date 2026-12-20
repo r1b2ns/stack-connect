@@ -185,7 +185,10 @@ extension AzureDevOpsCodeHostProvider: CodePullRequestReading, CodePullRequestWr
     }
 
     /// `PATCH pullrequests/{id}` `status: completed` with the expected head
-    /// (`lastMergeSourceCommit`) and the completion options.
+    /// (`lastMergeSourceCommit`) and the completion options; bypassing the
+    /// policies, `bypassPolicy` and `bypassReason` too (the host refuses
+    /// without the "Bypass policies when completing pull requests"
+    /// permission: `.actionRejected` with its message).
     func merge(_ pullRequest: CodePullRequestDetail, options: CodeMergeOptions, in repository: CodeRepository) async throws {
         guard let head = options.expectedHeadSHA ?? pullRequest.headSHA else { throw CodePullRequestWriteError.actionRejected(hostMessage: nil) }
         let body = AzureCompleteBody(
@@ -193,11 +196,13 @@ extension AzureDevOpsCodeHostProvider: CodePullRequestReading, CodePullRequestWr
             completionOptions: .init(
                 mergeStrategy: Self.mergeStrategy(options.method),
                 deleteSourceBranch: options.deleteSourceBranch,
-                mergeCommitMessage: options.method.takesCommitMessage ? options.trimmedMessage : nil
+                mergeCommitMessage: options.method.takesCommitMessage ? options.trimmedMessage : nil,
+                bypassPolicy: options.bypassRules ? true : nil,
+                bypassReason: options.bypassRules ? options.trimmedBypassReason : nil
             )
         )
         _ = try await send(.patch, try url(pullRequestPath(pullRequest.number, in: repository), query: [("api-version", Self.apiVersion)]),
-                           body: body, rules: .init(conflictIsHeadChange: true))
+                           body: body, rules: .init(conflictIsHeadChange: true, forbiddenIsRejection: options.bypassRules))
     }
 
     /// Azure DevOps' `mergeStrategy`.
@@ -629,6 +634,9 @@ struct AzureCompleteBody: Encodable {
         let mergeStrategy: String
         let deleteSourceBranch: Bool
         let mergeCommitMessage: String?
+        /// Sent only when bypassing (`nil` leaves the key out).
+        var bypassPolicy: Bool? = nil
+        var bypassReason: String? = nil
     }
 
     var status = "completed"

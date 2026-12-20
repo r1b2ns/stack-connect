@@ -73,6 +73,11 @@ final class MockPushRelayClient: PushRelayClienting {
     var hookIsNew = true
 
     private(set) var registerCalls = 0
+    /// Runs after a registration (the real client posts
+    /// `.pushRelayDeviceRegistered` there).
+    var onRegister: (() -> Void)?
+    /// Runs inside a registration, before it ends (suspends it).
+    var beforeRegister: (() async -> Void)?
     private(set) var pushToStartTokensSent: [String] = []
     private(set) var clearCalls = 0
     private(set) var activityTokensSent: [(runKey: String, token: String)] = []
@@ -95,8 +100,11 @@ final class MockPushRelayClient: PushRelayClienting {
         if let identity { return identity }
         registerCalls += 1
         registeredAlertTokens.append(alertToken)
+        // A slow `POST /v1/devices` (concurrent callers would register twice).
+        await beforeRegister?()
         if let registerError { throw registerError }
         identity = .fixture
+        onRegister?()
         return .fixture
     }
 
@@ -128,6 +136,22 @@ final class MockPushRelayClient: PushRelayClienting {
         if missing.contains(.pushToStart) { lastPushToStartToken = nil }
         if missing.contains(.alert) { lastAlertToken = nil }
         if missing.contains(.reviewPushToStart) { lastReviewPushToStartToken = nil }
+    }
+
+    // MARK: Entitlements
+
+    /// The answer of `reportEntitlements`; `nil`: the device's owner, with
+    /// `status.canPush`.
+    var entitlementReport: PushRelayEntitlementReport?
+    var reportEntitlementsError: PushRelayError?
+    /// Every list of transactions reported.
+    private(set) var reportedTransactions: [[String]] = []
+
+    func reportEntitlements(_ transactions: [String]) async throws -> PushRelayEntitlementReport {
+        reportedTransactions.append(transactions)
+        if let reportEntitlementsError { throw reportEntitlementsError }
+        guard let identity else { throw PushRelayError.notRegistered }
+        return entitlementReport ?? PushRelayEntitlementReport(ownerId: identity.ownerId, canPush: status.canPush)
     }
 
     func updatePushToStartToken(_ token: String) async throws {
@@ -440,6 +464,9 @@ final class StubNotificationAuthorizationCenter: NotificationAuthorizationCenter
 @MainActor
 final class MockRemoteNotificationRegistrar: RemoteNotificationRegistering {
     private(set) var registerCalls = 0
+    /// Runs after a registration (the real client posts
+    /// `.pushRelayDeviceRegistered` there).
+    var onRegister: (() -> Void)?
     func registerForRemoteNotifications() { registerCalls += 1 }
 }
 

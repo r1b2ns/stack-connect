@@ -54,6 +54,10 @@ class PushOnboardingUITestCase: XCTestCase {
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
             "-StackFakePushDelay", "50",
+            // Pinned OFF (default) so the fake store seeds no Google Play
+            // account and Settings › Push hides its row, whatever a previous
+            // run left on the simulator.
+            "-featureFlag.googlePlayAccounts", "NO",
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ] + arguments
@@ -70,8 +74,10 @@ class PushOnboardingUITestCase: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "pushOnboarding.step.\(name)").firstMatch
     }
 
-    /// Settings › Push's rows, shown by "Choose what sends alerts".
-    static let hubRows = ["pushSettings.appStoreConnect", "pushSettings.googlePlay",
+    /// Settings › Push's rows, shown by "Choose what sends alerts". Google
+    /// Play is not one of them: its row shows only with `googlePlayAccounts`
+    /// ON or a Google Play account stored, and these launches have neither.
+    static let hubRows = ["pushSettings.appStoreConnect",
                           "pushSettings.github", "pushSettings.gitlab", "pushSettings.azureDevOps"]
 
     /// "Choose what sends alerts": Settings › Push's rows and a single Done.
@@ -82,6 +88,9 @@ class PushOnboardingUITestCase: XCTestCase {
         for identifier in Self.hubRows {
             XCTAssertTrue(element(identifier).waitForExistence(timeout: stepTimeout), identifier, file: file, line: line)
         }
+        // Regression (c2015058): no Google Play row without the flag or a
+        // Google Play account.
+        XCTAssertFalse(element("pushSettings.googlePlay").exists, "No Google Play row", file: file, line: line)
         assertPrimary("Done", file: file, line: line)
         XCTAssertFalse(secondary.exists, "No Later", file: file, line: line)
     }
@@ -154,14 +163,30 @@ class PushOnboardingUITestCase: XCTestCase {
         secondary.tap()
     }
 
-    /// Live → Alerts → Privacy → Paywall with the Continue / See plans button.
-    func walkToPaywall(file: StaticString = #filePath, line: UInt = #line) {
+    /// Live → Alerts → Privacy → the notification permission (before the
+    /// paywall), with the Continue button.
+    func walkToPermission(file: StaticString = #filePath, line: UInt = #line) {
         waitForStep("live", timeout: launchTimeout, file: file, line: line)
         tapPrimary(file: file, line: line)
         waitForStep("alerts", file: file, line: line)
         tapPrimary(file: file, line: line)
         waitForStep("privacy", file: file, line: line)
         tapPrimary(file: file, line: line)
+        waitForStep("permission", file: file, line: line)
+    }
+
+    /// Live → Alerts → Privacy → Permission → Paywall: Allow Notifications
+    /// (the fake prompt allows by default), or See plans when the banner
+    /// shows (`-StackFakePushPermission deny|denied`).
+    func walkToPaywall(file: StaticString = #filePath, line: UInt = #line) {
+        walkToPermission(file: file, line: line)
+        tapPrimary(file: file, line: line)
+        if !step("paywall").waitForExistence(timeout: 2) {
+            // Refused: the banner shows, See plans goes on.
+            XCTAssertTrue(element("pushOnboarding.permission.denied").waitForExistence(timeout: stepTimeout),
+                          "The refusal banner", file: file, line: line)
+            tapPrimary(file: file, line: line)
+        }
         waitForStep("paywall", file: file, line: line)
     }
 

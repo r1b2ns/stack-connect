@@ -46,7 +46,8 @@ final class OnboardingTopBarUITests: PushOnboardingUITestCase {
 
     /// Skips from the welcome pages to the first step with Back and Skip
     /// (the profile), on to the push pages (neither Back nor Skip on the
-    /// first page, Back only on the paywall), declines the paywall and
+    /// first page, Back from page 2 on, the permission page included),
+    /// declines the paywall and
     /// ends on the app lock step (Skip and no Back), checking the bar on
     /// each kind of step.
     private func assertProgressCenteredThroughTheOnboarding(file: StaticString = #filePath, line: UInt = #line) {

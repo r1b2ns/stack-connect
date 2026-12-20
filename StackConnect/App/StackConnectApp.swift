@@ -7,18 +7,17 @@ import TipKit
 struct StackConnectApp: App {
 
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @State private var showOnboarding: Bool
     /// DEBUG fake data mode only: the push pages on their own
     /// (`-StackFakePushOnboarding YES`, `FakePushOnboardingScenario`).
     @State private var showPushOnboarding = false
-    @State private var showReleaseNotes: Bool
-    @State private var releaseNotes: ReleaseNotes?
 
     private let modelContainer: ModelContainer
-    private let releaseNotesPresenter = ReleaseNotesPresenter()
     /// Finishes tip transactions completed outside the tip jar (Ask to Buy,
     /// interrupted purchases). Lives as long as the app; `nil` in a unit-test host.
     private let tipJarTransactionObserver: TipJarTransactionObserver?
+    /// StackConnect Push renewals, refunds and expiries (finished and
+    /// reported to the push service).
+    private let pushTransactionObserver: PushTransactionObserver?
 
     init() {
         // The on-device network audit (flag `networkAudit`) goes in first,
@@ -73,6 +72,9 @@ struct StackConnectApp: App {
         // Listen to `Transaction.updates` as early as possible, so a tip
         // approved while the app was closed is finished right away.
         tipJarTransactionObserver = Self.isUnitTestHost ? nil : TipJarTransactionObserver()
+        // Same for StackConnect Push: a renewal or a refund made while the
+        // app was closed reaches the push service (`PushEntitlementSync`).
+        pushTransactionObserver = Self.isUnitTestHost ? nil : PushTransactionObserver()
 
         let hasSeenWelcome = UserDefaults.standard.bool(forKey: Self.hasSeenWelcomeKey)
         // Highlights gated by a feature flag (`featureFlag` in the JSON) show
@@ -81,15 +83,14 @@ struct StackConnectApp: App {
         // flag changes later.
         let notes = ReleaseNotes.load()?.visible(featureFlags: .shared)
         let presenter = ReleaseNotesPresenter()
-        _releaseNotes = State(initialValue: notes)
 
         // A fresh install gets the onboarding (`Modules/Onboarding`), which
         // marks the current version's release notes as seen when it ends.
         // Existing users (the onboarding, or the welcome screen before it,
         // or release notes already seen) never see it: they get the release
         // notes on every app update (once per version).
-        _showOnboarding = State(initialValue: !hasSeenWelcome)
-        _showReleaseNotes = State(initialValue: hasSeenWelcome && notes != nil && presenter.shouldPresent)
+        var showsOnboarding = !hasSeenWelcome
+        var showsReleaseNotes = hasSeenWelcome && notes != nil && presenter.shouldPresent
 
         do {
             let container = try Self.makeModelContainer()
@@ -136,11 +137,11 @@ struct StackConnectApp: App {
             // token while an App Store Connect app is on in Settings › Push ›
             // App Store Connect.
             LiveActivityTokenObserver.appReview.start()
-            // Code host and App Store Connect alert pushes: while a
-            // repository or an App Store Connect app is turned on and
-            // notifications are allowed, the APNs device token sent to the
-            // relay when it changed, and the webhooks' events brought up to
-            // date once per launch. Nothing turned on clears the token.
+            // Alert pushes: whenever notifications are allowed (any user,
+            // subscribed or not), the device registered with the relay and
+            // the APNs device token sent when it changed; not allowed clears
+            // it. The webhooks' events brought up to date once per launch
+            // while something is turned on.
             PushAlertTokenController.shared.start()
             // The relay forgot the device (401) and the client registered
             // it again: the turned-on repositories' webhooks are created
@@ -152,6 +153,12 @@ struct StackConnectApp: App {
             AppStorePushService.shared.startObservingRelayReRegistration()
             AppStoreRevenueAlertService.shared.startObservingRelayReRegistration()
             GooglePlayRevenueAlertService.shared.startObservingRelayReRegistration()
+            // StackConnect Push billing: every registration of the device
+            // reports the subscription (no user action), and at launch a
+            // report that failed before, or a subscription the push service
+            // doesn't know yet, is sent again. After the fake data mode
+            // swapped the relay (`makeModelContainer`).
+            PushEntitlementSync.shared.start()
             FirstAppsLoadedTracker.shared.seedForExistingInstall(storage: SwiftDataStorable.shared)
             // The user's apps in Spotlight, rebuilt after every sync and
             // account change. Never the demo apps of the fake data mode.
@@ -171,12 +178,91 @@ struct StackConnectApp: App {
         if FakeDataMode.current.isEnabled {
             // `-StackFakeShowOnboarding YES` shows it anyway (the push
             // pages inside it, `FakePushOnboardingScenario`).
-            _showOnboarding = State(initialValue: FakePushOnboardingScenario.current?.showsOnboarding ?? false)
+            showsOnboarding = FakePushOnboardingScenario.current?.showsOnboarding ?? false
             _showPushOnboarding = State(initialValue: FakePushOnboardingScenario.current?.showsPushOnboarding ?? false)
-            _showReleaseNotes = State(initialValue: false)
+            showsReleaseNotes = false
             Tips.hideAllTipsForTesting()
         }
         #endif
+
+        // The modals shown at launch, one at a time, through the launch
+        // notice center (`.launchNoticeHost()`, plan `support-sheets.md` §4).
+        if !Self.isUnitTestHost {
+            Self.registerLaunchNotices(
+                showsOnboarding: showsOnboarding,
+                releaseNotes: notes,
+                showsReleaseNotes: showsReleaseNotes,
+                isFakeDataMode: isFakeDataMode
+            )
+        }
+    }
+
+    /// Registers every root launch prompt with `LaunchNoticeCenter.shared`,
+    /// in a fixed order (ties of the same level keep it).
+    @MainActor
+    private static func registerLaunchNotices(
+        showsOnboarding: Bool,
+        releaseNotes: ReleaseNotes?,
+        showsReleaseNotes: Bool,
+        isFakeDataMode: Bool
+    ) {
+        let center = LaunchNoticeCenter.shared
+        // "Sign in again" when an Apple ID session expires (accounts added
+        // with Sign in with Apple ID).
+        center.register(AppleSessionLaunchNotice(
+            viewModel: AppleSessionPromptViewModel(autoReauth: AppleSessionAutoReauthenticator.shared)
+        ))
+        // An imported account expired or expiring within a day (it used to
+        // be two Home alerts); DEBUG `-AccountExpiryForce <kind>` shows one
+        // for the first account whatever its date.
+        center.register(AccountExpiryLaunchNotice(
+            fetchAccounts: { (try? await SwiftDataStorable.shared.fetchAll(AccountModel.self)) ?? [] },
+            warnings: AccountExpiryWarningStore(),
+            viewBuilder: AccountExpirySheetViewBuilder(),
+            accountChanges: NotificationCenter.default.publisher(for: .accountsDidChange)
+                .map { _ in () }
+                .receive(on: DispatchQueue.main)
+                .eraseToAnyPublisher(),
+            forcedKind: AccountExpiryForce.forcedKindForCurrentProcess
+        ))
+        center.register(OnboardingLaunchNotice(
+            isPending: showsOnboarding,
+            isFakeDataMode: isFakeDataMode,
+            // Settings › "Delete All Accounts" left the app as freshly
+            // installed: the onboarding shows again (never over fake data).
+            resets: AppResetSession.shared.$generation.dropFirst().map { _ in () }.eraseToAnyPublisher()
+        ))
+        center.register(ReleaseNotesLaunchNotice(releaseNotes: releaseNotes, isPending: showsReleaseNotes))
+        // The StackConnect Push pages over the Home, once, for users who
+        // completed the onboarding before them.
+        center.register(PushUpdateLaunchNotice())
+        // The support sheets at launch, without waiting for a sync (flag
+        // `supportSheets`, re-checked when Remote Config applies new values;
+        // DEBUG `-SupportSheetForce <kind>` shows one whatever the rules,
+        // fake data mode included, recording nothing).
+        let supportSheets = SupportSheetScheduler(
+            store: SupportSheetStore(),
+            launchCounter: LaunchCounter.shared,
+            isEnabledForProcess: ReviewPromptService.isEnabledForCurrentProcess,
+            eligibility: SupportSheetEligibility(
+                pushPlan: LivePushPlanEligibility(gate: PushSubscriptionGate.live()),
+                tipJar: LiveTipJarEligibility(
+                    tipJar: .shared,
+                    supporterStatus: ActiveSubscriptionsMonitor.shared,
+                    refresher: ActiveSubscriptionsMonitor.shared
+                )
+            ),
+            forcedKind: SupportSheetForce.forcedKindForCurrentProcess
+        )
+        supportSheets.recordFirstSeenIfNeeded()
+        let supportSheetNotice = SupportSheetLaunchNotice(
+            scheduler: supportSheets,
+            viewBuilder: SupportSheetViewBuilder(),
+            flagChanges: FeatureFlagsStore.shared.changes
+        )
+        // A sheet the previous run left unanswered, before this run shows one.
+        supportSheetNotice.reportUnansweredSheetIfNeeded()
+        center.register(supportSheetNotice)
     }
 
     /// The App Group store shared with the widget extension, or — in the DEBUG
@@ -206,14 +292,6 @@ struct StackConnectApp: App {
         !hasSeenWelcome && !isFakeDataMode
     }
 
-    private static var isFakeDataMode: Bool {
-        #if DEBUG
-        FakeDataMode.current.isEnabled
-        #else
-        false
-        #endif
-    }
-
     /// The app is the host of a unit-test run: it shows no UI, so the Home
     /// never starts a sync against the simulator's real accounts (network and
     /// Google Play quota) while tests run.
@@ -241,9 +319,6 @@ struct StackConnectApp: App {
     private func buildRoot() -> some View {
         AppRootViewFactory.build()
             .offlineBanner()
-            // "Sign in again" when an Apple ID session expires (accounts
-            // added with Sign in with Apple ID).
-            .appleSessionExpiryPrompt()
             // "Ask an Admin" from a notification (a refused deployment
             // review): the share sheet with the permission request.
             .permissionRequestSharePrompt()
@@ -251,46 +326,14 @@ struct StackConnectApp: App {
             // every third launch, at most once per launch; then the Home tip
             // card (never in the same launch as a review request).
             .reviewPromptOnSuccessfulSync()
-            .fullScreenCover(isPresented: $showOnboarding) {
-                OnboardingFlowViewFactory.build {
-                    // Finished or skipped: done for good. A fresh install
-                    // already saw what is new, so the current version's
-                    // release notes don't follow.
-                    UserDefaults.standard.set(true, forKey: Self.hasSeenWelcomeKey)
-                    releaseNotesPresenter.markAsSeen()
-                    // The push pages were offered inside it: the prompt
-                    // after an update is for earlier users only.
-                    PushUpdatePromptPreferences().markShown()
-                    showOnboarding = false
-                }
-            }
             .fullScreenCover(isPresented: $showPushOnboarding) {
                 buildFakePushOnboarding()
             }
-            .sheet(isPresented: $showReleaseNotes) {
-                if let releaseNotes {
-                    ReleaseNotesView(releaseNotes: releaseNotes) {
-                        releaseNotesPresenter.markAsSeen()
-                        // Showing the release notes also completes onboarding,
-                        // so the onboarding won't appear afterwards.
-                        UserDefaults.standard.set(true, forKey: Self.hasSeenWelcomeKey)
-                        showReleaseNotes = false
-                    }
-                    .interactiveDismissDisabled(true)
-                }
-            }
-            // Settings › "Delete All Accounts" left the app as freshly
-            // installed: the onboarding shows again (never over fake data).
-            .onReceive(AppResetSession.shared.$generation.dropFirst()) { _ in
-                showOnboarding = Self.showsOnboardingAfterReset(
-                    hasSeenWelcome: UserDefaults.standard.bool(forKey: Self.hasSeenWelcomeKey),
-                    isFakeDataMode: Self.isFakeDataMode
-                )
-            }
-            // The StackConnect Push pages over the Home, once, for users who
-            // completed the onboarding before them (never over the
-            // onboarding, release notes, the app lock or another sheet).
-            .pushUpdatePrompt(isSuppressed: showOnboarding || showReleaseNotes || showPushOnboarding)
+            // The launch notices (onboarding, release notes, Apple ID sign in
+            // again, the push pages after an update, the support sheets), one
+            // at a time, never over the app lock or another sheet; held back
+            // while the fake push pages show on their own.
+            .launchNoticeHost(isSuppressed: showPushOnboarding)
             .modelContainer(modelContainer)
             // The account deletion screen's window, above every sheet and
             // cover while an account (or every account) is being deleted,

@@ -30,6 +30,13 @@ APP_GROUP_IDENTIFIER = group.zeroSixteen.stackconnect
 // Spike Cloud project for now: swap here once the production project exists.
 GOOGLE_OAUTH_CLIENT_ID = 825216743615-s98fqhfl3l70uilpobd5joa8f4k26790.apps.googleusercontent.com
 
+// App Attest environment (entitlement
+// com.apple.developer.devicecheck.appattest-environment in
+// StackConnect.entitlements). Xcode builds (Debug) use the development
+// environment; Release uses production. The relay refuses a production
+// device (TestFlight, App Store) attested with development.
+APP_ATTEST_ENVIRONMENT = development
+
 // The StackConnect push relay's host (Settings › Push), from the git-ignored
 // Configs/Relay.xcconfig (template: Configs/Relay.xcconfig.example). Exposed to
 // the app as the Info.plist key StackPushRelayHost (project.yml), read by

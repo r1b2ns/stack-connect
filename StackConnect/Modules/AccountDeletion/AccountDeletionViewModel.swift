@@ -148,20 +148,9 @@ struct AccountDeletionUiState: Equatable {
         }
     }
 
-    struct SummaryRow: Equatable, Identifiable {
-        enum Tone: Equatable {
-            case normal
-            case success
-            case warning
-            case danger
-            case secondary
-        }
-
-        var id: String { label }
-        let label: String
-        let value: String
-        var tone: Tone = .normal
-    }
+    /// A result summary line (the DS's, shared with the webhook removal
+    /// screen).
+    typealias SummaryRow = StackBlockingTaskSummaryRow
 
     struct LeftoverRow: Equatable, Identifiable {
         /// Unique across the accounts of Delete All: the account, then the

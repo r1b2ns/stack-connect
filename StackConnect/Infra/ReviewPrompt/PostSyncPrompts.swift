@@ -13,26 +13,49 @@ import StackProtocols
 /// Each activation also reads the subscriptions again
 /// (`SupporterStatusRefreshing`): a subscriber never gets the tip card, and one
 /// whose subscription ended can get it again.
+///
+/// The review request goes through the launch notice center
+/// (`ReviewRequestLaunchNotice`): once its rules hold, it is made only when
+/// the center grants the slot (nothing else on screen, no onboarding, release
+/// notes, push prompt or support sheet in this launch). A denied request is
+/// deferred to a later sync of the same launch, and the tip card stays off
+/// for the launch as if it had been made. Each successful foreground sync
+/// also tells the center (post-sync launch notices).
+///
+/// While the `supportSheets` flag is ON, no automatic review request is made:
+/// the `appStoreRating` support sheet owns the review (decision D3).
 @MainActor
 final class PostSyncPrompts {
 
-    static let shared = PostSyncPrompts(reviewPrompt: .shared, tipJarPrompt: .shared)
+    static let shared = PostSyncPrompts(reviewPrompt: .shared, tipJarPrompt: .shared, launchNotices: LaunchNoticeCenter.shared)
 
     let reviewPrompt: ReviewPromptService
     private let tipJarPrompt: TipJarPromptService
     private let analytics: AnalyticsTracking
     private let supporterStatus: any SupporterStatusRefreshing
+    private let launchNotices: (any LaunchNoticeArbitrating)?
+    private let reviewRequest: ReviewRequestLaunchNotice
+    private let featureFlags: FeatureFlags
+    /// The review's rules held but the center denied the slot in this launch.
+    private(set) var hasDeferredReviewThisLaunch = false
 
+    /// - Parameter launchNotices: the launch notice center; `nil` = no
+    ///   arbitration (every review that passes its rules is requested).
     init(
         reviewPrompt: ReviewPromptService,
         tipJarPrompt: TipJarPromptService,
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        supporterStatus: any SupporterStatusRefreshing = ActiveSubscriptionsMonitor.shared
+        supporterStatus: any SupporterStatusRefreshing = ActiveSubscriptionsMonitor.shared,
+        launchNotices: (any LaunchNoticeArbitrating)? = nil,
+        featureFlags: FeatureFlags = .shared
     ) {
+        self.featureFlags = featureFlags
         self.reviewPrompt = reviewPrompt
         self.tipJarPrompt = tipJarPrompt
         self.analytics = analytics
         self.supporterStatus = supporterStatus
+        self.launchNotices = launchNotices
+        self.reviewRequest = ReviewRequestLaunchNotice(arbiter: launchNotices)
     }
 
     /// The scene became active: counts the launch (once per process) and
@@ -59,7 +82,16 @@ final class PostSyncPrompts {
 
         let succeeded = ReviewPromptService.isSuccessfulForegroundSyncCompletion(from: old, to: new)
 
-        let shouldRequestReview = reviewPrompt.shouldRequestReview(syncSucceeded: succeeded)
+        var shouldRequestReview = reviewPrompt.shouldRequestReview(syncSucceeded: succeeded)
+        if shouldRequestReview, featureFlags.isEnabled(.supportSheets) {
+            shouldRequestReview = false
+            Log.print.info("[ReviewPrompt] Not requesting: the support sheets own the review")
+        }
+        if shouldRequestReview, !reviewRequest.claimSlot() {
+            shouldRequestReview = false
+            hasDeferredReviewThisLaunch = true
+            Log.print.info("[ReviewPrompt] Deferred: the launch notice center denied the slot")
+        }
         if shouldRequestReview {
             reviewPrompt.markRequestedThisLaunch()
             // StoreKit decides whether the prompt is actually displayed.
@@ -73,8 +105,15 @@ final class PostSyncPrompts {
         tipJarPrompt.evaluateAfterSync(
             syncSucceeded: succeeded && reviewPrompt.hasRegisteredLaunch,
             launchCount: reviewPrompt.launchCount,
-            reviewRequestedThisLaunch: reviewPrompt.hasRequestedThisLaunch
+            reviewRequestedThisLaunch: reviewPrompt.hasRequestedThisLaunch || hasDeferredReviewThisLaunch
         )
+
+        // The post-sync launch notices (trigger `successfulSync`) are asked
+        // after the review took (or not) its slot. The support sheets don't
+        // wait for a sync: they are asked at cold start.
+        if succeeded {
+            launchNotices?.successfulForegroundSyncDidEnd()
+        }
 
         return shouldRequestReview
     }

@@ -251,6 +251,8 @@ final class CodeHostAlertDeepLinkTests: XCTestCase {
         func showNetworkAudit() {}
         func show(_ route: HomeRoute) { calls.append(.route(route)) }
         func showAccount(_ account: AccountModel, section: RootAccountSection, routes: [HomeRoute]) {}
+        func showPushSettings() {}
+        func showPushSubscription() async {}
     }
 
     private var storage: MockPersistentStorable!

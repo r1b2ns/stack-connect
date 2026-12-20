@@ -34,14 +34,22 @@ extension Notification.Name {
     /// subscriptions on the device must create theirs again
     /// (`CIPushSubscriptionService.recreateHooksAfterReRegistration()`).
     static let pushRelayDeviceReRegistered = Notification.Name("pushRelay.deviceReRegistered")
+    /// Posted (main thread) after every `POST /v1/devices` that gave the
+    /// device a new identity: the first registration and every
+    /// re-registration. The subscription is reported to the relay right
+    /// after (`PushEntitlementSync`, plan `push-billing.md` A2), with no
+    /// user action, so the new owner gets it back.
+    static let pushRelayDeviceRegistered = Notification.Name("pushRelay.deviceRegistered")
 }
 
 // MARK: - Client
 
 /// The relay's device API (plan `push-subscription.md`, Phase 2 T1). The
-/// device registers lazily, the first time a repository is turned on
-/// (`ensureRegistered`); every other call is authenticated with the
-/// Keychain's device secret.
+/// device registers (`ensureRegistered`) as soon as notifications are allowed
+/// (`PushAlertTokenController`), or the first time a repository is turned
+/// on; every other call is authenticated with the Keychain's device secret. Where App Attest is supported, the device
+/// registers with an attestation and every write call carries an assertion
+/// (`PushRelayClient`).
 @MainActor
 protocol PushRelayClienting: AnyObject {
     /// The build has a relay address (`PushRelayConfiguration`); without one
@@ -145,6 +153,15 @@ protocol PushRelayClienting: AnyObject {
     /// `PUT /v1/alert-prefs` with the categories that change; the full map
     /// back.
     func updateAlertPreferences(_ changes: [PushAlertCategory: Bool]) async throws -> PushAlertPreferences
+    /// `POST /v1/entitlements` with the JWS of this Apple ID's verified
+    /// StackConnect Push transactions (at most
+    /// `PushRelayEntitlementReport.maxTransactions`; an empty list is
+    /// valid). The relay may move the device to the owner already holding
+    /// that subscription: the stored identity then takes the new owner id
+    /// (same device and secret) and `.pushRelayDeviceReRegistered` is posted,
+    /// so the turned-on repositories and apps get their hooks under it.
+    @discardableResult
+    func reportEntitlements(_ transactions: [String]) async throws -> PushRelayEntitlementReport
 }
 
 extension PushRelayClienting {
@@ -171,19 +188,43 @@ final class PushRelayClient: PushRelayClienting {
     /// The re-registration after a 401, shared by every call that got one
     /// meanwhile (one `POST /v1/devices` for all of them).
     private var reRegistration: Task<PushRelayIdentity, Error>?
+    /// App Attest: `isSupported == false` (Simulator) never attests and
+    /// never signs.
+    private let appAttest: AppAttestServicing
+    /// The id of the key the relay accepted for this device.
+    private let attestKeyStore: AppAttestKeyStoring
+    /// The relay clock's counterpart for `X-Attest-Timestamp`.
+    private let now: @Sendable () -> Date
+    /// Waits before an App Attest retry (`DCError.serverUnavailable`).
+    private let sleep: @Sendable (Duration) async -> Void
+    /// One signed write call at a time, so the assertion counters reach the
+    /// relay in the order they were signed.
+    private let signedWrites = PushRelaySerialGate()
+
+    /// The waits before retrying an App Attest call Apple's server didn't
+    /// answer; then the call fails with `.attestationFailed` (retryable).
+    static let attestRetryDelays: [Duration] = [.milliseconds(500), .milliseconds(1500)]
 
     init(
         baseURL: URL? = PushRelayConfiguration.baseURL,
         transport: PushRelayTransport = URLSessionPushRelayTransport(),
         identityStore: PushRelayIdentityStoring? = nil,
         environment: PushRelayEnvironment = .current,
-        notificationCenter: NotificationCenter = .default
+        notificationCenter: NotificationCenter = .default,
+        appAttest: AppAttestServicing = AppAttestService(),
+        attestKeyStore: AppAttestKeyStoring? = nil,
+        now: @escaping @Sendable () -> Date = { Date() },
+        sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.baseURL = baseURL
         self.transport = transport
         self.identityStore = identityStore ?? PushRelayIdentityStore()
         self.environment = environment
         self.notificationCenter = notificationCenter
+        self.appAttest = appAttest
+        self.attestKeyStore = attestKeyStore ?? AppAttestKeyStore()
+        self.now = now
+        self.sleep = sleep
     }
 
     var isConfigured: Bool { baseURL != nil }
@@ -210,36 +251,64 @@ final class PushRelayClient: PushRelayClienting {
     }
 
     /// `POST /v1/devices` with the tokens known now, stored with the new
-    /// identity.
+    /// identity. Where App Attest is supported, with the attestation of a new
+    /// key (`attest_challenge`: once more with a new challenge and key).
     private func register(pushToStartToken: String?, alertToken: String?) async throws -> PushRelayIdentity {
         struct Body: Encodable {
             let environment: PushRelayEnvironment
             let pushToStartToken: String?
             let alertToken: String?
+            let attestation: PushRelayAttestation?
         }
         struct Answer: Decodable {
             let ownerId: String
             let deviceId: String
             let deviceSecret: String
         }
-        let data = try await send("POST", "/v1/devices", body: Body(environment: environment, pushToStartToken: pushToStartToken, alertToken: alertToken),
-                                  authenticated: false)
+        var attestation = try await registrationAttestation()
+        let data: Data
+        do {
+            do {
+                data = try await send("POST", "/v1/devices", body: Body(environment: environment, pushToStartToken: pushToStartToken,
+                                                                       alertToken: alertToken, attestation: attestation),
+                                      authenticated: false)
+            } catch PushRelayAttestRejection.challenge where attestation != nil {
+                Log.print.notice("[PushRelay] Attestation challenge refused at registration: attesting again")
+                attestation = try await registrationAttestation()
+                data = try await send("POST", "/v1/devices", body: Body(environment: environment, pushToStartToken: pushToStartToken,
+                                                                       alertToken: alertToken, attestation: attestation),
+                                      authenticated: false)
+            }
+        } catch {
+            throw Self.relayError(error)
+        }
         let answer = try decode(Answer.self, from: data)
         let identity = PushRelayIdentity(ownerId: answer.ownerId, deviceId: answer.deviceId,
                                          deviceSecret: answer.deviceSecret, environment: environment)
         identityStore.save(identity)
+        // The new device holds this key, or none: never sign with an older one.
+        attestKeyStore.saveKeyId(attestation?.keyId)
         if let pushToStartToken {
             identityStore.saveLastPushToStartToken(pushToStartToken)
         }
         if let alertToken {
             identityStore.saveLastAlertToken(alertToken)
         }
-        Log.print.info("[PushRelay] Device registered (\(self.environment.rawValue, privacy: .public))")
+        Log.print.info("[PushRelay] Device registered (\(self.environment.rawValue, privacy: .public), attested: \(attestation != nil, privacy: .public))")
+        notificationCenter.post(name: .pushRelayDeviceRegistered, object: self)
         return identity
     }
 
+    /// `GET /v1/devices/me`. `needsAttestation` (a device registered before
+    /// App Attest, or whose key the relay dropped): the device attests first
+    /// (`POST /v1/devices/me/attest`); a failure is only logged, the next
+    /// status read or write call tries again.
     func deviceStatus() async throws -> PushRelayDeviceStatus {
-        try decode(PushRelayDeviceStatus.self, from: try await send("GET", "/v1/devices/me"))
+        let status = try decode(PushRelayDeviceStatus.self, from: try await send("GET", "/v1/devices/me"))
+        if status.needsAttestation {
+            await attestAfterStatus()
+        }
+        return status
     }
 
     func reconcileSentTokens() async {
@@ -362,6 +431,7 @@ final class PushRelayClient: PushRelayClienting {
             // Already gone on the relay.
         }
         identityStore.clear()
+        attestKeyStore.saveKeyId(nil)
         reconciliation = nil
         Log.print.info("[PushRelay] Device deleted")
     }
@@ -527,6 +597,29 @@ final class PushRelayClient: PushRelayClienting {
         return PushAlertPreferences(wire: answer.categories)
     }
 
+    // MARK: - Entitlements
+
+    @discardableResult
+    func reportEntitlements(_ transactions: [String]) async throws -> PushRelayEntitlementReport {
+        struct Body: Encodable {
+            let transactions: [String]
+        }
+        let sent = Array(transactions.prefix(PushRelayEntitlementReport.maxTransactions))
+        let data = try await send("POST", "/v1/entitlements", body: Body(transactions: sent))
+        var report = try decode(PushRelayEntitlementReport.self, from: data)
+        // Never the transactions, the owner ids or the secret: counts and
+        // states only.
+        Log.print.info("[PushRelay] Entitlements reported: \(sent.count, privacy: .public) transaction(s), canPush \(report.canPush, privacy: .public), status \(report.entitlement?.status ?? "none", privacy: .public)")
+        if let identity = identityStore.identity, identity.ownerId != report.ownerId {
+            identityStore.save(PushRelayIdentity(ownerId: report.ownerId, deviceId: identity.deviceId,
+                                                 deviceSecret: identity.deviceSecret, environment: identity.environment))
+            report.ownerChanged = true
+            Log.print.notice("[PushRelay] Device moved to the owner of its subscription: recreating the hooks")
+            notificationCenter.post(name: .pushRelayDeviceReRegistered, object: self)
+        }
+        return report
+    }
+
     // MARK: - HTTP
 
     private func send(_ method: String, _ path: String, authenticated: Bool = true,
@@ -545,19 +638,197 @@ final class PushRelayClient: PushRelayClienting {
     /// and the call is retried once with the new secret. A second 401 is
     /// thrown. `recoversUnauthorized: false` (`deleteDevice`) throws the
     /// first one.
+    ///
+    /// Write calls (`PushRelayAssertion.isSigned`) on a device that supports
+    /// App Attest go one at a time (`signedWrites`) and carry an assertion
+    /// (`attestedPerform`). Unauthenticated calls (registration) are
+    /// returned as `perform` answers them, App Attest refusals included, for
+    /// `register` to act on.
     private func exchange(_ method: String, _ path: String, body: (some Encodable)?,
                           authenticated: Bool = true, recoversUnauthorized: Bool = true) async throws -> (Data, HTTPURLResponse) {
         guard baseURL != nil else { throw PushRelayError.notConfigured }
         guard authenticated else {
-            return try await perform(method, path, body: body, secret: nil)
+            return try await perform(method, path, body: body, secret: nil, signed: false)
         }
+        guard identityStore.identity != nil else { throw PushRelayError.notRegistered }
+        let signed = appAttest.isSupported && PushRelayAssertion.isSigned(method: method, path: path)
+        do {
+            guard signed else {
+                return try await authenticatedExchange(method, path, body: body, signed: false, recoversUnauthorized: recoversUnauthorized)
+            }
+            return try await signedWrites.run {
+                try await authenticatedExchange(method, path, body: body, signed: true, recoversUnauthorized: recoversUnauthorized)
+            }
+        } catch {
+            throw Self.relayError(error)
+        }
+    }
+
+    private func authenticatedExchange(_ method: String, _ path: String, body: (some Encodable)?, signed: Bool,
+                                       recoversUnauthorized: Bool) async throws -> (Data, HTTPURLResponse) {
         guard let identity = identityStore.identity else { throw PushRelayError.notRegistered }
         do {
-            return try await perform(method, path, body: body, secret: identity.deviceSecret)
+            return try await attestedPerform(method, path, body: body, secret: identity.deviceSecret, signed: signed)
         } catch PushRelayError.unauthorized where recoversUnauthorized {
             let renewed = try await recoverFromUnauthorized(rejectedSecret: identity.deviceSecret)
             Log.print.info("[PushRelay] \(method, privacy: .public) \(Self.logPath(path), privacy: .public) retried after re-registration")
-            return try await perform(method, path, body: body, secret: renewed.deviceSecret)
+            return try await attestedPerform(method, path, body: body, secret: renewed.deviceSecret, signed: signed)
+        }
+    }
+
+    /// `perform`, and for a signed call the App Attest recovery: an
+    /// `attest_required` is retried once with a fresh assertion; a second
+    /// one, an assertion `invalidKey` (the key is gone after a reinstall; iOS
+    /// may report it as `DCError.invalidInput`, mapped to `.invalidKey` by
+    /// `AppAttestError`) or a missing key make the device attest a new key
+    /// (`POST /v1/devices/me/attest`), then the call is retried once more.
+    /// The retry after the new key is not recovered again: no loop.
+    private func attestedPerform(_ method: String, _ path: String, body: (some Encodable)?, secret: String,
+                                 signed: Bool) async throws -> (Data, HTTPURLResponse) {
+        guard signed else {
+            return try await perform(method, path, body: body, secret: secret, signed: false)
+        }
+        let hadKey = attestKeyStore.keyId != nil
+        do {
+            return try await perform(method, path, body: body, secret: secret, signed: true)
+        } catch PushRelayAttestRejection.required where hadKey {
+            Log.print.notice("[PushRelay] \(method, privacy: .public) \(Self.logPath(path), privacy: .public) assertion refused: signing again")
+            do {
+                return try await perform(method, path, body: body, secret: secret, signed: true)
+            } catch PushRelayAttestRejection.required {
+                // Attest a new key below.
+            } catch AppAttestError.invalidKey {
+                // Attest a new key below.
+            }
+        } catch PushRelayAttestRejection.required {
+            // No key yet: attest one below.
+        } catch AppAttestError.invalidKey {
+            // Attest a new key below.
+        }
+        Log.print.notice("[PushRelay] \(method, privacy: .public) \(Self.logPath(path), privacy: .public) needs a new App Attest key")
+        try await attestDevice(secret: secret)
+        return try await perform(method, path, body: body, secret: secret, signed: true)
+    }
+
+    /// Callers only ever see `PushRelayError`: App Attest failures that
+    /// survived the recovery become `.attestationFailed` (retryable, so the
+    /// user can try again).
+    private static func relayError(_ error: Error) -> Error {
+        switch error {
+        case let rejection as PushRelayAttestRejection:
+            Log.print.error("[PushRelay] App Attest refused: \(rejection.category, privacy: .public)")
+            return PushRelayError.attestationFailed
+        case let attestError as AppAttestError:
+            Log.print.error("[PushRelay] App Attest failed: \(attestError.category, privacy: .public)")
+            return PushRelayError.attestationFailed
+        default:
+            return error
+        }
+    }
+
+    // MARK: - App Attest
+
+    /// The attestation a registration carries: `nil` where App Attest isn't
+    /// supported (Simulator) and, for a sandbox device (which may register
+    /// without one), when it can't be made.
+    private func registrationAttestation() async throws -> PushRelayAttestation? {
+        guard appAttest.isSupported else { return nil }
+        do {
+            return try await makeAttestation()
+        } catch {
+            guard environment == .sandbox else { throw Self.relayError(error) }
+            Log.print.notice("[PushRelay] Registering without an attestation (sandbox): \(Self.attestCategory(error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// A new key attested over a new relay challenge
+    /// (`clientDataHash = SHA256(challenge)`). Throws `AppAttestError` or the
+    /// challenge call's `PushRelayError`.
+    private func makeAttestation() async throws -> PushRelayAttestation {
+        let challenge = try decode(PushRelayAttestChallenge.self,
+                                   from: try await send("POST", "/v1/attest/challenge", authenticated: false)).challenge
+        let clientDataHash = Data(challenge.utf8).sha256Digest
+        var keyId = try await withAttestRetry { try await self.appAttest.generateKey() }
+        let object: Data
+        do {
+            object = try await withAttestRetry { try await self.appAttest.attestKey(keyId, clientDataHash: clientDataHash) }
+        } catch AppAttestError.invalidKey {
+            keyId = try await withAttestRetry { try await self.appAttest.generateKey() }
+            object = try await withAttestRetry { try await self.appAttest.attestKey(keyId, clientDataHash: clientDataHash) }
+        }
+        return PushRelayAttestation(keyId: keyId, attestation: object.base64EncodedString(), challenge: challenge)
+    }
+
+    /// `POST /v1/devices/me/attest` with a new key (`attest_challenge`: once
+    /// more with a new challenge and key), stored once the relay took it.
+    /// Unsigned. Throws `AppAttestError`, `PushRelayAttestRejection` or
+    /// `PushRelayError`.
+    private func attestDevice(secret: String) async throws {
+        var attestation = try await makeAttestation()
+        do {
+            _ = try await perform("POST", "/v1/devices/me/attest", body: attestation, secret: secret, signed: false)
+        } catch PushRelayAttestRejection.challenge {
+            Log.print.notice("[PushRelay] Attestation challenge refused: attesting again")
+            attestation = try await makeAttestation()
+            _ = try await perform("POST", "/v1/devices/me/attest", body: attestation, secret: secret, signed: false)
+        }
+        attestKeyStore.saveKeyId(attestation.keyId)
+        Log.print.info("[PushRelay] Device attested")
+    }
+
+    /// The device attests after `GET /v1/devices/me` said it must, between
+    /// signed writes. Skipped when a write attested meanwhile.
+    private func attestAfterStatus() async {
+        guard appAttest.isSupported else { return }
+        let keyBefore = attestKeyStore.keyId
+        await signedWrites.run {
+            guard attestKeyStore.keyId == keyBefore, let identity = identityStore.identity else { return }
+            do {
+                try await attestDevice(secret: identity.deviceSecret)
+            } catch {
+                Log.print.error("[PushRelay] Device not attested: \(Self.attestCategory(error), privacy: .public)")
+            }
+        }
+    }
+
+    /// `operation`, retried after `attestRetryDelays` while Apple's server is
+    /// unavailable. Throws `AppAttestError`.
+    private func withAttestRetry<T>(_ operation: () async throws -> T) async throws -> T {
+        var delays = Self.attestRetryDelays[...]
+        while true {
+            do {
+                return try await operation()
+            } catch {
+                let attestError = AppAttestError(error)
+                guard attestError == .serverUnavailable, let delay = delays.popFirst() else { throw attestError }
+                Log.print.notice("[PushRelay] App Attest server unavailable: retrying")
+                await sleep(delay)
+            }
+        }
+    }
+
+    /// `X-Attest-Timestamp` and `X-Attest-Assertion` for `request` (its exact
+    /// body), when the device has a key; else the request goes as is (the
+    /// relay asks for an attestation if it needs one).
+    private func sign(_ request: inout URLRequest, method: String) async throws {
+        guard let keyId = attestKeyStore.keyId, let url = request.url else { return }
+        let path = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? url.path
+        let timestamp = String(Int(now().timeIntervalSince1970))
+        let clientData = PushRelayAssertion.clientData(method: method, path: path, body: request.httpBody, timestamp: timestamp)
+        let assertion = try await withAttestRetry {
+            try await self.appAttest.generateAssertion(keyId, clientDataHash: clientData.sha256Digest)
+        }
+        request.setValue(timestamp, forHTTPHeaderField: PushRelayAssertion.timestampHeader)
+        request.setValue(assertion.base64EncodedString(), forHTTPHeaderField: PushRelayAssertion.assertionHeader)
+    }
+
+    /// For logs: a fixed category, never a key or an assertion.
+    private static func attestCategory(_ error: Error) -> String {
+        switch error {
+        case let rejection as PushRelayAttestRejection: return rejection.category
+        case let attestError as AppAttestError: return attestError.category
+        default: return PushRelayError.from(error).category
         }
     }
 
@@ -613,10 +884,12 @@ final class PushRelayClient: PushRelayClienting {
     }
 
     /// `method path` with `body` as JSON, with `secret` as the bearer when
-    /// given. Never logs the URL's ids, the body or the secret: only the
-    /// method, the path's first segments and the status.
+    /// given and, when `signed`, the App Attest assertion headers. Never logs
+    /// the URL's ids, the body, the secret or the assertion: only the method,
+    /// the path's first segments and the status. A 401 of the App Attest gate
+    /// throws `PushRelayAttestRejection`; any other 401 `.unauthorized`.
     private func perform(_ method: String, _ path: String, body: (some Encodable)?,
-                         secret: String?) async throws -> (Data, HTTPURLResponse) {
+                         secret: String?, signed: Bool) async throws -> (Data, HTTPURLResponse) {
         guard let baseURL else { throw PushRelayError.notConfigured }
         guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL else { throw PushRelayError.invalidResponse }
         var request = URLRequest(url: url)
@@ -635,6 +908,9 @@ final class PushRelayClient: PushRelayClienting {
                 throw PushRelayError.invalidResponse
             }
         }
+        if signed {
+            try await sign(&request, method: method)
+        }
         let data: Data
         let response: HTTPURLResponse
         do {
@@ -643,6 +919,10 @@ final class PushRelayClient: PushRelayClienting {
             let relayError = PushRelayError.from(error)
             Log.print.error("[PushRelay] \(method, privacy: .public) \(Self.logPath(path), privacy: .public) failed: \(relayError.category, privacy: .public)")
             throw relayError
+        }
+        if response.statusCode == 401, let rejection = PushRelayAttestRejection.from(body: data) {
+            Log.print.error("[PushRelay] \(method, privacy: .public) \(Self.logPath(path), privacy: .public) failed: \(rejection.category, privacy: .public)")
+            throw rejection
         }
         if let error = PushRelayError.error(forStatus: response.statusCode) {
             Log.print.error("[PushRelay] \(method, privacy: .public) \(Self.logPath(path), privacy: .public) failed: \(error.category, privacy: .public)")

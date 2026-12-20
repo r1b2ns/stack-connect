@@ -21,6 +21,14 @@ protocol HomeRootNavigating: AnyObject {
     /// Resets the navigation and opens `section` of `account` (its list
     /// screen), then `routes` on top of it, as if the user had tapped there.
     func showAccount(_ account: AccountModel, section: RootAccountSection, routes: [HomeRoute])
+    /// Settings › Push past the push settings gate (the "renewal failed"
+    /// billing push: the user may be in billing retry, managing the payment
+    /// is the point), on top of Settings where the layout has it.
+    func showPushSettings()
+    /// The StackConnect Push subscription flow from its first page, over
+    /// the root on screen (the "subscription ended" billing push); Settings ›
+    /// Push instead when already subscribed (nothing to buy).
+    func showPushSubscription() async
 }
 
 extension HomeCoordinator: HomeRootNavigating {
@@ -50,6 +58,18 @@ extension HomeCoordinator: HomeRootNavigating {
             push(root)
         }
         routes.forEach(push)
+    }
+
+    /// Straight onto the stack: no gate.
+    func showPushSettings() {
+        path = NavigationPath()
+        push(.pushSettings)
+    }
+
+    func showPushSubscription() async {
+        if await !presentPushSubscriptionFlow() {
+            showPushSettings()
+        }
     }
 }
 
@@ -90,6 +110,9 @@ struct HomeDeepLinkHandler {
     var featureFlags: FeatureFlags = .shared
     /// The clock deliveries are built with (`TodayDeepLinkResolver`).
     var now: () -> Date = Date.init
+    /// Where the "renewal failed" billing push asks for Apple's manage
+    /// subscriptions sheet (Settings › Push presents it).
+    var manageRouter: PushSubscriptionManageRouter = .shared
 
     func handle(_ url: URL) {
         guard let link = DeepLink(url: url) else { return }
@@ -129,6 +152,14 @@ struct HomeDeepLinkHandler {
             Task { await openCodeHost(link) }
         case .revenue:
             Task { await openRevenue(link) }
+        case .pushSubscriptionManage:
+            // The "renewal failed" billing push: Settings › Push, then
+            // Apple's manage subscriptions sheet once it shows.
+            navigator.showPushSettings()
+            manageRouter.request()
+        case .pushSubscriptionSubscribe:
+            // The "subscription ended" billing push.
+            Task { await navigator.showPushSubscription() }
         }
     }
 

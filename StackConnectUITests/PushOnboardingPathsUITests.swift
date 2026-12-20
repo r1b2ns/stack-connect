@@ -1,7 +1,8 @@
 import XCTest
 
 /// The other ways through the StackConnect Push pages: no trial, already
-/// subscribed, a redeemed code, a refused permission, "Choose what sends
+/// subscribed, a redeemed code, the notification permission before the
+/// paywall (refused now, refused before, allowed before), "Choose what sends
 /// alerts" (Settings › Push's rows and screens inside the pages), Back, the
 /// ways out, and the onboarding without the pages (flag OFF).
 final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
@@ -27,8 +28,7 @@ final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
         XCTAssertTrue(element("pushOnboarding.plan.monthly").isSelected)
 
         tapPrimary()
-        waitForStep("permission")
-        assertText("Subscribed")
+        assertConfigureStep()
     }
 
     func testAlreadySubscribedShowsThePlanThenContinues() {
@@ -49,11 +49,27 @@ final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
 
         tapPrimary()
 
-        waitForStep("permission")
+        assertConfigureStep()
+    }
+
+    /// Regression: already subscribed, the permission is still asked first
+    /// (before "Already subscribed"), and its button says Continue after a
+    /// refusal (no plans to see).
+    func testAlreadySubscribedIsAskedForNotificationsFirst() {
+        launchPush(extra: ["-StackFakePushSubscribed", "YES", "-StackFakePushPermission", "deny"])
+        walkToPermission()
+        assertPrimary("Allow Notifications")
+
+        tapPrimary()
+
+        XCTAssertTrue(element("pushOnboarding.permission.denied").waitForExistence(timeout: stepTimeout))
+        assertPrimary("Continue")
+        tapPrimary()
+        waitForStep("paywall")
         assertText("Already subscribed")
     }
 
-    func testRedeemingACodeLeadsToThePermission() {
+    func testRedeemingACodeLeadsToTheChoiceOfAlerts() {
         launchPush()
         walkToPaywall()
 
@@ -61,28 +77,62 @@ final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
         if !redeem.isHittable { step("paywall").swipeUp() }
         redeem.tap()
 
-        waitForStep("permission")
-        assertText("Code redeemed · 3 months free")
+        assertConfigureStep()
     }
 
     // MARK: Permission
 
-    func testRefusedPermissionShowsTheBannerThenTheSetup() {
+    /// Regression: the permission comes before the paywall, and a refusal
+    /// never blocks the purchase.
+    func testRefusedPermissionShowsTheBannerThenThePaywall() {
         launchPush(extra: ["-StackFakePushPermission", "deny"])
-        walkToPaywall()
-        tapPrimary()
-        waitForStep("permission")
+        walkToPermission()
+        XCTAssertFalse(step("paywall").exists, "Not subscribed yet")
         assertPrimary("Allow Notifications")
 
         tapPrimary()
 
         XCTAssertTrue(element("pushOnboarding.permission.denied").waitForExistence(timeout: stepTimeout))
         assertText("Notifications are off, so push can’t reach you.")
-        assertPrimary("Continue")
+        assertPrimary("See plans")
 
         tapPrimary()
 
+        waitForStep("paywall")
+        assertPaywallWithTrial()
+        tapPrimary()
         assertConfigureStep()
+    }
+
+    /// Notifications allowed before: privacy opens the plans, no
+    /// permission page.
+    func testNotificationsAllowedBeforeSkipThePermission() {
+        launchPush(extra: ["-StackFakePushPermission", "authorized"])
+        waitForStep("live", timeout: launchTimeout)
+        tapPrimary()
+        waitForStep("alerts")
+        tapPrimary()
+        waitForStep("privacy")
+        assertPrimary("See plans")
+
+        tapPrimary()
+
+        waitForStep("paywall")
+        XCTAssertFalse(step("permission").exists, "No permission page")
+    }
+
+    /// Refused before: the banner shows at once (iOS won't ask again), and
+    /// See plans goes on.
+    func testNotificationsRefusedBeforeShowTheBannerAtOnce() {
+        launchPush(extra: ["-StackFakePushPermission", "denied"])
+        walkToPermission()
+
+        XCTAssertTrue(element("pushOnboarding.permission.denied").waitForExistence(timeout: stepTimeout))
+        assertPrimary("See plans")
+
+        tapPrimary()
+
+        waitForStep("paywall")
     }
 
     // MARK: Choose what sends alerts
@@ -115,8 +165,8 @@ final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
     func testDoneFromARowsScreenClosesThePages() {
         launchPush(step: "configure")
         waitForStep("configure", timeout: launchTimeout)
-        element("pushSettings.googlePlay").tap()
-        XCTAssertTrue(app.navigationBars["Google Play"].waitForExistence(timeout: stepTimeout))
+        element("pushSettings.github").tap()
+        XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: stepTimeout))
 
         tapPrimary()
 
@@ -127,8 +177,16 @@ final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
 
     func testBackReturnsThroughTheIntroPages() {
         launchPush()
-        walkToPaywall()
+        walkToPermission()
 
+        back.tap()
+        waitForStep("privacy")
+        tapPrimary()
+        waitForStep("permission")
+        tapPrimary()
+        waitForStep("paywall")
+
+        // The permission was answered: Back skips it.
         back.tap()
         waitForStep("privacy")
         back.tap()
@@ -165,8 +223,6 @@ final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
         launchOnboarding()
         skipToPush()
         walkToPaywall()
-        tapPrimary()
-        waitForStep("permission")
         tapPrimary()
         assertConfigureStep()
 

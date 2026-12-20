@@ -105,6 +105,15 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case appsPermissionPicker = "apps_permission_picker"
     case license = "license"
     case tipJar = "tip_jar"
+    /// A support sheet shown at launch (`Modules/SupportSheet`), with `kind`
+    /// (`SupportSheetKind` raw value) and `step` (1 or 2), once per step and
+    /// presentation; step 1 adds `times_shown`, `shown_count` and
+    /// `launch_count`.
+    case supportSheet = "support_sheet"
+    /// The account expiry sheet shown at launch (`Modules/AccountExpirySheet`),
+    /// with `kind` (`expired`, `expiringSoon`) and `step` (1 or 2), once per
+    /// step and presentation. Never the account's name or id.
+    case accountExpirySheet = "account_expiry_sheet"
     /// Settings › Privacy › Audit and its screens (flag `networkAudit`).
     case networkAudit = "network_audit"
     case networkAuditDetail = "network_audit_detail"

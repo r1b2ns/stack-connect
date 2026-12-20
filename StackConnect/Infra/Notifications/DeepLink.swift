@@ -37,6 +37,14 @@ import Foundation
 /// - `revenue`      → `stackconnect://revenue/{accountId}/{appId}` (an
 ///   app's Revenue screen; the revenue alert pushes. The Home when the app
 ///   is gone)
+/// - `pushSubscriptionManage`    → `stackconnect://push-subscription/manage`
+///   (Settings › Push with Apple's manage subscriptions sheet over it; the
+///   relay's "renewal failed" billing push, `DID_FAIL_TO_RENEW`. Opens past
+///   the push settings gate: managing the payment is the point)
+/// - `pushSubscriptionSubscribe` → `stackconnect://push-subscription/subscribe`
+///   (the StackConnect Push subscription flow from its first page; the
+///   relay's "subscription ended" billing push, `GRACE_PERIOD_EXPIRED`.
+///   Settings › Push instead when already subscribed again)
 ///
 /// Every segment is percent-encoded, alphanumerics only (the relay builds
 /// the push links the same way).
@@ -57,6 +65,8 @@ enum DeepLink: Equatable {
     case pullRequest(accountId: String, repositoryId: String, number: Int)
     case repository(accountId: String, repositoryId: String)
     case revenue(accountId: String, appId: String)
+    case pushSubscriptionManage
+    case pushSubscriptionSubscribe
 
     static let scheme = "stackconnect"
 
@@ -105,6 +115,12 @@ enum DeepLink: Equatable {
         case let .revenue(accountId, appId):
             components.host = "revenue"
             components.path = "/" + [accountId, appId].map(Self.encode).joined(separator: "/")
+        case .pushSubscriptionManage:
+            components.host = Self.pushSubscriptionHost
+            components.path = "/" + Self.pushSubscriptionManagePath
+        case .pushSubscriptionSubscribe:
+            components.host = Self.pushSubscriptionHost
+            components.path = "/" + Self.pushSubscriptionSubscribePath
         }
         // Fallback should never trigger; host strings above are always valid.
         return components.url ?? URL(string: "\(Self.scheme)://home")!
@@ -148,10 +164,21 @@ enum DeepLink: Equatable {
             self = .repository(accountId: segments[0], repositoryId: segments[1])
         case "revenue" where segments.count >= 2:
             self = .revenue(accountId: segments[0], appId: segments[1])
+        case Self.pushSubscriptionHost where segments.count == 1:
+            switch segments[0] {
+            case Self.pushSubscriptionManagePath:    self = .pushSubscriptionManage
+            case Self.pushSubscriptionSubscribePath: self = .pushSubscriptionSubscribe
+            default: return nil
+            }
         default:
             return nil
         }
     }
+
+    /// The billing pushes' links (the relay sends them verbatim).
+    private static let pushSubscriptionHost = "push-subscription"
+    private static let pushSubscriptionManagePath = "manage"
+    private static let pushSubscriptionSubscribePath = "subscribe"
 
     private static func encode(_ value: String) -> String {
         value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? value

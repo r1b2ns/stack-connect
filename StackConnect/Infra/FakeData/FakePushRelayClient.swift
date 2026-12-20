@@ -41,6 +41,12 @@ final class FakePushRelayClient: PushRelayClienting {
     /// In memory, the relay never loses a token.
     func reconcileSentTokens() async {}
 
+    /// The device is allowlisted: its owner never changes.
+    func reportEntitlements(_ transactions: [String]) async throws -> PushRelayEntitlementReport {
+        guard let identity else { throw PushRelayError.notRegistered }
+        return PushRelayEntitlementReport(ownerId: identity.ownerId, canPush: true)
+    }
+
     func updatePushToStartToken(_ token: String) async throws {
         lastPushToStartToken = token
     }

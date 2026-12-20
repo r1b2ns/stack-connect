@@ -1,36 +1,36 @@
 {
-  "version": "2.7.0",
+  "version": "3.0.0",
   "title": "Nieuw",
   "highlights": [
     {
-      "icon": "dot.radiowaves.left.and.right",
-      "color": "green",
-      "title": "CI live",
-      "description": "Volg je CI-runs op GitHub en GitLab live op het toegangsscherm en in het Dynamic Island, en keur een wachtende deployment daar meteen goed of af."
-    },
-    {
       "icon": "bell.badge.fill",
       "color": "orange",
-      "title": "Codemeldingen",
-      "description": "Ontvang meldingen over pull-requestreviews, mislukte runs, releases en deployments van GitHub en GitLab, en keur een wachtende deployment goed of af vanuit de melding."
+      "title": "StackConnect Push",
+      "description": "Een nieuw abonnement voor realtime meldingen over je apps en code: builds, app-beoordeling, TestFlight, omzet, pull requests, deployments en nieuwe GitHub-sterren."
     },
     {
-      "icon": "checkmark.seal.fill",
+      "icon": "dot.radiowaves.left.and.right",
+      "color": "green",
+      "title": "Live op het toegangsscherm",
+      "description": "Volg je CI-runs en de beoordeling van je app live op het toegangsscherm en in het Dynamic Island, en keur een wachtende deployment daar meteen goed of af."
+    },
+    {
+      "icon": "square.grid.2x2.fill",
       "color": "blue",
-      "title": "App-beoordeling live",
-      "description": "Volg de beoordeling van je app op het toegangsscherm en ontvang een melding zodra de status verandert."
+      "title": "Het tabblad Nu",
+      "description": "Een overzicht van widgets dat je zelf indeelt: releases, beoordelingen, pull requests, CI-status, stabiliteit, bètafeedback en meer."
     },
     {
-      "icon": "dollarsign.circle.fill",
-      "color": "mint",
-      "title": "Omzetmeldingen",
-      "description": "Ontvang meldingen over aankopen, nieuwe abonnementen, verlengingen, terugbetalingen, opzeggingen en betalingsproblemen zodra ze gebeuren."
+      "icon": "folder.fill",
+      "color": "purple",
+      "title": "Projecten",
+      "description": "Breng de apps, Firebase-projecten en repository's van elk product samen op één plek, met een eigen symbool en favorieten."
     },
     {
-      "icon": "ladybug.fill",
-      "color": "red",
-      "title": "Bugfixes",
-      "description": "Verschillende bugs zijn opgelost voor betere stabiliteit en prestaties."
+      "icon": "chevron.left.forwardslash.chevron.right",
+      "color": "indigo",
+      "title": "Meer voor je code",
+      "description": "Blader door repository's, beheer issues, review en merge pull requests, en maak tags en releases op GitHub, GitLab en Azure DevOps."
     }
   ]
 }

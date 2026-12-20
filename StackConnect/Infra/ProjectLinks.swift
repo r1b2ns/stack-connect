@@ -18,6 +18,10 @@ enum ProjectLinks {
     /// `PRIVACY.md` on GitHub: the privacy policy linked from the App Store.
     static let privacyPolicy = URL(string: "https://github.com/r1b2ns/stack-connect/blob/master/PRIVACY.md")!
 
+    /// `CONTRIBUTING.md` on GitHub: how to report bugs and send pull
+    /// requests (the `openSource` support sheet).
+    static let contributing = sourceFile("CONTRIBUTING.md")
+
     /// Where the saved Apple ID password lives (`ApplePasswordKeychainStore`).
     static let applePasswordKeychainStore = sourceFile("StackConnect/Infra/AppleSession/ApplePasswordKeychainStore.swift")
 

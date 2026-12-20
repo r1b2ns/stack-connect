@@ -1,32 +1,5 @@
 import SwiftUI
 
-// MARK: - Screen modifier
-
-extension View {
-    /// Presents the "sign in again" prompt over the app when an Apple ID
-    /// session expires (plan `apple-id-sign-in.md` D5), and the sign-in for
-    /// that Apple ID from it. Attach once, at the root.
-    func appleSessionExpiryPrompt() -> some View {
-        modifier(AppleSessionExpiryPromptModifier())
-    }
-}
-
-private struct AppleSessionExpiryPromptModifier: ViewModifier {
-
-    @StateObject private var viewModel = AppleSessionPromptViewModel(autoReauth: AppleSessionAutoReauthenticator.shared)
-
-    func body(content: Content) -> some View {
-        content
-            // A swipe down counts as "Not Now": no new prompt this launch.
-            .sheet(item: Binding(
-                get: { viewModel.uiState.prompt },
-                set: { if $0 == nil, viewModel.uiState.prompt != nil { viewModel.notNow() } }
-            )) { prompt in
-                AppleSessionPromptView(viewModel: viewModel, prompt: prompt)
-            }
-    }
-}
-
 // MARK: - View
 
 /// The expired-session sheet: `StackSignInAgainPromptView`, then the Apple ID

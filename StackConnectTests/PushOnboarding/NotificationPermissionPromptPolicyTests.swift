@@ -4,7 +4,7 @@ import UserNotifications
 @testable import StackConnect
 
 /// The notification permission is asked only in the push onboarding's
-/// permission step, after the user subscribes. Regression: connecting an
+/// permission step (before the paywall). Regression: connecting an
 /// account (`.accountsDidChange`) or launching with one showed the system
 /// prompt (the removed `NotificationPermissionPrompter`).
 @MainActor

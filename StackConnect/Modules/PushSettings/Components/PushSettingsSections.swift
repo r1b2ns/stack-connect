@@ -24,22 +24,43 @@ struct PushSettingsLiveActivitiesSection: View {
     }
 }
 
-/// The device on the relay: nothing while ready (or before registering),
-/// "Not enabled for this device yet" (with the owner id in DEBUG builds), or
-/// why the relay couldn't be read.
+/// The device on the relay: nothing while ready (or before registering);
+/// "Activating your subscription…" with Try Again (subscribed, the relay
+/// doesn't know it yet); the paywall's "See plans" without a subscription
+/// (with the owner id in DEBUG builds, for the relay's allowlist); or why
+/// the relay couldn't be read, with Try Again. Every state has a way out.
 struct PushSettingsStatusSection: View {
     let status: PushSettingsStatus
     let showsOwnerId: Bool
     let onCopyOwnerId: (String) -> Void
+    var onRetryActivation: () -> Void = {}
+    var onSubscribe: () -> Void = {}
+    var onRetry: () -> Void = {}
 
     var body: some View {
         switch status {
         case .loading, .notRegistered, .ready:
             EmptyView()
-        case .notEnabled(let ownerId):
+        case .activating(let isRetrying):
             Section {
-                StackNoticeRow(text: String(localized: "Not enabled for this device yet.",
-                                            comment: "Settings › Push: the push service doesn't deliver to this device yet."))
+                StackNoticeRow(text: PushSettingsAccessCopy.activating)
+                Button(action: onRetryActivation) {
+                    HStack {
+                        Text(PushSettingsAccessCopy.tryAgain)
+                        if isRetrying {
+                            Spacer()
+                            ProgressView()
+                        }
+                    }
+                }
+                .disabled(isRetrying)
+                .accessibilityIdentifier("pushSettings.activating.retry")
+            }
+        case .subscriptionRequired(let ownerId):
+            Section {
+                StackNoticeRow(text: PushSettingsAccessCopy.subscriptionRequired)
+                Button(PushOnboardingCopy.seePlans, action: onSubscribe)
+                    .accessibilityIdentifier("pushSettings.subscribe")
                 if showsOwnerId {
                     StackCopyableRow(label: String(localized: "Owner ID", comment: "Settings › Push (debug builds only): this device's owner id on the push service."),
                                      value: ownerId, isMonospaced: true, isStacked: true) {
@@ -50,6 +71,8 @@ struct PushSettingsStatusSection: View {
         case .unavailable(let message):
             Section {
                 PushSettingsWarningLabel(message: message)
+                Button(PushSettingsAccessCopy.tryAgain, action: onRetry)
+                    .accessibilityIdentifier("pushSettings.status.retry")
             }
         }
     }

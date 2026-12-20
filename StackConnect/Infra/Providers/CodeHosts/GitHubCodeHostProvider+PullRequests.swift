@@ -11,7 +11,8 @@ import Foundation
 /// Writes: one `POST /pulls/{n}/reviews` per review (event, body, commit and
 /// every line comment with `line` + `side`), `POST /pulls/{n}/comments` (a
 /// single line comment), `POST /pulls/{n}/comments/{id}/replies`,
-/// `POST /issues/{n}/comments`, `PUT /pulls/{n}/merge` and, when the
+/// `POST /issues/{n}/comments`, `PUT /pulls/{n}/merge` (bypassing the
+/// rules: `PUT /pulls/{n}/merge-async`, `+MergeBypass`) and, when the
 /// repository doesn't delete merged branches itself,
 /// `DELETE /git/refs/heads/{branch}`. They take, on a fine-grained token,
 /// "Pull requests: Read and write" (+ "Contents: Read and write" to merge);
@@ -28,10 +29,18 @@ extension GitHubCodeHostProvider: CodePullRequestReading, CodePullRequestWriting
         let me = await resolvedViewer(viewer)
         let reviewers = Self.reviewers(of: pull, reviews: (try? await reviews) ?? [], viewer: me)
         var runs: [CodePipelineRun] = []
-        if pull.mergeableState == "blocked", let head = pull.head?.sha {
-            runs = (try? await pipelineRuns(in: repository, filter: CodeRunFilter(commitSHA: head), cursor: nil).items) ?? []
+        var canBypass: Bool?
+        if pull.mergeableState == "blocked" {
+            // Best effort, never failing the detail (`+MergeBypass`).
+            async let bypass = viewerCanBypassRules(number: number, in: repository)
+            if let head = pull.head?.sha {
+                runs = (try? await pipelineRuns(in: repository, filter: CodeRunFilter(commitSHA: head), cursor: nil).items) ?? []
+            }
+            canBypass = await bypass
         }
-        return Self.map(pull, settings: await settings, reviewers: reviewers, runs: runs, viewer: me)
+        var detail = Self.map(pull, settings: await settings, reviewers: reviewers, runs: runs, viewer: me)
+        detail.bypassesMergeRules = canBypass
+        return detail
     }
 
     func changedFiles(of pullRequest: CodePullRequestDetail, in repository: CodeRepository, cursor: String?) async throws -> CodePage<CodeFileChange> {
@@ -169,18 +178,24 @@ extension GitHubCodeHostProvider: CodePullRequestReading, CodePullRequestWriting
                                  createdAt: CodeHostDate.parse(comment.createdAt), isViewer: true)
     }
 
-    /// `PUT /pulls/{n}/merge` (a 409 is a head that moved); then the source
-    /// branch is deleted when asked, the repository doesn't do it itself and
-    /// it isn't a fork's (best effort: the merge stands either way).
+    /// `PUT /pulls/{n}/merge` (a 409 is a head that moved), or, bypassing
+    /// the rules, the asynchronous merge followed until it ends
+    /// (`mergeBypassingRules`); then the source branch is deleted when
+    /// asked, the repository doesn't do it itself and it isn't a fork's
+    /// (best effort: the merge stands either way).
     func merge(_ pullRequest: CodePullRequestDetail, options: CodeMergeOptions, in repository: CodeRepository) async throws {
-        let body = GitHubMergeBody(
-            mergeMethod: Self.mergeMethod(options.method),
-            sha: options.expectedHeadSHA,
-            commitTitle: options.method.takesCommitMessage ? options.trimmedTitle : nil,
-            commitMessage: options.method.takesCommitMessage ? options.trimmedMessage : nil
-        )
-        _ = try await client.pullRequestWrite(.put, try url("/repos/\(repository.fullPath)/pulls/\(pullRequest.number)/merge"), body: body,
-                                              rules: .init(conflictIsHeadChange: true))
+        if options.bypassRules {
+            try await mergeBypassingRules(pullRequest, options: options, in: repository)
+        } else {
+            let body = GitHubMergeBody(
+                mergeMethod: Self.mergeMethod(options.method),
+                sha: options.expectedHeadSHA,
+                commitTitle: options.method.takesCommitMessage ? options.trimmedTitle : nil,
+                commitMessage: options.method.takesCommitMessage ? options.trimmedMessage : nil
+            )
+            _ = try await client.pullRequestWrite(.put, try url("/repos/\(repository.fullPath)/pulls/\(pullRequest.number)/merge"), body: body,
+                                                  rules: .init(conflictIsHeadChange: true))
+        }
         guard options.deleteSourceBranch, !pullRequest.deletesSourceBranchByDefault, !pullRequest.isFromFork,
               !pullRequest.sourceBranch.isEmpty else { return }
         let ref = pullRequest.sourceBranch.split(separator: "/").map { CodeHostHTTPClient.segment(String($0)) }.joined(separator: "/")

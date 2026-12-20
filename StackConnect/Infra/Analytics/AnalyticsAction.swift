@@ -162,8 +162,24 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
 
     // MARK: Tip jar
     /// Sent with the outcome and `product_id` only: never a price, receipt or
-    /// transaction identifier.
+    /// transaction identifier. `source=support_sheet` when the tip jar was
+    /// opened from the `tipJar` support sheet.
     case purchaseTip = "purchase_tip"
+
+    // MARK: Support sheets
+    /// How a support sheet's step 2 primary ended, with `kind` and `outcome`
+    /// (`SupportSheetRouteResult`: `link_opened`, `review_requested`,
+    /// `subscribed`, `declined`, `skipped`, `closed`, `tipped`, `no_tip`).
+    case supportSheetOutcome = "support_sheet_outcome"
+    /// A support sheet left unanswered (the app killed with it up), with
+    /// `kind`, reported at the next launch without a screen.
+    case supportSheetAbandoned = "support_sheet_abandoned"
+
+    // MARK: Account expiry sheet
+    /// How the account expiry sheet ended, once per presentation, with `kind`
+    /// (`expired`, `expiringSoon`) and `outcome` (`reimport_opened`,
+    /// `not_now`).
+    case accountExpiryOutcome = "account_expiry_outcome"
 
     // MARK: Accounts
     case createAccount = "create_account"
@@ -553,6 +569,10 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// (`result`, `kind`: monthly / yearly / offer_code / restore; on failure
     /// `error_category` and `error_code`, the store's error code). Never the code.
     case onboardingPushPurchase = "onboarding_push_purchase"
+    /// The StackConnect Push subscription couldn't be reported to the push
+    /// service (`result`: failure, `error_category`). Retried on the next
+    /// launch; never the transaction or an id.
+    case entitlementReportFailed = "entitlement_report_failed"
     /// The notification prompt was answered (`outcome`: allowed / denied).
     case onboardingPushPermission = "onboarding_push_permission"
     /// The onboarding started, once per presentation (`entry`: first_launch /

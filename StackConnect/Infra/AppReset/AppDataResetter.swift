@@ -67,10 +67,11 @@ struct AppPreferencesDomain {
 ///   `first_apps_loaded` event, tip revenue already reported, release notes
 ///   already seen, the review prompt counter, a tip already given — StoreKit
 ///   keeps purchases across reinstalls anyway);
+/// - the support sheets' schedule (`SupportSheetStore`): not account data;
 /// - keys of the system and of the bundled SDKs (Firebase, Google).
 enum AppPreferencesWipePolicy {
 
-    static let keptKeys: Set<String> = [
+    static let keptKeys: Set<String> = Set([
         AppSetting.analyticsEnabled.rawValue,
         "lastSeenReleaseNotesVersion",
         ReviewPromptService.launchCountKey,
@@ -84,7 +85,7 @@ enum AppPreferencesWipePolicy {
         LegacyProjectsCleanup.doneKey,
         "networkAudit.didScrubAppValues.v2",
         "appLock.didMigrateAuthenticatorLock"
-    ]
+    ]).union(SupportSheetStore.allKeys)
 
     static let keptPrefixes: [String] = [
         "featureFlag.",
@@ -157,7 +158,8 @@ final class AppDataResetter: AppDataResetting {
     typealias ProgressAccountCascade = @MainActor (AccountModel, AccountDeletionProgressHandler?) async throws -> AccountDeletionResult
 
     /// Keychain items that survive the reset: the relay device identity
-    /// (device id and secret) and the tokens it last accepted. Not user
+    /// (device id and secret), the tokens it last accepted and the id of its
+    /// App Attest key. Not user
     /// data; the relay keeps the device registered after `deleteAllHooks`,
     /// so push access survives and the token observers can still clear the
     /// alert token once nothing is turned on.
@@ -165,7 +167,8 @@ final class AppDataResetter: AppDataResetting {
         PushRelayIdentityStore.identityKey,
         PushRelayIdentityStore.pushToStartTokenKey,
         PushRelayIdentityStore.alertTokenKey,
-        PushRelayIdentityStore.reviewPushToStartTokenKey
+        PushRelayIdentityStore.reviewPushToStartTokenKey,
+        AppAttestKeyStore.keyIdKey
     ]
 
     private let storage: PersistentStorable

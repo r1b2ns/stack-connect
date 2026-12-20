@@ -203,6 +203,11 @@ struct CodeHostHTTPClient: Sendable {
         /// A 401 means the user may not do it (GitLab: approve or merge
         /// without the right), not a bad token: `.actionRejected`.
         var unauthorizedIsRejection = false
+        /// A 403 means the user may not do this particular write (Azure
+        /// DevOps: completing while bypassing policies without that
+        /// permission), not a read-only token: `.actionRejected` with the
+        /// host's message.
+        var forbiddenIsRejection = false
 
         static let standard = RejectionRules()
     }
@@ -243,7 +248,7 @@ struct CodeHostHTTPClient: Sendable {
         switch response.statusCode {
         case 409 where rules.conflictIsHeadChange:
             return CodePullRequestWriteError.headChanged
-        case 401 where rules.unauthorizedIsRejection:
+        case 401 where rules.unauthorizedIsRejection, 403 where rules.forbiddenIsRejection:
             return CodePullRequestWriteError.actionRejected(hostMessage: hostMessage(in: data))
         case 400, 405, 406, 409, 422:
             return CodePullRequestWriteError.actionRejected(hostMessage: hostMessage(in: data))

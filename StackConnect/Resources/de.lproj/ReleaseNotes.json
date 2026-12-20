@@ -1,36 +1,36 @@
 {
-  "version": "2.7.0",
+  "version": "3.0.0",
   "title": "Neuigkeiten",
   "highlights": [
     {
-      "icon": "dot.radiowaves.left.and.right",
-      "color": "green",
-      "title": "CI-Läufe live",
-      "description": "Verfolge deine CI-Läufe auf GitHub und GitLab live auf dem Sperrbildschirm und in der Dynamic Island und genehmige oder lehne ein wartendes Deployment direkt dort ab."
-    },
-    {
       "icon": "bell.badge.fill",
       "color": "orange",
-      "title": "Code-Mitteilungen",
-      "description": "Erhalte Mitteilungen zu Pull-Request-Reviews, fehlgeschlagenen Läufen, Releases und Deployments von GitHub und GitLab und genehmige oder lehne ein wartendes Deployment direkt in der Mitteilung ab."
+      "title": "StackConnect Push",
+      "description": "Ein neues Abo für Echtzeit-Mitteilungen zu deinen Apps und deinem Code: Builds, App-Prüfung, TestFlight, Umsätze, Pull-Requests, Deployments und neue GitHub-Sterne."
     },
     {
-      "icon": "checkmark.seal.fill",
+      "icon": "dot.radiowaves.left.and.right",
+      "color": "green",
+      "title": "Live auf dem Sperrbildschirm",
+      "description": "Verfolge deine CI-Läufe und die Prüfung deiner App live auf dem Sperrbildschirm und in der Dynamic Island und genehmige oder lehne ein wartendes Deployment direkt dort ab."
+    },
+    {
+      "icon": "square.grid.2x2.fill",
       "color": "blue",
-      "title": "App-Prüfung live",
-      "description": "Verfolge die Prüfung deiner App auf dem Sperrbildschirm und erhalte eine Mitteilung, sobald sich ihr Status ändert."
+      "title": "Der Tab „Jetzt“",
+      "description": "Eine Übersicht aus Widgets, die du nach deinen Wünschen anordnest: Releases, Bewertungen, Pull-Requests, CI-Status, Stabilität, Beta-Feedback und mehr."
     },
     {
-      "icon": "dollarsign.circle.fill",
-      "color": "mint",
-      "title": "Umsatzmitteilungen",
-      "description": "Erhalte Mitteilungen zu Käufen, neuen Abos, Abo-Verlängerungen, Rückerstattungen, Kündigungen und Zahlungsproblemen, sobald sie passieren."
+      "icon": "folder.fill",
+      "color": "purple",
+      "title": "Projekte",
+      "description": "Fasse die Apps, Firebase-Projekte und Repositorys jedes Produkts an einem Ort zusammen, mit eigenem Symbol und Favoriten."
     },
     {
-      "icon": "ladybug.fill",
-      "color": "red",
-      "title": "Fehlerbehebungen",
-      "description": "Mehrere Fehler wurden behoben, um Stabilität und Leistung zu verbessern."
+      "icon": "chevron.left.forwardslash.chevron.right",
+      "color": "indigo",
+      "title": "Mehr für deinen Code",
+      "description": "Durchsuche Repositorys, verwalte Issues, prüfe und merge Pull-Requests und erstelle Tags und Releases auf GitHub, GitLab und Azure DevOps."
     }
   ]
 }

@@ -15,6 +15,8 @@ private final class TodayRecordingNavigator: HomeRootNavigating {
     func showNetworkAudit() { calls.append(.networkAudit) }
     func show(_ route: HomeRoute) { calls.append(.route(route)) }
     func showAccount(_ account: AccountModel, section: RootAccountSection, routes: [HomeRoute]) { calls.append(.account(account.id)) }
+    func showPushSettings() {}
+    func showPushSubscription() async {}
 }
 
 /// Today's deep links (plan `today.md` phase 6): `today`, a delivery's

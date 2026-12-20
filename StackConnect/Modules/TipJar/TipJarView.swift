@@ -4,18 +4,47 @@ import SwiftUI
 
 @MainActor
 struct TipJarViewFactory {
-    static func build() -> some View {
-        TipJarEntry()
+    /// - Parameters:
+    ///   - origin: reported as `source` on the purchase events (none from
+    ///     the Home).
+    ///   - onCompletedTip: told after each completed tip (the support sheet
+    ///     reports whether its tip jar converted).
+    static func build(origin: TipJarOrigin = .home, onCompletedTip: (() -> Void)? = nil) -> some View {
+        TipJarEntry(origin: origin, onCompletedTip: onCompletedTip)
     }
 }
 
 // MARK: - Entry
 
 private struct TipJarEntry: View {
-    @StateObject private var viewModel = TipJarViewModel()
+    @StateObject private var viewModel: TipJarViewModel
+
+    init(origin: TipJarOrigin, onCompletedTip: (() -> Void)?) {
+        let recorder: TipJarTipRecording = onCompletedTip.map {
+            NotifyingTipRecorder(base: TipJarPromptService.shared, onTip: $0)
+        } ?? TipJarPromptService.shared
+        _viewModel = StateObject(wrappedValue: TipJarViewModel(tipRecorder: recorder, origin: origin))
+    }
 
     var body: some View {
         TipJarView(viewModel: viewModel)
+    }
+}
+
+/// Records the tip as usual, then tells the opener.
+@MainActor
+private final class NotifyingTipRecorder: TipJarTipRecording {
+    private let base: TipJarTipRecording
+    private let onTip: () -> Void
+
+    init(base: TipJarTipRecording, onTip: @escaping () -> Void) {
+        self.base = base
+        self.onTip = onTip
+    }
+
+    func recordCompletedTip() {
+        base.recordCompletedTip()
+        onTip()
     }
 }
 

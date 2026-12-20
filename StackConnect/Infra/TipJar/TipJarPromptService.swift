@@ -47,6 +47,10 @@ protocol TipJarTipRecording: AnyObject {
 /// dismissing, tapping or tipping persist the "never again" flags: a card the
 /// user ignores may show again on a later eligible launch.
 ///
+/// While the `supportSheets` flag is ON the card never becomes eligible (the
+/// `tipJar` support sheet replaces it, decision D4); the flag is read at each
+/// post-sync evaluation. The force argument below still shows it.
+///
 /// DEBUG only: the `-TipJarCardForce YES` launch argument shows the card from
 /// the start of the launch and ignores rules 1–6 and the subscription check
 /// (force wins, also over `-StackFakePushSubscribed YES` in fake data mode), so
@@ -78,6 +82,7 @@ final class TipJarPromptService: ObservableObject, TipJarCardPresenting, TipJarT
     private let defaults: UserDefaults
     private let isEnabled: Bool
     private let isForced: Bool
+    private let featureFlags: FeatureFlags
     /// The rules (or the force flag) want the card this launch; a subscription
     /// may still hide it.
     private var isEligible: Bool
@@ -99,9 +104,11 @@ final class TipJarPromptService: ObservableObject, TipJarCardPresenting, TipJarT
         defaults: UserDefaults = .standard,
         isEnabled: Bool = true,
         isForced: Bool = false,
-        supporterStatus: any SupporterStatusProviding
+        supporterStatus: any SupporterStatusProviding,
+        featureFlags: FeatureFlags = .shared
     ) {
         self.defaults = defaults
+        self.featureFlags = featureFlags
         self.isEnabled = isEnabled
         self.isForced = isForced
         self.isEligible = isForced
@@ -162,6 +169,10 @@ final class TipJarPromptService: ObservableObject, TipJarCardPresenting, TipJarT
     /// the user's action or a subscription does).
     func evaluateAfterSync(syncSucceeded: Bool, launchCount: Int, reviewRequestedThisLaunch: Bool) {
         guard !isEligible, !hasActedThisLaunch, isEnabled || isForced else { return }
+        if !isForced, featureFlags.isEnabled(.supportSheets) {
+            Log.print.info("[TipJarPrompt] Not showing: the support sheets replace the card")
+            return
+        }
 
         let shouldShow = Self.shouldShowCard(
             launchCount: launchCount,

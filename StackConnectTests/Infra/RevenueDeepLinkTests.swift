@@ -19,6 +19,8 @@ private final class RevenueRecordingNavigator: HomeRootNavigating {
     func showAccount(_ account: AccountModel, section: RootAccountSection, routes: [HomeRoute]) {
         calls.append(.account(account.id, section, routes))
     }
+    func showPushSettings() {}
+    func showPushSubscription() async {}
 }
 
 /// `stackconnect://revenue/{accountId}/{appId}`: the revenue alerts open

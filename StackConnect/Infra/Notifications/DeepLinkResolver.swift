@@ -59,7 +59,8 @@ struct DeepLinkResolver {
         case let .review(accountId, appId, reviewId):
             return await resolveReview(accountId: accountId, appId: appId, reviewId: reviewId)
         case .home, .reviews, .networkAudit, .testFlight, .remoteConfig, .certificates, .reimport, .analyticsDashboard,
-             .today, .delivery, .pipelineRun, .pullRequest, .repository:
+             .today, .delivery, .pipelineRun, .pullRequest, .repository,
+             .pushSubscriptionManage, .pushSubscriptionSubscribe:
             return nil
         }
     }
@@ -76,7 +77,8 @@ struct DeepLinkResolver {
         case let .analyticsDashboard(accountId, projectId):
             return await analyticsDashboardLanding(accountId: accountId, projectId: projectId)
         case .home, .reviews, .networkAudit, .app, .review, .reimport, .today, .delivery, .pipelineRun,
-             .pullRequest, .repository, .revenue:
+             .pullRequest, .repository, .revenue,
+             .pushSubscriptionManage, .pushSubscriptionSubscribe:
             return nil
         }
     }

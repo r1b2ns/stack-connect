@@ -1,6 +1,22 @@
 import Foundation
 import StackProtocols
 
+// MARK: - Origin
+
+/// Where the tip jar was opened from, reported as `source` on its purchase
+/// events when not the Home.
+enum TipJarOrigin: String, Equatable, Sendable {
+    /// Home (`HomeRoute.tipJar`): no `source`.
+    case home
+    /// "Send a Tip" on the `tipJar` support sheet (`SupportSheetCoordinator`).
+    case supportSheet = "support_sheet"
+
+    /// The `source` parameter of its purchase events (none from the Home).
+    var analyticsParameters: [String: AnalyticsValue] {
+        self == .home ? [:] : [AnalyticsParameterKey.source: .string(rawValue)]
+    }
+}
+
 // MARK: - Events
 
 extension AnalyticsEvent {
@@ -8,14 +24,18 @@ extension AnalyticsEvent {
     /// `purchase_tip` with its outcome and `product_id`; `error_category` on
     /// `failure`. A tip completed outside the purchase flow (Ask to Buy
     /// approval, interrupted purchase) is sent without a screen and with
-    /// `trigger=background`. Never a price, receipt or transaction identifier.
+    /// `trigger=background`. `source=support_sheet` when the tip jar was
+    /// opened from the support sheet (`origin`). Never a price, receipt or
+    /// transaction identifier.
     static func purchaseTip(
         productID: String,
         result: AnalyticsResult,
         errorCategory: AnalyticsErrorCategory? = nil,
-        isDeferred: Bool = false
+        isDeferred: Bool = false,
+        origin: TipJarOrigin = .home
     ) -> AnalyticsEvent {
-        var parameters: [String: AnalyticsValue] = [AnalyticsParameterKey.productId: .string(productID)]
+        var parameters: [String: AnalyticsValue] = origin.analyticsParameters
+        parameters[AnalyticsParameterKey.productId] = .string(productID)
         if let errorCategory {
             parameters.merge(errorCategory.parameters) { _, category in category }
         }

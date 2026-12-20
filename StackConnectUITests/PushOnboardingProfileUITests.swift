@@ -2,8 +2,9 @@ import XCTest
 
 /// The StackConnect Push pages walked end to end for each profile (and Other
 /// for each kind of accounts connected), against the copy of the prototype
-/// (`push/Main.dc.html`), ending on "Choose what sends alerts" (Settings ›
-/// Push's rows) and Done.
+/// (`push/Main.dc.html`): the three pages, the notification permission, the
+/// paywall, then "Choose what sends alerts" (Settings › Push's rows) and
+/// Done.
 final class PushOnboardingProfileUITests: PushOnboardingUITestCase {
 
     /// What one profile shows, from the prototype.
@@ -124,20 +125,22 @@ final class PushOnboardingProfileUITests: PushOnboardingUITestCase {
         assertLabel(of: "pushOnboarding.privacy.events", contains: ["Only the events you turn on"], file: file, line: line)
         assertLabel(of: "pushOnboarding.privacy.account", contains: ["No account, no e-mail"], file: file, line: line)
         assertLabel(of: "pushOnboarding.privacy.remove", contains: ["Remove it any time"], file: file, line: line)
-        assertPrimary("See plans", file: file, line: line)
+        assertPrimary("Continue", file: file, line: line)
+        tapPrimary(file: file, line: line)
+
+        // The notification permission, before the plans.
+        waitForStep("permission", file: file, line: line)
+        assertText("Allow notifications", file: file, line: line)
+        assertText("iOS asks once.", file: file, line: line)
+        XCTAssertFalse(text(containing: "One last thing").exists, "Not the last step any more", file: file, line: line)
+        XCTAssertFalse(text(containing: "Subscribed").exists, "Not subscribed yet", file: file, line: line)
+        XCTAssertTrue(back.exists, "Back to privacy before the purchase", file: file, line: line)
+        assertPrimary("Allow Notifications", file: file, line: line)
         tapPrimary(file: file, line: line)
 
         // The offer, with the 14-day trial.
         waitForStep("paywall", file: file, line: line)
         assertPaywallWithTrial(file: file, line: line)
-        tapPrimary(file: file, line: line)
-
-        // Subscribed: the notification permission.
-        waitForStep("permission", file: file, line: line)
-        assertText("Subscribed", file: file, line: line)
-        assertText("One last thing: allow notifications", file: file, line: line)
-        XCTAssertFalse(back.exists, "No way back past the purchase", file: file, line: line)
-        assertPrimary("Allow Notifications", file: file, line: line)
         tapPrimary(file: file, line: line)
 
         // Choose what sends alerts: Settings › Push's rows, then Done.

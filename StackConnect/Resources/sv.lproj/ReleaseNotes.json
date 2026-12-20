@@ -1,36 +1,36 @@
 {
-  "version": "2.7.0",
+  "version": "3.0.0",
   "title": "Nyheter",
   "highlights": [
     {
-      "icon": "dot.radiowaves.left.and.right",
-      "color": "green",
-      "title": "CI live",
-      "description": "Följ dina CI-körningar på GitHub och GitLab live på låsskärmen och i Dynamic Island, och godkänn eller avvisa en väntande driftsättning direkt där."
-    },
-    {
       "icon": "bell.badge.fill",
       "color": "orange",
-      "title": "Kodaviseringar",
-      "description": "Få aviseringar om granskningar av pull requests, misslyckade körningar, releaser och driftsättningar från GitHub och GitLab, och godkänn eller avvisa en väntande driftsättning direkt i aviseringen."
+      "title": "StackConnect Push",
+      "description": "En ny prenumeration för aviseringar i realtid om dina appar och din kod: byggen, appgranskning, TestFlight, intäkter, pull requests, driftsättningar och nya stjärnor på GitHub."
     },
     {
-      "icon": "checkmark.seal.fill",
+      "icon": "dot.radiowaves.left.and.right",
+      "color": "green",
+      "title": "Live på låsskärmen",
+      "description": "Följ dina CI-körningar och granskningen av din app live på låsskärmen och i Dynamic Island, och godkänn eller avvisa en väntande driftsättning direkt där."
+    },
+    {
+      "icon": "square.grid.2x2.fill",
       "color": "blue",
-      "title": "Appgranskning live",
-      "description": "Följ granskningen av din app på låsskärmen och få en avisering så fort dess status ändras."
+      "title": "Fliken Nu",
+      "description": "En tavla med widgetar som du ordnar som du vill: releaser, betyg, pull requests, CI-status, stabilitet, betafeedback och mer."
     },
     {
-      "icon": "dollarsign.circle.fill",
-      "color": "mint",
-      "title": "Intäktsaviseringar",
-      "description": "Få aviseringar om köp, nya prenumerationer, förnyelser, återbetalningar, uppsägningar och betalningsproblem så fort de sker."
+      "icon": "folder.fill",
+      "color": "purple",
+      "title": "Projekt",
+      "description": "Samla appar, Firebase-projekt och repon för varje produkt på ett ställe, med egen symbol och favoriter."
     },
     {
-      "icon": "ladybug.fill",
-      "color": "red",
-      "title": "Buggfixar",
-      "description": "Flera buggar har åtgärdats för bättre stabilitet och prestanda."
+      "icon": "chevron.left.forwardslash.chevron.right",
+      "color": "indigo",
+      "title": "Mer för din kod",
+      "description": "Bläddra i repon, hantera issues, granska och slå ihop pull requests, och skapa taggar och releaser på GitHub, GitLab och Azure DevOps."
     }
   ]
 }

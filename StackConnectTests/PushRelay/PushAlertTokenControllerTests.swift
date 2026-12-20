@@ -1,13 +1,16 @@
 import XCTest
+import UIKit
 import UserNotifications
 @testable import StackConnect
 
-/// `PushAlertTokenController`: never prompts for notification permission
-/// (asked only in the push onboarding); the APNs alert
-/// token forwarded to the relay only while a repository is on and the
-/// device is registered (no feature flag); sent only when it changed;
-/// cleared (`alertToken: null`) when the last repository goes;
-/// the webhook events synced once per launch.
+/// `PushAlertTokenController`: never prompts for notification permission;
+/// as soon as notifications are allowed the device registers with the relay
+/// (if it isn't yet) and the APNs alert token is forwarded, whatever is
+/// turned on and with or without a subscription (the billing alerts reach
+/// every device); sent only when it changed; cleared (`alertToken: null`)
+/// when notifications are no longer allowed; concurrent refreshes register
+/// once; the webhook events synced once per launch while something is on.
+/// Fictional values only.
 @MainActor
 final class PushAlertTokenControllerTests: XCTestCase {
 
@@ -30,10 +33,12 @@ final class PushAlertTokenControllerTests: XCTestCase {
         syncCalls = 0
     }
 
-    private func makeController() -> PushAlertTokenController {
-        PushAlertTokenController(relay: relay, subscriptions: store, appStoreHooks: appStoreHooks, revenueHooks: revenueHooks, authorizationCenter: center,
+    private func makeController(notificationCenter: NotificationCenter = NotificationCenter()) -> PushAlertTokenController {
+        PushAlertTokenController(relay: relay, subscriptions: store, appStoreHooks: appStoreHooks, revenueHooks: revenueHooks,
+                                 playRevenueHooks: InMemoryGooglePlayRevenueHookStore(), authorizationCenter: center,
                                  remoteRegistrar: registrar,
-                                 syncWebhookEvents: { [weak self] in self?.syncCalls += 1 })
+                                 syncWebhookEvents: { [weak self] in self?.syncCalls += 1 },
+                                 notificationCenter: notificationCenter)
     }
 
     private let token = Data([0xAB, 0x01, 0xFF])
@@ -91,16 +96,178 @@ final class PushAlertTokenControllerTests: XCTestCase {
         XCTAssertTrue(relay.alertTokensSent.isEmpty)
     }
 
-    func testNothingBeforeTheDeviceRegistered() async {
+    // MARK: - Device registration (every user who allows notifications)
+
+    /// Regression (device test): a subscriber with nothing turned on (or
+    /// whose webhooks were removed after a lapse) never sent the alert token,
+    /// so the billing alerts never arrived. Allowed is enough now.
+    func testAuthorizedWithNothingOnRegistersTheDeviceAndSendsTheToken() async {
         relay.identity = nil
+        store.items = []
         let sut = makeController()
 
         await sut.refresh()
         await sut.didRegister(deviceToken: token)
 
+        XCTAssertEqual(relay.registerCalls, 1)
+        XCTAssertTrue(sut.isActive)
+        XCTAssertEqual(registrar.registerCalls, 1)
+        XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
+        XCTAssertEqual(center.requestCalls, 0)
+    }
+
+    func testAnAlreadyRegisteredDeviceIsNotRegisteredAgain() async {
+        let sut = makeController()
+
+        await sut.refresh()
+        await sut.refresh()
+
+        XCTAssertEqual(relay.registerCalls, 0)
+    }
+
+    func testProvisionalAuthorizationRegistersTheDevice() async {
+        relay.identity = nil
+        center.status = .provisional
+        let sut = makeController()
+
+        await sut.refresh()
+
+        XCTAssertEqual(relay.registerCalls, 1)
+        XCTAssertTrue(sut.isActive)
+    }
+
+    func testNeverAnsweredDoesNotRegisterTheDevice() async {
+        relay.identity = nil
+        center.status = .notDetermined
+        let sut = makeController()
+
+        await sut.refresh()
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertEqual(relay.registerCalls, 0)
+        XCTAssertEqual(center.requestCalls, 0)
+        XCTAssertEqual(registrar.registerCalls, 0)
+        XCTAssertTrue(relay.alertTokensSent.isEmpty)
+    }
+
+    func testDeniedDoesNotRegisterTheDevice() async {
+        relay.identity = nil
+        center.status = .denied
+        let sut = makeController()
+
+        await sut.refresh()
+
+        XCTAssertEqual(relay.registerCalls, 0)
+        XCTAssertFalse(sut.isActive)
+    }
+
+    func testNothingWithoutARelayAddress() async {
+        relay.identity = nil
+        relay.isConfigured = false
+        let sut = makeController()
+
+        await sut.refresh()
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertEqual(relay.registerCalls, 0)
+        XCTAssertEqual(registrar.registerCalls, 0)
+        XCTAssertFalse(sut.isActive)
+        XCTAssertTrue(relay.alertTokensSent.isEmpty)
+    }
+
+    func testAFailedRegistrationIsRetriedOnTheNextRefresh() async {
+        relay.identity = nil
+        relay.registerError = .network
+        let sut = makeController()
+
+        await sut.refresh()
+        await sut.didRegister(deviceToken: token)
         XCTAssertFalse(sut.isActive)
         XCTAssertEqual(registrar.registerCalls, 0)
         XCTAssertTrue(relay.alertTokensSent.isEmpty)
+
+        relay.registerError = nil
+        await sut.refresh()
+
+        XCTAssertEqual(relay.registerCalls, 2)
+        XCTAssertTrue(sut.isActive)
+        XCTAssertEqual(relay.alertTokensSent, ["ab01ff"], "The token APNs gave before is sent now")
+    }
+
+    /// The onboarding's grant, the app becoming active and a toggle refresh
+    /// at once: one `POST /v1/devices`.
+    func testConcurrentRefreshesRegisterOnce() async {
+        relay.identity = nil
+        relay.beforeRegister = {
+            for _ in 0..<20 { await Task.yield() }
+        }
+        let sut = makeController()
+
+        async let first: Void = sut.refresh()
+        async let second: Void = sut.refresh()
+        async let third: Void = sut.refresh()
+        _ = await (first, second, third)
+
+        XCTAssertEqual(relay.registerCalls, 1)
+        XCTAssertTrue(sut.isActive)
+    }
+
+    // MARK: - Any permission grant, the app becoming active
+
+    func testAGrantPostedFromAnyScreenRegistersTheDevice() async {
+        relay.identity = nil
+        center.status = .notDetermined
+        let notificationCenter = NotificationCenter()
+        let sut = makeController(notificationCenter: notificationCenter)
+        sut.start()
+        await sut.refresh()
+
+        center.status = .authorized
+        notificationCenter.post(name: .notificationPermissionGranted, object: nil)
+        await waitUntil { self.relay.registerCalls == 1 && sut.isActive }
+
+        XCTAssertEqual(relay.registerCalls, 1)
+        XCTAssertEqual(registrar.registerCalls, 1)
+    }
+
+    func testBecomingActiveWithNotificationsTurnedOnInSettingsRegistersTheDevice() async {
+        relay.identity = nil
+        center.status = .denied
+        let notificationCenter = NotificationCenter()
+        let sut = makeController(notificationCenter: notificationCenter)
+        sut.start()
+        await sut.refresh()
+        XCTAssertEqual(relay.registerCalls, 0)
+
+        center.status = .authorized
+        notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        await waitUntil { self.relay.registerCalls == 1 && sut.isActive }
+
+        XCTAssertEqual(relay.registerCalls, 1)
+    }
+
+    func testBecomingActiveWithNotificationsTurnedOffClearsTheToken() async {
+        relay.lastAlertToken = "ab01ff"
+        let notificationCenter = NotificationCenter()
+        let sut = makeController(notificationCenter: notificationCenter)
+        sut.start()
+        await sut.refresh()
+        XCTAssertTrue(sut.isActive)
+
+        center.status = .denied
+        notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        await waitUntil { self.relay.alertTokensSent == [nil] }
+
+        XCTAssertEqual(relay.alertTokensSent, [nil])
+        XCTAssertFalse(sut.isActive)
+    }
+
+    /// Polls the main actor (the observers' tasks) until `condition` holds,
+    /// at most about a second.
+    private func waitUntil(_ condition: () -> Bool) async {
+        for _ in 0..<200 where !condition() {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
     }
 
     // MARK: - Forwarding
@@ -185,15 +352,27 @@ final class PushAlertTokenControllerTests: XCTestCase {
         XCTAssertTrue(relay.alertTokensSent.isEmpty)
     }
 
-    func testATokenKnownBeforeTheFirstRepositoryIsSentWhenItIsTurnedOn() async {
-        store.items = []
+    func testDoesNotResendTheSameTokenOnLaterRefreshes() async {
         let sut = makeController()
         await sut.refresh()
         await sut.didRegister(deviceToken: token)
-        XCTAssertTrue(relay.alertTokensSent.isEmpty, "No repository on yet")
 
-        store.items = [.fixture()]
         await sut.refresh()
+        await sut.refresh()
+
+        XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
+    }
+
+    /// APNs' callback and a refresh forwarding the same token at once: one
+    /// `PUT`.
+    func testTheSameTokenForwardedTwiceAtOnceIsSentOnce() async {
+        let sut = makeController()
+        await sut.didRegister(deviceToken: token)
+        relay.lastAlertToken = nil
+
+        async let refresh: Void = sut.refresh()
+        async let callback: Void = sut.didRegister(deviceToken: token)
+        _ = await (refresh, callback)
 
         XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
     }
@@ -213,19 +392,33 @@ final class PushAlertTokenControllerTests: XCTestCase {
 
     // MARK: - Clearing
 
-
-    func testLastRepositoryTurnedOffClearsTheToken() async {
+    /// Nothing turned on no longer clears the token: the billing alerts
+    /// (and later pushes) still reach the device.
+    func testNothingTurnedOnKeepsTheToken() async {
         relay.lastAlertToken = "ab01ff"
         store.items = []
         let sut = makeController()
 
         await sut.refresh()
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertTrue(sut.isActive)
+        XCTAssertTrue(relay.alertTokensSent.isEmpty)
+    }
+
+    func testNotificationsTurnedOffClearTheSentToken() async {
+        relay.lastAlertToken = "ab01ff"
+        center.status = .denied
+        let sut = makeController()
+
+        await sut.refresh()
 
         XCTAssertEqual(relay.alertTokensSent, [nil])
+        XCTAssertFalse(sut.isActive)
     }
 
     func testNothingToClearWhenTheRelayHasNoToken() async {
-        store.items = []
+        center.status = .denied
         let sut = makeController()
 
         await sut.refresh()
@@ -233,8 +426,7 @@ final class PushAlertTokenControllerTests: XCTestCase {
         XCTAssertTrue(relay.alertTokensSent.isEmpty)
     }
 
-    /// Regression: the alert pushes are no longer behind a feature flag. A
-    /// repository on and a registered device is enough.
+    /// Regression: the alert pushes are no longer behind a feature flag.
     func testARepositoryOnActivatesTheAlertTokenWithNoFlag() async {
         let sut = makeController()
 
@@ -282,16 +474,15 @@ final class PushAlertTokenControllerTests: XCTestCase {
         XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
     }
 
-    func testADisabledAppStoreConnectHookDoesNotCount() async {
+    func testADisabledAppStoreConnectHookDoesNotSyncWebhookEvents() async {
         store.items = []
         appStoreHooks.items = [.fixture(isEnabled: false)]
-        relay.lastAlertToken = "ab01ff"
         let controller = makeController()
 
         await controller.refresh()
 
-        XCTAssertFalse(controller.isActive)
-        XCTAssertEqual(relay.alertTokensSent, [nil], "Nothing on: the relay forgets the token")
+        XCTAssertEqual(syncCalls, 0)
+        XCTAssertTrue(controller.isActive, "Notifications allowed: the token stays wanted")
     }
 
     /// An app with "Revenue alerts" on (no webhook, no repository) also

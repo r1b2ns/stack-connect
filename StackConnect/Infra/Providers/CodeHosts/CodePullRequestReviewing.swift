@@ -109,13 +109,26 @@ enum CodePullRequestWriteError: Error, Equatable, Sendable {
     /// The source branch moved since the detail was read (a merge with an
     /// expected head): reload and try again.
     case headChanged
+    /// A merge bypassing the rules, which this server can't do (GitHub
+    /// Enterprise Server without the asynchronous merge: 404). Nothing was
+    /// merged; the bypass isn't offered again this session.
+    case bypassUnsupported
+    /// A merge the host accepted but hadn't finished when the app stopped
+    /// waiting (GitHub's asynchronous merge still `pending`): reload later.
+    case mergeStillProcessing
+    /// The host put the pull request in its merge queue instead of merging
+    /// it (GitHub `enqueued`): not merged yet.
+    case mergeQueued
 
     /// Fixed, non-identifying value for analytics and logs.
     var category: String {
         switch self {
-        case .ownPullRequest: return "own_pull_request"
-        case .actionRejected: return "action_rejected"
-        case .headChanged:    return "head_changed"
+        case .ownPullRequest:       return "own_pull_request"
+        case .actionRejected:       return "action_rejected"
+        case .headChanged:          return "head_changed"
+        case .bypassUnsupported:    return "bypass_unsupported"
+        case .mergeStillProcessing: return "merge_processing"
+        case .mergeQueued:          return "merge_queued"
         }
     }
 }

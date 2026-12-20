@@ -175,6 +175,22 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF, including in the DEBUG fake data mode.
     case codeFeed = "featureFlag.codeFeed"
 
+    /// Gates the support sheets (plan `support-sheets.md`): two-step sheets
+    /// asking to support the project (open source, GitHub star, App Store
+    /// rating, Push plans, tip jar), at most one per launch with a growing
+    /// backoff (`SupportSheetScheduler`, `SupportSheetLaunchNotice`). While
+    /// ON, the automatic App Store review request on launches 3, 6, 9… is no
+    /// longer made (the `appStoreRating` sheet owns the review,
+    /// `PostSyncPrompts`) and the Home "support the project" card stays hidden
+    /// (`TipJarPromptService`). OFF: everything as before.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `support_sheets_enabled` (see `remoteConfigKey`), read at each post-sync
+    /// decision. A stored value (e.g. the launch argument
+    /// `-featureFlag.supportSheets YES`) wins over it.
+    /// Default: OFF in every build.
+    case supportSheets = "featureFlag.supportSheets"
+
     /// The compiled-in default used when no value is stored in `UserDefaults`.
     /// New flags ship OFF by default — the safe, fully-reversible value —
     /// except kill switches (`accountConnectionGuide`), which ship ON so the
@@ -182,7 +198,8 @@ enum FeatureFlag: String, CaseIterable {
     /// features (`networkAudit`), ON in every build.
     var defaultValue: Bool {
         switch self {
-        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .codeFeed:
+        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .codeFeed,
+             .supportSheets:
             return false
         case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
             #if DEBUG
@@ -211,6 +228,8 @@ enum FeatureFlag: String, CaseIterable {
             return "account_categories_enabled"
         case .codeFeed:
             return "code_feed_enabled"
+        case .supportSheets:
+            return "support_sheets_enabled"
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
             return nil
         }

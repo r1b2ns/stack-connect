@@ -38,6 +38,13 @@ final class PushDestinationGate: ObservableObject {
             action()
             return
         }
+        // A lapse whose one-time prompt wasn't answered: the settings screen
+        // shows it (and its "subscription required" status), not the flow.
+        if await gate.hasUnansweredLapse() {
+            Log.print.info("[PushGate] No push subscription, unanswered lapse: opening the push settings for its prompt")
+            action()
+            return
+        }
         Log.print.info("[PushGate] No push subscription: the subscription flow instead of the scoped push settings")
         let context = await gate.flowContext(origin: .pushSettings)
         pendingAction = action

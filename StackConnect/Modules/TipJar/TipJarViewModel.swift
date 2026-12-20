@@ -51,17 +51,23 @@ final class TipJarViewModel: TipJarViewModelProtocol {
     private let service: TipJarServiceProtocol
     private let analytics: AnalyticsTracking
     private let tipRecorder: TipJarTipRecording
+    private let origin: TipJarOrigin
 
-    /// - Parameter tipRecorder: Told about every completed tip, so the Home
-    ///   "support the project" card never shows again.
+    /// - Parameters:
+    ///   - tipRecorder: Told about every completed tip, so the Home "support
+    ///     the project" card never shows again.
+    ///   - origin: where the tip jar was opened from; the purchase events
+    ///     carry it as `source` (none from the Home).
     init(
         service: TipJarServiceProtocol = StoreKitTipJarService(),
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        tipRecorder: TipJarTipRecording = TipJarPromptService.shared
+        tipRecorder: TipJarTipRecording = TipJarPromptService.shared,
+        origin: TipJarOrigin = .home
     ) {
         self.service = service
         self.analytics = analytics
         self.tipRecorder = tipRecorder
+        self.origin = origin
     }
 
     /// Loads the tips. The spinner only shows while nothing is on screen, so a
@@ -95,7 +101,7 @@ final class TipJarViewModel: TipJarViewModelProtocol {
 
     func purchase(_ tip: TipProduct) async {
         guard !uiState.isPurchasing else { return }
-        analytics.track(.buttonTap(.purchaseTip, on: .tipJar))
+        analytics.track(.buttonTap(.purchaseTip, on: .tipJar, parameters: origin.analyticsParameters))
 
         uiState.purchasingProductID = tip.id
         uiState.isPending = false
@@ -129,7 +135,7 @@ final class TipJarViewModel: TipJarViewModelProtocol {
     // MARK: - Private
 
     private func track(_ tip: TipProduct, result: AnalyticsResult, errorCategory: AnalyticsErrorCategory? = nil) {
-        analytics.track(.purchaseTip(productID: tip.id, result: result, errorCategory: errorCategory))
+        analytics.track(.purchaseTip(productID: tip.id, result: result, errorCategory: errorCategory, origin: origin))
     }
 
     static func message(for failure: TipPurchaseFailure) -> String {

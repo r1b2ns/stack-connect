@@ -348,6 +348,9 @@ enum CodeReviewCopy {
             return String(localized: "code.review.error.headChanged",
                           defaultValue: "New commits were pushed since you opened this pull request. Reload it and try again.",
                           comment: "Pull request reviews: the source branch moved since the pull request was read.")
+        case .bypassUnsupported, .mergeStillProcessing, .mergeQueued:
+            // Merges only: `CodeMergeCopy.message(for:host:)` explains them.
+            return rejected(host)
         }
     }
 

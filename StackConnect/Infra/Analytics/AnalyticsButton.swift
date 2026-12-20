@@ -136,6 +136,11 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
 
     // MARK: Tip jar
     case purchaseTip = "purchase_tip"
+    /// A support sheet's step 2 primary (Contribute on GitHub, Open on
+    /// GitHub, Rate on the App Store, See Plans, Send a Tip), with `kind`
+    /// and `step`. Its Continue (step 1) and Not Now (step 2) report
+    /// `continue` / `not_now` with the same parameters.
+    case supportSheetPrimary = "support_sheet_primary"
 
     // MARK: Accounts
     case account = "account"
