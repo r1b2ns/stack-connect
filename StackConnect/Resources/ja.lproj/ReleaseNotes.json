@@ -1,36 +1,36 @@
 {
-  "version": "2.7.0",
+  "version": "3.0.0",
   "title": "新機能",
   "highlights": [
     {
-      "icon": "dot.radiowaves.left.and.right",
-      "color": "green",
-      "title": "CI をリアルタイムで",
-      "description": "GitHub と GitLab の CI 実行をロック画面と Dynamic Island でリアルタイムに確認し、承認待ちのデプロイをその場で承認または却下できます。"
-    },
-    {
       "icon": "bell.badge.fill",
       "color": "orange",
-      "title": "コードのアラート",
-      "description": "GitHub と GitLab のプルリクエストのレビュー、失敗した実行、リリース、デプロイの通知を受け取り、承認待ちのデプロイを通知から直接承認または却下できます。"
+      "title": "StackConnect Push",
+      "description": "App とコードのリアルタイムアラートを届ける新しいサブスクリプション。ビルド、App 審査、TestFlight、収益、プルリクエスト、デプロイ、GitHub の新しいスターに対応します。"
     },
     {
-      "icon": "checkmark.seal.fill",
+      "icon": "dot.radiowaves.left.and.right",
+      "color": "green",
+      "title": "ロック画面でリアルタイムに",
+      "description": "CI の実行と App の審査をロック画面と Dynamic Island でリアルタイムに確認し、承認待ちのデプロイをその場で承認または却下できます。"
+    },
+    {
+      "icon": "square.grid.2x2.fill",
       "color": "blue",
-      "title": "App 審査をリアルタイムで",
-      "description": "App の審査をロック画面で確認し、ステータスが変わるとすぐにアラートを受け取れます。"
+      "title": "「現在」タブ",
+      "description": "自由に並べられるウィジェットのボード。リリース、評価、プルリクエスト、CI の状態、安定性、ベータのフィードバックなどを表示します。"
     },
     {
-      "icon": "dollarsign.circle.fill",
-      "color": "mint",
-      "title": "収益アラート",
-      "description": "購入、新規サブスクリプション、更新、返金、解約、請求の問題を、発生と同時に通知します。"
+      "icon": "folder.fill",
+      "color": "purple",
+      "title": "プロジェクト",
+      "description": "製品ごとの App、Firebase プロジェクト、リポジトリを、専用のアイコンとお気に入り付きでひとつにまとめられます。"
     },
     {
-      "icon": "ladybug.fill",
-      "color": "red",
-      "title": "バグ修正",
-      "description": "安定性とパフォーマンスを向上させるため、複数のバグを修正しました。"
+      "icon": "chevron.left.forwardslash.chevron.right",
+      "color": "indigo",
+      "title": "コードをもっと便利に",
+      "description": "GitHub、GitLab、Azure DevOps でリポジトリの閲覧、Issue の管理、プルリクエストのレビューとマージ、タグとリリースの作成ができます。"
     }
   ]
 }

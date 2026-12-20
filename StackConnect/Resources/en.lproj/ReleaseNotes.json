@@ -1,36 +1,36 @@
 {
-  "version": "2.7.0",
+  "version": "3.0.0",
   "title": "What's New",
   "highlights": [
     {
-      "icon": "dot.radiowaves.left.and.right",
-      "color": "green",
-      "title": "Live CI Runs",
-      "description": "Follow your GitHub and GitLab CI runs live on the Lock Screen and in the Dynamic Island, and approve or reject a waiting deployment right from there."
-    },
-    {
       "icon": "bell.badge.fill",
       "color": "orange",
-      "title": "Code Alerts",
-      "description": "Get notified about pull request reviews, failed runs, releases and deployments from GitHub and GitLab, and approve or reject a waiting deployment right from the notification."
+      "title": "StackConnect Push",
+      "description": "A new subscription for real-time alerts about your apps and code: builds, app review, TestFlight, revenue, pull requests, deployments and new GitHub stars."
     },
     {
-      "icon": "checkmark.seal.fill",
+      "icon": "dot.radiowaves.left.and.right",
+      "color": "green",
+      "title": "Live on the Lock Screen",
+      "description": "Follow your CI runs and your app's review live on the Lock Screen and in the Dynamic Island, and approve or reject a waiting deployment right from there."
+    },
+    {
+      "icon": "square.grid.2x2.fill",
       "color": "blue",
-      "title": "App Review, Live",
-      "description": "Follow your app's review on the Lock Screen and get an alert as soon as its status changes."
+      "title": "The Now Tab",
+      "description": "A board of widgets you arrange your way: releases, ratings, pull requests, CI health, stability, beta feedback and more."
     },
     {
-      "icon": "dollarsign.circle.fill",
-      "color": "mint",
-      "title": "Revenue Alerts",
-      "description": "Get notified about purchases, new subscriptions, renewals, refunds, cancellations and billing problems as they happen."
+      "icon": "folder.fill",
+      "color": "purple",
+      "title": "Projects",
+      "description": "Group the apps, Firebase projects and repositories of each product in one place, with its own icon and favorites."
     },
     {
-      "icon": "ladybug.fill",
-      "color": "red",
-      "title": "Bug Fixes",
-      "description": "Several bugs have been fixed to improve stability and performance."
+      "icon": "chevron.left.forwardslash.chevron.right",
+      "color": "indigo",
+      "title": "More for Your Code",
+      "description": "Browse repositories, manage issues, review and merge pull requests, and create tags and releases on GitHub, GitLab and Azure DevOps."
     }
   ]
 }
