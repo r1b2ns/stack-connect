@@ -19,7 +19,8 @@ import SwiftUI
 /// (the content of step n, 1-based), `<prefix>.dot.<n>`, `<prefix>.primary`
 /// and `<prefix>.secondary` (absent while `secondaryTitle` is `nil`). Used by
 /// the support sheets
-/// (`Modules/SupportSheet`).
+/// (`Modules/SupportSheet`) and the account expiry sheet
+/// (`Modules/AccountExpirySheet`).
 struct StackTwoStepSheet<Visual: View>: View {
 
     /// What one step shows above its visual.

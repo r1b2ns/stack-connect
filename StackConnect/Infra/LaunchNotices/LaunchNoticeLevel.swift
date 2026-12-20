@@ -7,8 +7,9 @@ enum LaunchNoticeLevel: Int, Comparable, CaseIterable, Sendable {
     /// App lock, account deletion cover. Not managed by the center: it only
     /// waits while they are up.
     case blocking = 0
-    /// Apple ID "sign in again" (account expired / expiring soon later).
-    /// Always shown, one at a time, after any other notice.
+    /// Apple ID "sign in again", and an imported account expired or
+    /// expiring within a day (`AccountExpiryLaunchNotice`). Always shown, one
+    /// at a time, after any other notice.
     case required = 1
     /// The onboarding of a fresh install. Excludes levels 3–6 for the launch.
     case onboarding = 2
@@ -79,7 +80,7 @@ enum LaunchNoticeLevel: Int, Comparable, CaseIterable, Sendable {
 enum LaunchNoticeTrigger: Sendable {
     /// At every evaluation once the scene was active (the provider answers
     /// `nil` until it has something pending): onboarding, release notes,
-    /// Apple ID sign in again.
+    /// Apple ID sign in again, account expiry.
     case anyTime
     /// From the first `.active` of the process until the first move to the
     /// background (the push prompt after an update, the support sheets). A

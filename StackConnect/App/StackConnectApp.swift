@@ -212,6 +212,19 @@ struct StackConnectApp: App {
         center.register(AppleSessionLaunchNotice(
             viewModel: AppleSessionPromptViewModel(autoReauth: AppleSessionAutoReauthenticator.shared)
         ))
+        // An imported account expired or expiring within a day (it used to
+        // be two Home alerts); DEBUG `-AccountExpiryForce <kind>` shows one
+        // for the first account whatever its date.
+        center.register(AccountExpiryLaunchNotice(
+            fetchAccounts: { (try? await SwiftDataStorable.shared.fetchAll(AccountModel.self)) ?? [] },
+            warnings: AccountExpiryWarningStore(),
+            viewBuilder: AccountExpirySheetViewBuilder(),
+            accountChanges: NotificationCenter.default.publisher(for: .accountsDidChange)
+                .map { _ in () }
+                .receive(on: DispatchQueue.main)
+                .eraseToAnyPublisher(),
+            forcedKind: AccountExpiryForce.forcedKindForCurrentProcess
+        ))
         center.register(OnboardingLaunchNotice(
             isPending: showsOnboarding,
             isFakeDataMode: isFakeDataMode,

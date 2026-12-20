@@ -175,6 +175,12 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// `kind`, reported at the next launch without a screen.
     case supportSheetAbandoned = "support_sheet_abandoned"
 
+    // MARK: Account expiry sheet
+    /// How the account expiry sheet ended, once per presentation, with `kind`
+    /// (`expired`, `expiringSoon`) and `outcome` (`reimport_opened`,
+    /// `not_now`).
+    case accountExpiryOutcome = "account_expiry_outcome"
+
     // MARK: Accounts
     case createAccount = "create_account"
     /// A code host token replaced in place (reconnect).

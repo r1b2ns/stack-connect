@@ -2698,6 +2698,540 @@
         }
       }
     },
+    "accountExpiry.sheet.expired.step2.body" : {
+      "comment" : "Account expiry sheet (account expired), step 2 text, above the Re-import File button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte den Administrator, der diesen Account geteilt hat, um eine neue Datei und importiere sie dann hier erneut. Was die App auf diesem Gerät speichert, bleibt mit dem Account verknüpft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask the administrator who shared this account for a new file, then re-import it here. What the app keeps on this device stays linked to the account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide un nuevo archivo al administrador que compartió esta cuenta y vuelve a importarlo aquí. Lo que la app guarda en este dispositivo sigue vinculado a la cuenta."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide un nuevo archivo al administrador que compartió esta cuenta y vuelve a importarlo aquí. Lo que la app guarda en este dispositivo sigue vinculado a la cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez un nouveau fichier à l'administrateur qui a partagé ce compte, puis réimportez-le ici. Ce que l'app conserve sur cet appareil reste lié au compte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi un nuovo file all'amministratore che ha condiviso questo account, poi reimportalo qui. Ciò che l'app conserva su questo dispositivo resta collegato all'account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアカウントを共有した管理者に新しいファイルを依頼し、ここで再インポートしてください。このデバイスにアプリが保存しているデータはアカウントに紐づいたままです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 계정을 공유한 관리자에게 새 파일을 요청한 다음 여기에서 다시 가져오세요. 앱이 이 기기에 보관한 데이터는 계정에 계속 연결됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vraag de beheerder die dit account heeft gedeeld om een nieuw bestand en importeer het hier opnieuw. Wat de app op dit apparaat bewaart, blijft aan het account gekoppeld."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peça um novo arquivo ao administrador que compartilhou esta conta e reimporte-o aqui. O que o app guarda neste dispositivo continua vinculado à conta."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peça um novo ficheiro ao administrador que partilhou esta conta e volte a importá-lo aqui. O que a app guarda neste dispositivo continua associado à conta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попросите администратора, который поделился этим аккаунтом, прислать новый файл, затем импортируйте его здесь. Данные, которые приложение хранит на этом устройстве, останутся связаны с аккаунтом."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Be administratören som delade kontot om en ny fil och importera den sedan här igen. Det appen sparar på den här enheten förblir kopplat till kontot."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請向分享此帳號的管理員索取新檔案，然後在這裡重新匯入。App 在這部裝置上保存的資料仍會連結到此帳號。"
+          }
+        }
+      }
+    },
+    "accountExpiry.sheet.expired.step2.title" : {
+      "comment" : "Account expiry sheet (account expired), step 2 title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Datei importieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Re-import a new file"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa un archivo nuevo"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa un archivo nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réimportez un nouveau fichier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reimporta un nuovo file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいファイルを再インポート"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 파일 다시 가져오기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importeer een nieuw bestand"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reimporte um novo arquivo"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volte a importar um novo ficheiro"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортируйте новый файл"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importera en ny fil"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新匯入新檔案"
+          }
+        }
+      }
+    },
+    "accountExpiry.sheet.expiringSoon.step2.body" : {
+      "comment" : "Account expiry sheet (account expiring within a day), step 2 text, above the Re-import File button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobald der Administrator dir die neue Datei schickt, importiere sie hier erneut, bevor die aktuelle abläuft. Was die App auf diesem Gerät speichert, bleibt mit dem Account verknüpft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the administrator sends you the new file, re-import it here before the current one ends. What the app keeps on this device stays linked to the account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando el administrador te envíe el nuevo archivo, vuelve a importarlo aquí antes de que caduque el actual. Lo que la app guarda en este dispositivo sigue vinculado a la cuenta."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando el administrador te envíe el nuevo archivo, vuelve a importarlo aquí antes de que caduque el actual. Lo que la app guarda en este dispositivo sigue vinculado a la cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand l'administrateur vous envoie le nouveau fichier, réimportez-le ici avant que l'actuel n'expire. Ce que l'app conserve sur cet appareil reste lié au compte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando l'amministratore ti invia il nuovo file, reimportalo qui prima che scada quello attuale. Ciò che l'app conserva su questo dispositivo resta collegato all'account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理者から新しいファイルが届いたら、現在のファイルの期限が切れる前にここで再インポートしてください。このデバイスにアプリが保存しているデータはアカウントに紐づいたままです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관리자가 새 파일을 보내면 현재 파일이 만료되기 전에 여기에서 다시 가져오세요. 앱이 이 기기에 보관한 데이터는 계정에 계속 연결됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zodra de beheerder je het nieuwe bestand stuurt, importeer je het hier opnieuw voordat het huidige verloopt. Wat de app op dit apparaat bewaart, blijft aan het account gekoppeld."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando o administrador enviar o novo arquivo, reimporte-o aqui antes que o atual expire. O que o app guarda neste dispositivo continua vinculado à conta."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando o administrador lhe enviar o novo ficheiro, volte a importá-lo aqui antes de o atual expirar. O que a app guarda neste dispositivo continua associado à conta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда администратор пришлёт новый файл, импортируйте его здесь до окончания срока действия текущего. Данные, которые приложение хранит на этом устройстве, останутся связаны с аккаунтом."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "När administratören skickar den nya filen importerar du den här innan den nuvarande går ut. Det appen sparar på den här enheten förblir kopplat till kontot."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理員寄來新檔案後，請在目前的檔案到期前於這裡重新匯入。App 在這部裝置上保存的資料仍會連結到此帳號。"
+          }
+        }
+      }
+    },
+    "accountExpiry.sheet.expiringSoon.step2.title" : {
+      "comment" : "Account expiry sheet (account expiring within a day), step 2 title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account weiter nutzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the account working"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén la cuenta activa"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén la cuenta activa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardez le compte actif"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni attivo l'account"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントを使い続けるには"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정을 계속 사용하려면"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Houd het account werkend"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenha a conta funcionando"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenha a conta a funcionar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохраните доступ к аккаунту"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behåll kontot i drift"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓帳號繼續可用"
+          }
+        }
+      }
+    },
+    "accountExpiry.sheet.step1.eyebrow" : {
+      "comment" : "Account expiry sheet, step 1: small label above the title. The account was imported from a file someone shared.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteilter Account"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta compartida"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta compartida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte partagé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account condiviso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共有されたアカウント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유된 계정"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gedeeld account"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conta compartilhada"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conta partilhada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Общий аккаунт"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delat konto"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共享帳號"
+          }
+        }
+      }
+    },
+    "accountExpiry.sheet.step2.eyebrow" : {
+      "comment" : "Account expiry sheet, step 2: small label above the title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was zu tun ist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What to do"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué hacer"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué hacer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que faire"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa fare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対応方法"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "해야 할 일"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wat te doen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que fazer"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que fazer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что делать"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vad du gör"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該怎麼做"
+          }
+        }
+      }
+    },
     "analyticsReports.pinned.empty.message" : {
       "comment" : "Analytics reports: hint under the empty Pinned section. “Pin” is the swipe action.",
       "localizations" : {

@@ -457,6 +457,34 @@ extension AnalyticsEvent {
         ]
     }
 
+    /// An account expiry sheet step reached for the first time in a
+    /// presentation (step 1 when it shows, step 2 after Continue): `kind`
+    /// (`AccountExpiryKind` raw value) and `step`. Nothing about the account.
+    static func accountExpirySheetStep(kind: AccountExpiryKind, step: Int) -> AnalyticsEvent {
+        screenView(.accountExpirySheet, parameters: accountExpiryParameters(kind: kind, step: step))
+    }
+
+    /// An account expiry sheet button (`continue`, `reimport`, `not_now`) on
+    /// `step` of `kind`.
+    static func accountExpirySheetTap(_ button: AnalyticsButton, kind: AccountExpiryKind, step: Int) -> AnalyticsEvent {
+        buttonTap(button, on: .accountExpirySheet, parameters: accountExpiryParameters(kind: kind, step: step))
+    }
+
+    /// How the account expiry sheet ended, once per presentation.
+    static func accountExpirySheetOutcome(kind: AccountExpiryKind, outcome: AccountExpirySheetOutcome) -> AnalyticsEvent {
+        .action(.accountExpiryOutcome, on: .accountExpirySheet, parameters: [
+            AnalyticsParameterKey.kind: .string(kind.rawValue),
+            AnalyticsParameterKey.outcome: .string(outcome.rawValue)
+        ])
+    }
+
+    private static func accountExpiryParameters(kind: AccountExpiryKind, step: Int) -> [String: AnalyticsValue] {
+        [
+            AnalyticsParameterKey.kind: .string(kind.rawValue),
+            AnalyticsParameterKey.step: .int(step)
+        ]
+    }
+
     /// The opt-out "last event", sent right before sending stops.
     static let analyticsDisabled = AnalyticsEvent(name: AnalyticsEventName.analyticsDisabled)
 

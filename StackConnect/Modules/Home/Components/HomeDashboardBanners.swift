@@ -595,33 +595,5 @@ private struct HomePresentationsModifier<ViewModel: HomeViewModelProtocol>: View
             )) { sheet in
                 HomeSignInAgainSheetView(viewModel: viewModel, sheet: sheet)
             }
-            .alert(
-                String(localized: "Account Expired"),
-                isPresented: $viewModel.uiState.showExpiredAlert,
-                presenting: viewModel.uiState.expiredAccount
-            ) { account in
-                StackTrackedButton(String(localized: "Re-import File"), button: .reimport, on: .home) {
-                    DeepLinkRouter.shared.open(DeepLink.reimport(accountId: account.id).url)
-                }
-                StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: .home, role: .cancel) {}
-            } message: { account in
-                Text("The account \"\(account.name)\" has expired. Re-import its file to keep using it, or it will stay locked.")
-            }
-            .alert(
-                String(localized: "Account Expiring Soon"),
-                isPresented: $viewModel.uiState.showExpiringSoonAlert,
-                presenting: viewModel.uiState.expiringSoonAccount
-            ) { account in
-                StackTrackedButton(String(localized: "Re-import File"), button: .reimport, on: .home) {
-                    DeepLinkRouter.shared.open(DeepLink.reimport(accountId: account.id).url)
-                }
-                StackTrackedButton(String(localized: "OK"), button: .ok, on: .home, role: .cancel) {}
-            } message: { account in
-                if let expirationDate = account.expirationDate {
-                    Text("The account \"\(account.name)\" will expire on \(expirationDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app))). Request a new file from the administrator before then.")
-                } else {
-                    Text("The account \"\(account.name)\" will expire soon. Request a new file from the administrator.")
-                }
-            }
     }
 }

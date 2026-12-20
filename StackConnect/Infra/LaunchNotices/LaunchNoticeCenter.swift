@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The single arbiter of the modals shown at launch (plan `support-sheets.md`
 /// §4): onboarding, release notes, the push prompt after an update, the Apple
-/// ID "sign in again" prompt, the review request and the support sheets.
+/// ID "sign in again" prompt, the account expiry sheet, the review request
+/// and the support sheets.
 ///
 /// Rules:
 /// - One notice at a time (`current`), drawn by the root host

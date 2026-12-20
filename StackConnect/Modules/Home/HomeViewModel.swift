@@ -74,10 +74,6 @@ struct HomeUiState {
     var hasFirebaseAccounts = false
     var isLoading = false
     var syncState = SyncState()
-    var expiredAccount: AccountModel?
-    var showExpiredAlert = false
-    var expiringSoonAccount: AccountModel?
-    var showExpiringSoonAlert = false
     var pendingAgreementsAccounts: [AccountModel] = []
     /// Accounts whose Account Holder lookup is in flight (drives the share button's
     /// loading/disabled state, per account).
@@ -218,9 +214,6 @@ final class HomeViewModel: HomeViewModelProtocol {
 
     /// Preferences key of the dashboard layout (also seeded by the DEBUG fake data mode).
     static let widgetsStorageKey = "home.widget.configurations"
-
-    /// Accounts already warned about upcoming expiration this session (avoids repeat alerts).
-    private var warnedAccountIds: Set<String> = []
 
     /// Pending-agreements banners dismissed this session (re-appear next launch if still flagged).
     private var dismissedAgreementAccountIds: Set<String> = []
@@ -396,7 +389,7 @@ final class HomeViewModel: HomeViewModelProtocol {
     func loadDashboard() async {
         uiState.isLoading = true
         await reloadWidgets()
-        await checkExpiredAccounts()
+        await reloadAccountState()
         await reloadProjectCount()
         uiState.isLoading = false
 
@@ -404,19 +397,13 @@ final class HomeViewModel: HomeViewModelProtocol {
         await refreshFirebaseWidgets()
     }
 
-    // MARK: - Account Expiration
+    // MARK: - Account state
 
-    private func checkExpiredAccounts() async {
+    /// The accounts summary, the pending-agreements banners and the expired
+    /// sign-ins, from one fetch. Expired or expiring imported accounts are a
+    /// launch notice (`AccountExpiryLaunchNotice`), not a Home alert.
+    private func reloadAccountState() async {
         let accounts = (try? await storage.fetchAll(AccountModel.self)) ?? []
-        if let expired = accounts.first(where: { $0.isExpired }) {
-            uiState.expiredAccount = expired
-            uiState.showExpiredAlert = true
-        } else if let expiringSoon = accounts.first(where: { $0.isExpiringSoon && !warnedAccountIds.contains($0.id) }) {
-            warnedAccountIds.insert(expiringSoon.id)
-            uiState.expiringSoonAccount = expiringSoon
-            uiState.showExpiringSoonAlert = true
-        }
-
         updateAccountsSummary(with: accounts)
 
         // Reuse the same fetch — no extra round-trip — to surface pending-agreements banners.
