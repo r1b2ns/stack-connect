@@ -169,11 +169,30 @@ targets:
               - stackconnect
         # A Now widget dragged in edit mode (NowWidgetDragItem): a private
         # type, so only Now's own widgets can be dropped on Now.
+        # A full backup (plan full-backup.md §4.3, BackupFileType): an
+        # encrypted `.scbackup` file, opened from Files, Mail or AirDrop into
+        # the import flow. The app gets a copy (no opening in place).
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: zeroSixteen.stackconnect.now-widget
             UTTypeDescription: Now widget
             UTTypeConformsTo:
               - public.data
+          - UTTypeIdentifier: zeroSixteen.stackconnect.backup
+            UTTypeDescription: StackConnect Backup
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - scbackup
+              public.mime-type:
+                - application/x-stackconnect-backup
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: StackConnect Backup
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - zeroSixteen.stackconnect.backup
+        LSSupportsOpeningDocumentsInPlace: false
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
           UISceneConfigurations: {}
