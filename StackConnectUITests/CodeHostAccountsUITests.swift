@@ -175,7 +175,10 @@ final class CodeHostAccountsUITests: XCTestCase {
 
         XCTAssertEqual(app.state, .runningForeground, "Copying doesn't open the browser")
         XCTAssertTrue(copy.waitForExistence(timeout: 5), "Still on the Credentials step")
-        XCTAssertTrue(app.secureTextFields["codeHost.token"].firstMatch.exists, "Still on the Credentials step")
+        // The form is a lazy List: with the copy button in view, the token
+        // field at the top is scrolled out of the accessibility tree.
+        // Scroll back up to it.
+        XCTAssertTrue(revealTokenField().waitForExistence(timeout: 5), "Still on the Credentials step")
     }
 
     func testGitLabCredentialsOfferToCopyTheTokenPageLink() {
@@ -274,5 +277,17 @@ final class CodeHostAccountsUITests: XCTestCase {
         XCTAssertTrue(copy.waitForExistence(timeout: 5), "The token page's copy button", file: file, line: line)
         XCTAssertTrue(copy.isHittable, "The copy button can be tapped", file: file, line: line)
         return copy
+    }
+
+    /// The Credentials step's token field, scrolled back into view (it sits
+    /// at the top, above the bottom button and the token help).
+    private func revealTokenField() -> XCUIElement {
+        let field = app.secureTextFields["codeHost.token"].firstMatch
+        var swipes = 0
+        while !(field.exists && field.isHittable) && swipes < 6 {
+            app.swipeDown()
+            swipes += 1
+        }
+        return field
     }
 }
