@@ -1,8 +1,8 @@
 import XCTest
 
-/// Settings › Backup › Export backup (plan `full-backup.md` §5.2), on fake
-/// data with the `fullBackup` flag ON. Written with the feature; run only
-/// on request (`-only-testing:StackConnectUITests/BackupExportUITests`).
+/// Settings › Backup › Export backup (plan `full-backup.md` §5.2, §6.6), on
+/// fake data. Run on request only
+/// (`-only-testing:StackConnectUITests/BackupExportUITests`).
 final class BackupExportUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -16,121 +16,246 @@ final class BackupExportUITests: XCTestCase {
         app = nil
     }
 
-    func testTheBackupSectionIsHiddenWithTheFlagOff() {
-        app = .launchedForBackup(flagOn: false)
-        app.opensSettings()
+    // MARK: - Flag
 
-        XCTAssertFalse(app.buttons["settings.backup.export"].firstMatch.waitForExistence(timeout: 3),
-                       "No Settings › Backup while the flag is OFF")
+    func testTheBackupSectionIsHiddenWithTheFlagOff() {
+        app = BackupUITest.launch(flagOn: false)
+        app.openSettingsTab()
+
+        app.scrollToBackup(app.buttons["settings.deleteAllAccounts"].firstMatch)
+        XCTAssertFalse(app.buttons["settings.backup.export"].firstMatch.exists, "No Settings › Backup while the flag is OFF")
+        XCTAssertFalse(app.buttons["settings.backup.import"].firstMatch.exists)
     }
 
-    func testTheExportFormDefaultsAndPasswordRules() {
-        app = .launchedForBackup(flagOn: true)
-        app.opensBackupExport()
+    // MARK: - Form
+
+    func testTheFormDefaults() {
+        app = BackupUITest.launch()
+        app.openExportFromSettings()
+
+        let firstAccount = app.buttons["backup.export.account"].firstMatch
+        XCTAssertTrue(firstAccount.waitForExistence(timeout: 10), "The accounts list")
+        XCTAssertTrue(firstAccount.isSelected, "Every account is checked")
+
+        let projects = app.buttons["backup.export.data.projects"].firstMatch
+        app.scrollToBackup(projects)
+        XCTAssertTrue(projects.isSelected, "Projects checked by default")
+        let authenticator = app.buttons["backup.export.data.authenticator"].firstMatch
+        app.scrollToBackup(authenticator)
+        XCTAssertFalse(authenticator.isSelected, "Authenticator unchecked by default (D2)")
+
+        let protect = app.switches["backup.export.protect"].firstMatch
+        app.scrollToBackup(protect)
+        XCTAssertEqual(protect.value as? String, "1", "Password protection ON by default")
 
         let export = app.buttons["backup.export.export"].firstMatch
-        XCTAssertTrue(export.waitForExistence(timeout: 10), "The Export button")
-        XCTAssertFalse(export.isEnabled, "Disabled until a password is set (protection is ON by default)")
+        app.scrollToBackup(export)
+        XCTAssertTrue(export.exists, "The Export button")
+        XCTAssertFalse(export.isEnabled, "Disabled until a password is set")
+    }
+
+    func testSelectAllAndDeselectAll() {
+        app = BackupUITest.launch()
+        app.openExportFromSettings()
+
+        let firstAccount = app.buttons["backup.export.account"].firstMatch
+        XCTAssertTrue(firstAccount.waitForExistence(timeout: 10))
+        let toggle = app.buttons["backup.export.selectAll"].firstMatch
+        XCTAssertEqual(toggle.label, "Deselect All")
+
+        toggle.tap()
+        XCTAssertFalse(firstAccount.isSelected, "Deselect All clears the accounts")
+        XCTAssertEqual(toggle.label, "Select All")
+
+        toggle.tap()
+        XCTAssertTrue(firstAccount.isSelected, "Select All checks them again")
+
+        firstAccount.tap()
+        XCTAssertFalse(firstAccount.isSelected, "One account can be unchecked")
+        XCTAssertEqual(toggle.label, "Select All")
+    }
+
+    func testPasswordMismatchStrengthAndGenerate() {
+        app = BackupUITest.launch()
+        app.openExportFromSettings()
 
         let password = app.secureTextFields["backup.export.password"].firstMatch
-        app.scrollToBackupElement(password)
+        app.scrollToBackup(password)
         password.tap()
         password.typeText("Northwind-Backup-2026")
+        XCTAssertTrue(app.backup("passwordStrength").waitForExistence(timeout: 3), "The strength meter")
+
         let confirm = app.secureTextFields["backup.export.confirmPassword"].firstMatch
         confirm.tap()
         confirm.typeText("Northwind-Backup-2025")
+        XCTAssertTrue(app.backup("backup.export.passwordsMismatch").waitForExistence(timeout: 3), "The mismatch error")
 
-        XCTAssertTrue(app.staticTexts["backup.export.passwordsMismatch"].firstMatch.waitForExistence(timeout: 3), "The mismatch error")
-        XCTAssertFalse(export.isEnabled)
+        let export = app.buttons["backup.export.export"].firstMatch
+        app.scrollToBackup(export)
+        XCTAssertFalse(export.isEnabled, "Mismatching passwords keep Export off")
 
         let generate = app.buttons["backup.export.generatePassword"].firstMatch
-        app.scrollToBackupElement(generate)
+        app.scrollUpToBackup(generate)
         generate.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["backup.export.generatedPassword"].firstMatch.waitForExistence(timeout: 3),
+        XCTAssertTrue(app.backup("backup.export.generatedPassword").waitForExistence(timeout: 3),
                       "The generated password shows with its copy button")
-        app.scrollToBackupElement(export)
+        XCTAssertFalse(app.backup("backup.export.passwordsMismatch").exists)
+        app.scrollToBackup(export)
         XCTAssertTrue(export.isEnabled, "Matching passwords enable the export")
     }
 
     func testTurningThePasswordOffShowsTheWarning() {
-        app = .launchedForBackup(flagOn: true)
-        app.opensBackupExport()
+        app = BackupUITest.launch()
+        app.openExportFromSettings()
 
-        let toggle = app.switches["backup.export.protect"].firstMatch
-        app.scrollToBackupElement(toggle)
-        toggle.switches.firstMatch.tap()
+        turnPasswordOff()
 
-        XCTAssertTrue(app.descendants(matching: .any)["backup.export.noPasswordWarning"].firstMatch.waitForExistence(timeout: 3),
-                      "The no-password warning card")
+        XCTAssertTrue(app.backup("backup.export.noPasswordWarning").waitForExistence(timeout: 3), "The no-password warning card")
         let export = app.buttons["backup.export.export"].firstMatch
-        app.scrollToBackupElement(export)
+        app.scrollToBackup(export)
         XCTAssertTrue(export.isEnabled)
     }
 
-    func testAnExportWithoutPasswordShowsTheFileCreated() {
-        app = .launchedForBackup(flagOn: true)
-        app.opensBackupExport()
+    // MARK: - Export
 
+    func testAnExportWithoutPasswordCreatesTheFileAndShares() {
+        app = BackupUITest.launch()
+        app.openExportFromSettings()
+        turnPasswordOff()
+        tapExport()
+
+        assertFileCreatedAndShareSheet()
+    }
+
+    func testAnExportWithPasswordCreatesTheFile() {
+        app = BackupUITest.launch()
+        app.openExportFromSettings()
+
+        let generate = app.buttons["backup.export.generatePassword"].firstMatch
+        app.scrollToBackup(generate)
+        generate.tap()
+        tapExport()
+
+        assertFileCreatedAndShareSheet()
+    }
+
+    func testClosingTheShareSheetWithoutSavingOffersShareAgain() {
+        app = BackupUITest.launch()
+        app.openExportFromSettings()
+        turnPasswordOff()
+        tapExport()
+        assertFileCreatedAndShareSheet()
+
+        closeShareSheet()
+        XCTAssertTrue(app.backup("backup.export.notSaved").waitForExistence(timeout: 5), "The file was not saved anywhere")
+        let shareAgain = app.buttons["backup.export.shareAgain"].firstMatch
+        XCTAssertTrue(shareAgain.exists, "Share")
+        let done = app.buttons["backup.export.doneButton"].firstMatch
+        app.scrollToBackup(done)
+        XCTAssertTrue(done.exists, "Done")
+
+        app.scrollUpToBackup(shareAgain)
+        shareAgain.tap()
+        XCTAssertTrue(shareSheet.waitForExistence(timeout: 10), "Share opens the share sheet again")
+        closeShareSheet()
+        app.scrollToBackup(done)
+        done.tap()
+        XCTAssertTrue(app.buttons["settings.backup.export"].firstMatch.waitForExistence(timeout: 5), "Done goes back to Settings")
+    }
+
+    // MARK: - Failures
+
+    func testMissingCredentialsCancel() {
+        app = BackupUITest.launch(scenario: "missingCredential")
+        app.openExportFromSettings()
+        turnPasswordOff()
+        tapExport()
+
+        let alert = missingCredentialsAlert()
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 3))
+        XCTAssertFalse(app.backup("backup.export.done").exists, "Nothing exported")
+        XCTAssertTrue(app.buttons["backup.export.export"].firstMatch.exists, "Back on the form")
+    }
+
+    func testMissingCredentialsExportWithoutThem() {
+        app = BackupUITest.launch(scenario: "missingCredential")
+        app.openExportFromSettings()
+        turnPasswordOff()
+        tapExport()
+
+        missingCredentialsAlert().buttons["Export Without Them"].tap()
+        assertFileCreatedAndShareSheet()
+    }
+
+    func testMissingCredentialsReconnectOpensTheAccount() {
+        app = BackupUITest.launch(scenario: "missingCredential")
+        app.openExportFromSettings()
+        turnPasswordOff()
+        tapExport()
+
+        missingCredentialsAlert().buttons["Reconnect Account"].tap()
+        XCTAssertTrue(app.navigationBars[BackupUITest.accountName].firstMatch.waitForExistence(timeout: 10),
+                      "The account's settings open")
+        XCTAssertTrue(app.staticTexts["Firebase"].firstMatch.exists, "The Firebase account (no credentials in this scenario)")
+    }
+
+    func testAWriteFailureThenTryAgainSucceeds() {
+        app = BackupUITest.launch(scenario: "writeFailure")
+        app.openExportFromSettings()
+        turnPasswordOff()
+        tapExport()
+
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 30), "Could not create the backup")
+        XCTAssertFalse(app.backup("backup.export.done").exists)
+        alert.buttons["Try Again"].tap()
+
+        assertFileCreatedAndShareSheet()
+    }
+
+    // MARK: - Helpers
+
+    private var shareSheet: XCUIElement { app.otherElements["ActivityListView"].firstMatch }
+
+    private func turnPasswordOff() {
         let toggle = app.switches["backup.export.protect"].firstMatch
-        app.scrollToBackupElement(toggle)
+        app.scrollToBackup(toggle)
         toggle.switches.firstMatch.tap()
+    }
+
+    private func tapExport() {
         let export = app.buttons["backup.export.export"].firstMatch
-        app.scrollToBackupElement(export)
+        app.scrollToBackup(export)
+        XCTAssertTrue(export.isEnabled, "Export is enabled")
         export.tap()
+    }
 
-        // Fake accounts may have no credentials: export without them.
-        let without = app.alerts.buttons.element(boundBy: 0)
-        if without.waitForExistence(timeout: 3) { without.tap() }
+    private func missingCredentialsAlert(file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 20), "Some accounts can't go in the backup", file: file, line: line)
+        XCTAssertTrue(alert.buttons["Export Without Them"].exists, file: file, line: line)
+        XCTAssertTrue(alert.buttons["Reconnect Account"].exists, file: file, line: line)
+        XCTAssertTrue(alert.buttons["Cancel"].exists, file: file, line: line)
+        return alert
+    }
 
-        XCTAssertTrue(app.descendants(matching: .any)["backup.export.done"].firstMatch.waitForExistence(timeout: 30), "File Created")
-        // The share sheet opens over it; closing it without saving shows the way out.
-        let close = app.otherElements["ActivityListView"].buttons["header.closeButton"].firstMatch
-        if close.waitForExistence(timeout: 10) {
+    private func assertFileCreatedAndShareSheet(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.backup("backup.export.done").waitForExistence(timeout: 60), "File Created", file: file, line: line)
+        XCTAssertTrue(shareSheet.waitForExistence(timeout: 15), "The share sheet opens over it", file: file, line: line)
+    }
+
+    private func closeShareSheet(file: StaticString = #filePath, line: UInt = #line) {
+        // iOS 26 shows the share sheet as a popover without a close button:
+        // tap outside it (its dismiss region). Earlier versions have a close button.
+        let close = shareSheet.buttons["header.closeButton"].firstMatch
+        if close.waitForExistence(timeout: 2) {
             close.tap()
-            XCTAssertTrue(app.descendants(matching: .any)["backup.export.notSaved"].firstMatch.waitForExistence(timeout: 5),
-                          "The file was not saved anywhere")
+        } else if app.otherElements["PopoverDismissRegion"].exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        } else {
+            shareSheet.swipeDown(velocity: .fast)
         }
-    }
-}
-
-private extension XCUIApplication {
-
-    /// Fake data in English, the `fullBackup` flag as asked.
-    static func launchedForBackup(flagOn: Bool) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-StackFakeData", "YES",
-            "-StackFakeDataReset", "YES",
-            "-featureFlag.fullBackup", flagOn ? "YES" : "NO",
-            "-featureFlag.accountConnectionGuide", "NO",
-            "-AppleLanguages", "(en)",
-            "-AppleLocale", "en_US"
-        ]
-        app.launchForUITests()
-        return app
-    }
-
-    func opensSettings(file: StaticString = #filePath, line: UInt = #line) {
-        let settingsTab = tabBars.buttons["Settings"].firstMatch
-        XCTAssertTrue(settingsTab.waitForExistence(timeout: 30), "The Settings tab", file: file, line: line)
-        settingsTab.tap()
-        XCTAssertTrue(buttons["settings.accounts"].firstMatch.waitForExistence(timeout: 15), "Settings is up", file: file, line: line)
-    }
-
-    func opensBackupExport(file: StaticString = #filePath, line: UInt = #line) {
-        opensSettings(file: file, line: line)
-        let row = buttons["settings.backup.export"].firstMatch
-        scrollToBackupElement(row)
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "Settings › Backup › Export Backup", file: file, line: line)
-        row.tap()
-    }
-
-    /// Swipes up until `element` is hittable (a lazy List builds rows late).
-    func scrollToBackupElement(_ element: XCUIElement) {
-        var swipes = 0
-        while !(element.exists && element.isHittable) && swipes < 12 {
-            swipeUp()
-            swipes += 1
-        }
+        XCTAssertTrue(shareSheet.waitForNonExistence(timeout: 10), "The share sheet closed", file: file, line: line)
     }
 }

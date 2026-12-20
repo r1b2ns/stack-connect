@@ -24,7 +24,8 @@ import Foundation
 /// `-StackFakeBackupIncoming plain|protected` (`FakeBackupIncomingFile`):
 /// at launch, exports the fake data to a backup (`protected`: password
 /// `Northwind-Backup-2026`) and opens it as if it came from Files, so the
-/// import runs without moving a file. With an empty fake store
+/// import runs without moving a file. The file carries the `marketing`
+/// onboarding role when none is set. With an empty fake store
 /// (`-StackFakeDataEmpty YES`) the file of an earlier launch is opened
 /// instead: the import onto a fresh device.
 enum FakeBackupScenario: String, CaseIterable, Sendable {
@@ -60,7 +61,9 @@ enum FakeBackupScenario: String, CaseIterable, Sendable {
 
 // MARK: - Incoming file
 
-/// `-StackFakeBackupIncoming plain|protected`.
+/// `-StackFakeBackupIncoming plain|protected|scexport`. `scexport` hands
+/// the import flow a per-account `.scexport` file, as if it was picked with
+/// Choose File ("This file is not a backup").
 @MainActor
 enum FakeBackupIncomingFile {
 
@@ -78,7 +81,7 @@ enum FakeBackupIncomingFile {
             let next = arguments.index(after: index)
             if next < arguments.endIndex { raw = arguments[next].lowercased() }
         }
-        return raw == "plain" || raw == "protected" ? raw : nil
+        return ["plain", "protected", "scexport"].contains(raw ?? "") ? raw : nil
     }
 
     private static var delivered = false
@@ -89,9 +92,19 @@ enum FakeBackupIncomingFile {
         guard !delivered, let mode else { return }
         delivered = true
         let directory = URL.documentsDirectory.appending(path: "FakeBackups", directoryHint: .isDirectory)
+        if mode == "scexport" {
+            deliverAccountExport(to: presenter, directory: directory)
+            return
+        }
         let target = directory.appending(path: "fake-\(mode).scbackup")
         let accounts = (try? await storage.fetchAll(AccountModel.self)) ?? []
         if !accounts.isEmpty {
+            // The backup carries a role, as a real one made after an
+            // onboarding does: a restore in the onboarding pre-selects it.
+            let preferences = UserDefaultsStorable()
+            if preferences.string(forKey: OnboardingProfile.storageKey) == nil {
+                preferences.set(OnboardingProfile.marketing.rawValue, forKey: OnboardingProfile.storageKey)
+            }
             do {
                 let result = try await BackupExporter.live(storage: storage)
                     .export(BackupExportRequest(selection: .everything, password: mode == "protected" ? password : nil))
@@ -109,6 +122,22 @@ enum FakeBackupIncomingFile {
         }
         Log.print.notice("[FakeData] Opening the fake incoming backup (\(mode, privacy: .public))")
         presenter.receive(target)
+    }
+
+    /// A per-account export (only its extension matters to the import
+    /// flow), opened in the flow as a picked file would be.
+    private static func deliverAccountExport(to presenter: BackupImportPresenter, directory: URL) {
+        let target = directory.appending(path: "fake-account.scexport")
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try Data("SCEX-fake".utf8).write(to: target, options: .atomic)
+        } catch {
+            Log.print.error("[FakeData] The fake .scexport could not be written: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        guard FeatureFlags.shared.isEnabled(.fullBackup) else { return }
+        Log.print.notice("[FakeData] Opening a fake .scexport in the backup import")
+        presenter.request = BackupImportRequest(source: .openFile, fileURL: target)
     }
 }
 

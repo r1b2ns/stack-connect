@@ -1,9 +1,10 @@
 import XCTest
 
-/// Backup import (plan `full-backup.md` §5.2, §6), on fake data with the
-/// `fullBackup` flag ON. The file comes from `-StackFakeBackupIncoming`: a
-/// backup of the fake data built at launch and opened as if from Files.
-/// Written with the feature; run only on request
+/// Backup import (plan `full-backup.md` §5.2, §6), on fake data. The file
+/// comes from `-StackFakeBackupIncoming`: a backup of the fake data built at
+/// launch and opened as if from Files (so every account is "Already here"),
+/// or a `.scexport`. A fresh device is `-StackFakeDataEmpty YES` after a
+/// launch that built the file. Run on request only
 /// (`-only-testing:StackConnectUITests/BackupImportUITests`).
 final class BackupImportUITests: XCTestCase {
 
@@ -18,131 +19,288 @@ final class BackupImportUITests: XCTestCase {
         app = nil
     }
 
+    // MARK: - Entry
+
     func testTheImportRowIsHiddenWithTheFlagOff() {
-        app = .launchedForBackupImport(flagOn: false)
-        app.opensSettingsForImport()
+        app = BackupUITest.launch(flagOn: false)
+        app.openSettingsTab()
 
-        XCTAssertFalse(app.buttons["settings.backup.import"].firstMatch.waitForExistence(timeout: 3),
-                       "No Settings › Backup while the flag is OFF")
+        app.scrollToBackup(app.buttons["settings.deleteAllAccounts"].firstMatch)
+        XCTAssertFalse(app.buttons["settings.backup.import"].firstMatch.exists, "No Import Backup while the flag is OFF")
     }
 
-    func testTheImportRowOpensChooseFile() {
-        app = .launchedForBackupImport(flagOn: true)
-        app.opensSettingsForImport()
-        let row = app.buttons["settings.backup.import"].firstMatch
-        app.scrollToImportElement(row)
-        row.tap()
+    func testChooseFileOpensThePicker() {
+        app = BackupUITest.launch()
+        app.openImportFromSettings()
 
-        XCTAssertTrue(app.buttons["backup.import.chooseFile"].firstMatch.waitForExistence(timeout: 5), "Choose File")
+        let chooseFile = app.buttons["backup.import.chooseFile"].firstMatch
+        XCTAssertTrue(chooseFile.waitForExistence(timeout: 5), "Choose File")
+        chooseFile.tap()
+        // The system picker (iOS 26: an X button labeled Close; earlier: Cancel).
+        // Our own Cancel (`backup.import.close`) is left out of the match.
+        let pickerClose = app.buttons.matching(NSPredicate(
+            format: "(label == 'Close' OR label == 'Cancel') AND identifier != 'backup.import.close'"
+        )).firstMatch
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10), "The system file picker")
+        XCTAssertTrue(pickerClose.waitForExistence(timeout: 5), "The picker's close button")
+        pickerClose.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForNonExistence(timeout: 10), "The picker closed")
+        XCTAssertTrue(chooseFile.isHittable, "Back on Choose File")
+
         app.buttons["backup.import.close"].firstMatch.tap()
-        XCTAssertFalse(app.buttons["backup.import.chooseFile"].firstMatch.waitForExistence(timeout: 2), "Cancel closes the flow")
+        XCTAssertTrue(chooseFile.waitForNonExistence(timeout: 3), "Cancel closes the flow")
     }
 
-    func testAFileWithoutPasswordOpensThePreviewWithAccountsAlreadyHere() {
-        app = .launchedForBackupImport(flagOn: true, incoming: "plain")
+    func testAnIncomingFileWithTheFlagOffIsNotAvailable() {
+        app = BackupUITest.launch(flagOn: false, incoming: "plain")
 
-        XCTAssertTrue(app.descendants(matching: .any)["backup.import.preview.header"].firstMatch.waitForExistence(timeout: 30),
-                      "The preview of the incoming file")
-        XCTAssertTrue(app.descendants(matching: .any)["backup.import.preview.alreadyHere"].firstMatch.exists,
-                      "The fake accounts are already on this iPhone")
+        let alert = app.alerts["Backups are not available yet"].firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 45), "Backups are not available yet")
+        alert.buttons["OK"].tap()
+        XCTAssertFalse(app.backup("backup.import.preview.header").exists, "No import")
+    }
+
+    func testAnAccountExportIsNotABackup() {
+        app = BackupUITest.launch(incoming: "scexport")
+
+        let alert = app.alerts["This file is not a backup"].firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 30), "This file is not a backup")
+        XCTAssertTrue(alert.buttons["Import the Account"].exists)
+        alert.buttons["Choose Another File"].tap()
+        XCTAssertTrue(app.buttons["backup.import.chooseFile"].firstMatch.waitForExistence(timeout: 5), "Back on Choose File")
+    }
+
+    // MARK: - Preview
+
+    func testAPlainFileOpensThePreviewWithAccountsAlreadyHere() {
+        app = BackupUITest.launch(incoming: "plain")
+        app.waitForBackupPreview()
+
+        XCTAssertTrue(app.backup("backup.import.preview.alreadyHere").exists, "The fake accounts are already on this iPhone")
+        let picker = app.segmentedControls["backup.import.preview.conflictChoice"].firstMatch
+        XCTAssertTrue(picker.exists, "Replace / Keep both / Skip")
+        XCTAssertTrue(picker.buttons["Replace"].isSelected, "Replace by default")
+
         let importButton = app.buttons["backup.import.preview.import"].firstMatch
-        app.scrollToImportElement(importButton)
+        app.scrollToBackup(importButton)
         XCTAssertTrue(importButton.isEnabled)
     }
 
-    func testAProtectedFileAsksForThePassword() {
-        app = .launchedForBackupImport(flagOn: true, incoming: "protected")
+    func testDeselectingEverythingDisablesImport() {
+        app = BackupUITest.launch(incoming: "plain")
+        app.waitForBackupPreview()
+
+        let selectAll = app.buttons["backup.import.preview.selectAll"].firstMatch
+        app.scrollToBackup(selectAll)
+        selectAll.tap()
+        XCTAssertFalse(app.buttons["backup.import.preview.account"].firstMatch.isSelected, "Accounts unchecked")
+
+        for item in ["projects", "home", "favorites", "push", "authenticator", "preferences"] {
+            let row = app.buttons["backup.import.preview.data.\(item)"].firstMatch
+            app.scrollToBackup(row, maxSwipes: 6)
+            if row.exists && row.isSelected { row.tap() }
+        }
+
+        let importButton = app.buttons["backup.import.preview.import"].firstMatch
+        app.scrollToBackup(importButton)
+        XCTAssertFalse(importButton.isEnabled, "Nothing selected: Import is off")
+    }
+
+    // MARK: - Password
+
+    func testAProtectedFileWrongPasswordForgotAndRightPassword() {
+        app = BackupUITest.launch(incoming: "protected")
 
         let field = app.secureTextFields["backup.import.password"].firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 30), "The password screen")
+        XCTAssertTrue(field.waitForExistence(timeout: 45), "The password screen")
         XCTAssertFalse(app.buttons["backup.import.openButton"].firstMatch.isEnabled, "Open needs a password")
 
         field.tap()
         field.typeText("Wrong-Password")
         app.buttons["backup.import.openButton"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["backup.import.wrongPassword"].firstMatch.waitForExistence(timeout: 10), "Incorrect password")
+        XCTAssertTrue(app.backup("backup.import.wrongPassword").waitForExistence(timeout: 20), "Incorrect password or damaged file")
+        XCTAssertTrue(app.buttons["backup.import.anotherFile"].firstMatch.exists, "Another File")
 
         app.buttons["backup.import.forgotPassword"].firstMatch.tap()
         XCTAssertTrue(app.buttons["backup.import.forgot.connectManually"].firstMatch.waitForExistence(timeout: 3), "Forgot password sheet")
+        XCTAssertTrue(app.buttons["backup.import.forgot.anotherFile"].firstMatch.exists)
         app.buttons["Close"].firstMatch.tap()
 
         field.tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20))
-        field.typeText("Northwind-Backup-2026")
+        field.typeText(BackupUITest.password)
         app.buttons["backup.import.openButton"].firstMatch.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)["backup.import.preview.header"].firstMatch.waitForExistence(timeout: 30),
-                      "The right password opens the preview")
+        app.waitForBackupPreview(timeout: 30)
     }
 
-    func testImportingShowsTheResult() {
-        app = .launchedForBackupImport(flagOn: true, incoming: "plain")
-        XCTAssertTrue(app.descendants(matching: .any)["backup.import.preview.header"].firstMatch.waitForExistence(timeout: 30))
+    func testWrongPasswordThenAnotherFileGoesBackToChooseFile() {
+        app = BackupUITest.launch(incoming: "protected")
 
-        let importButton = app.buttons["backup.import.preview.import"].firstMatch
-        app.scrollToImportElement(importButton)
-        importButton.tap()
+        let field = app.secureTextFields["backup.import.password"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 45))
+        field.tap()
+        field.typeText("Wrong-Password")
+        app.buttons["backup.import.openButton"].firstMatch.tap()
+        let another = app.buttons["backup.import.anotherFile"].firstMatch
+        XCTAssertTrue(another.waitForExistence(timeout: 20))
+        another.tap()
 
-        let done = app.buttons["backup.import.result.doneButton"].firstMatch
-        XCTAssertTrue(done.waitForExistence(timeout: 60), "The result screen")
-        XCTAssertTrue(app.descendants(matching: .any)["backup.import.result.done"].firstMatch.exists)
-        done.tap()
-        XCTAssertFalse(done.waitForExistence(timeout: 3), "Done closes the flow")
+        XCTAssertTrue(app.buttons["backup.import.chooseFile"].firstMatch.waitForExistence(timeout: 5)
+                      || app.buttons["Cancel"].firstMatch.waitForExistence(timeout: 5),
+                      "Choose File again (or the picker itself)")
     }
 
-    func testAWriteFailureStopsTheImportWithoutChanges() {
-        app = .launchedForBackupImport(flagOn: true, incoming: "plain", scenario: "restoreFailure")
-        XCTAssertTrue(app.descendants(matching: .any)["backup.import.preview.header"].firstMatch.waitForExistence(timeout: 30))
+    func testANewerBackupAsksToUpdate() {
+        app = BackupUITest.launch(incoming: "plain", scenario: "newerSchema")
 
-        let importButton = app.buttons["backup.import.preview.import"].firstMatch
-        app.scrollToImportElement(importButton)
-        importButton.tap()
+        let alert = app.alerts["Update StackConnect"].firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 45), "Update StackConnect")
+        XCTAssertTrue(alert.buttons["Open the App Store"].exists)
+        alert.buttons["Cancel"].tap()
+        XCTAssertFalse(app.backup("backup.import.preview.header").exists, "Nothing opened")
+    }
 
-        XCTAssertTrue(app.descendants(matching: .any)["backup.import.stopped"].firstMatch.waitForExistence(timeout: 30),
+    // MARK: - Conflicts and result
+
+    func testReplaceImportsEverything() {
+        app = BackupUITest.launch(incoming: "plain")
+        app.waitForBackupPreview()
+        app.tapImportOnPreview()
+        app.waitForImportResult()
+
+        XCTAssertTrue(app.backupText(containing: "items imported").exists)
+        let summary = app.backupText(containing: "items imported").label
+        let numbers = summary.split(separator: " ").compactMap { Int($0) }
+        XCTAssertEqual(numbers.count, 2, summary)
+        XCTAssertEqual(numbers.first, numbers.last, "Every item imported: \(summary)")
+        XCTAssertFalse(app.backup("backup.import.result.notImportedItem").exists)
+
+        app.finishImport()
+        app.openAccountsList()
+        XCTAssertTrue(app.backupText(containing: BackupUITest.accountName).waitForExistence(timeout: 10))
+        XCTAssertFalse(app.backupText(containing: "\(BackupUITest.accountName) (2)").exists, "Replace adds no copy")
+    }
+
+    func testKeepBothAddsACopy() {
+        app = BackupUITest.launch(incoming: "plain")
+        app.waitForBackupPreview()
+
+        let picker = app.segmentedControls["backup.import.preview.conflictChoice"].firstMatch
+        picker.buttons["Keep Both"].tap()
+        XCTAssertTrue(picker.buttons["Keep Both"].isSelected)
+        app.tapImportOnPreview()
+        app.waitForImportResult()
+        app.finishImport()
+
+        app.openAccountsList()
+        XCTAssertTrue(app.backupText(containing: "\(BackupUITest.accountName) (2)").waitForExistence(timeout: 10),
+                      "Keep both adds \"Northwind Labs (2)\" in Settings › Accounts")
+    }
+
+    func testSkipLeavesTheAccountAsItIs() {
+        app = BackupUITest.launch(incoming: "plain")
+        app.waitForBackupPreview()
+
+        app.segmentedControls["backup.import.preview.conflictChoice"].firstMatch.buttons["Skip"].tap()
+        app.tapImportOnPreview()
+        app.waitForImportResult()
+
+        let skipped = app.backupText(containing: "Skipped")
+        app.scrollToBackup(skipped)
+        XCTAssertTrue(skipped.exists, "Not imported: Skipped, kept as it was on this iPhone")
+        XCTAssertTrue(app.backup("backup.import.result.notImportedItem").exists)
+    }
+
+    func testTheResultOffersRestorePurchasesAndNotifications() {
+        app = BackupUITest.launch(incoming: "plain")
+        app.waitForBackupPreview()
+        app.tapImportOnPreview()
+        app.waitForImportResult()
+
+        let restore = app.buttons["backup.import.result.restorePurchases"].firstMatch
+        app.scrollToBackup(restore)
+        XCTAssertTrue(restore.exists, "Restore Purchases")
+        let notifications = app.buttons["backup.import.result.allowNotifications"].firstMatch
+        app.scrollToBackup(notifications)
+        XCTAssertTrue(notifications.exists, "Allow Notifications")
+
+        restore.tap()
+        XCTAssertTrue(app.backupText(containing: "restore").waitForExistence(timeout: 10)
+                      || app.backupText(containing: "Restore").exists, "Restore runs and answers")
+    }
+
+    // MARK: - Failures
+
+    func testAStoppedImportCanTryAgain() {
+        app = BackupUITest.launch(incoming: "plain", scenario: "restoreFailure")
+        app.waitForBackupPreview()
+        app.tapImportOnPreview()
+
+        XCTAssertTrue(app.backup("backup.import.stopped").waitForExistence(timeout: 60),
                       "Import stopped. Nothing was changed on this iPhone.")
+        app.buttons["backup.import.stopped.tryAgain"].firstMatch.tap()
+        app.waitForImportResult()
+    }
+
+    func testAStoppedImportCanGoBackToTheSelection() {
+        app = BackupUITest.launch(incoming: "plain", scenario: "restoreFailure")
+        app.waitForBackupPreview()
+        app.tapImportOnPreview()
+
+        XCTAssertTrue(app.backup("backup.import.stopped").waitForExistence(timeout: 60))
         app.buttons["backup.import.stopped.back"].firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["backup.import.preview.header"].firstMatch.waitForExistence(timeout: 10),
-                      "Back to the selection")
-    }
-}
 
-private extension XCUIApplication {
-
-    /// Fake data in English, the `fullBackup` flag as asked and, when set,
-    /// a fake incoming backup (`plain` or `protected`).
-    static func launchedForBackupImport(flagOn: Bool, incoming: String? = nil, scenario: String? = nil) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-StackFakeData", "YES",
-            "-StackFakeDataReset", "YES",
-            "-featureFlag.fullBackup", flagOn ? "YES" : "NO",
-            "-featureFlag.accountConnectionGuide", "NO",
-            "-AppleLanguages", "(en)",
-            "-AppleLocale", "en_US"
-        ]
-        if let incoming {
-            app.launchArguments += ["-StackFakeBackupIncoming", incoming]
-        }
-        if let scenario {
-            app.launchArguments += ["-StackFakeBackupScenario", scenario]
-        }
-        app.launchForUITests()
-        return app
+        let importButton = app.buttons["backup.import.preview.import"].firstMatch
+        XCTAssertTrue(importButton.waitForExistence(timeout: 10), "Back to the selection")
+        importButton.tap()
+        app.waitForImportResult()
     }
 
-    func opensSettingsForImport(file: StaticString = #filePath, line: UInt = #line) {
-        let settingsTab = tabBars.buttons["Settings"].firstMatch
-        XCTAssertTrue(settingsTab.waitForExistence(timeout: 30), "The Settings tab", file: file, line: line)
-        settingsTab.tap()
-        XCTAssertTrue(buttons["settings.accounts"].firstMatch.waitForExistence(timeout: 15), "Settings is up", file: file, line: line)
+    func testAnItemThatFailsIsListedAsNotImported() {
+        app = BackupUITest.launch(incoming: "plain", scenario: "itemFailure")
+        app.waitForBackupPreview()
+        app.tapImportOnPreview()
+        app.waitForImportResult()
+
+        let failed = app.backupText(containing: "Could not be saved on this iPhone")
+        app.scrollToBackup(failed)
+        XCTAssertTrue(failed.exists, "Not imported: Could not be saved on this iPhone")
     }
 
-    /// Swipes up until `element` is hittable (a lazy List builds rows late).
-    func scrollToImportElement(_ element: XCUIElement) {
-        var swipes = 0
-        while !(element.exists && element.isHittable) && swipes < 12 {
-            swipeUp()
-            swipes += 1
-        }
+    func testAFailedFirstSyncNeedsAttention() {
+        app = BackupUITest.launch(incoming: "plain", scenario: "firstSyncFailure")
+        app.waitForBackupPreview()
+        app.tapImportOnPreview()
+        app.waitForImportResult()
+
+        XCTAssertTrue(app.backup("backup.import.result.attention").waitForExistence(timeout: 60), "Needs attention")
+    }
+
+    // MARK: - Fresh device
+
+    func testAFreshDeviceImportsEverythingWithTheFromBackupBadge() {
+        // Launch 1 builds the backup of the seeded fake data.
+        app = BackupUITest.launch(incoming: "plain")
+        app.waitForBackupPreview()
+        app.terminate()
+
+        // Launch 2: an empty store opens the file the first launch built.
+        app = BackupUITest.launch(incoming: "plain", emptyStore: true, reset: false)
+        app.waitForBackupPreview()
+        XCTAssertFalse(app.backup("backup.import.preview.alreadyHere").exists, "Nothing is already here")
+        app.tapImportOnPreview()
+        app.waitForImportResult()
+        XCTAssertFalse(app.backup("backup.import.result.notImportedItem").exists, "Everything imported")
+        app.finishImport()
+
+        app.openAccountsList()
+        let account = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", BackupUITest.accountName)).firstMatch
+        XCTAssertTrue(account.waitForExistence(timeout: 15), "The restored accounts are in Settings › Accounts")
+        account.tap()
+        let gear = app.buttons["accountSettingsButton"].firstMatch
+        XCTAssertTrue(gear.waitForExistence(timeout: 15), "The account's content screen")
+        gear.tap()
+        XCTAssertTrue(app.backup("accountDetail.fromBackup").waitForExistence(timeout: 10), "From backup badge")
     }
 }
