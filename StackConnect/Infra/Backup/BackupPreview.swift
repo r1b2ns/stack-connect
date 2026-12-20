@@ -111,7 +111,7 @@ struct BackupPreviewCounts: Equatable, Sendable {
 // MARK: - Selection
 
 /// What the user chose on the preview.
-struct BackupImportSelection: Equatable, Sendable {
+struct BackupImportSelection: Hashable, Sendable {
     /// The file's account ids to import (personal logins included).
     var accountIds: Set<String>
     /// The choice for each selected account already on this device, keyed by

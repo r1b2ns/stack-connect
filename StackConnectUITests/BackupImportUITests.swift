@@ -74,13 +74,43 @@ final class BackupImportUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["backup.import.preview.header"].firstMatch.waitForExistence(timeout: 30),
                       "The right password opens the preview")
     }
+
+    func testImportingShowsTheResult() {
+        app = .launchedForBackupImport(flagOn: true, incoming: "plain")
+        XCTAssertTrue(app.descendants(matching: .any)["backup.import.preview.header"].firstMatch.waitForExistence(timeout: 30))
+
+        let importButton = app.buttons["backup.import.preview.import"].firstMatch
+        app.scrollToImportElement(importButton)
+        importButton.tap()
+
+        let done = app.buttons["backup.import.result.doneButton"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 60), "The result screen")
+        XCTAssertTrue(app.descendants(matching: .any)["backup.import.result.done"].firstMatch.exists)
+        done.tap()
+        XCTAssertFalse(done.waitForExistence(timeout: 3), "Done closes the flow")
+    }
+
+    func testAWriteFailureStopsTheImportWithoutChanges() {
+        app = .launchedForBackupImport(flagOn: true, incoming: "plain", scenario: "restoreFailure")
+        XCTAssertTrue(app.descendants(matching: .any)["backup.import.preview.header"].firstMatch.waitForExistence(timeout: 30))
+
+        let importButton = app.buttons["backup.import.preview.import"].firstMatch
+        app.scrollToImportElement(importButton)
+        importButton.tap()
+
+        XCTAssertTrue(app.descendants(matching: .any)["backup.import.stopped"].firstMatch.waitForExistence(timeout: 30),
+                      "Import stopped. Nothing was changed on this iPhone.")
+        app.buttons["backup.import.stopped.back"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["backup.import.preview.header"].firstMatch.waitForExistence(timeout: 10),
+                      "Back to the selection")
+    }
 }
 
 private extension XCUIApplication {
 
     /// Fake data in English, the `fullBackup` flag as asked and, when set,
     /// a fake incoming backup (`plain` or `protected`).
-    static func launchedForBackupImport(flagOn: Bool, incoming: String? = nil) -> XCUIApplication {
+    static func launchedForBackupImport(flagOn: Bool, incoming: String? = nil, scenario: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
@@ -92,6 +122,9 @@ private extension XCUIApplication {
         ]
         if let incoming {
             app.launchArguments += ["-StackFakeBackupIncoming", incoming]
+        }
+        if let scenario {
+            app.launchArguments += ["-StackFakeBackupScenario", scenario]
         }
         app.launchForUITests()
         return app

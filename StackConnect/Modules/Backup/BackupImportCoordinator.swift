@@ -5,6 +5,8 @@ import SwiftUI
 enum BackupImportRoute: Hashable {
     /// What the file holds and what to import.
     case preview(BackupImportSession)
+    /// The restore of `selection`, then what came over.
+    case result(BackupImportSession, BackupImportSelection)
 }
 
 /// A file opened in the flow: the preview the next screens share.
@@ -61,8 +63,18 @@ final class BackupImportCoordinator: ObservableObject {
 
     /// "Import N items": the restore runs on the result screen.
     func confirmImport(_ session: BackupImportSession, selection: BackupImportSelection) {
-        // The restore and its result screen join in the next phase.
-        Log.print.info("[Backup] Import confirmed: \(selection.itemCount, privacy: .public) items")
+        path.append(BackupImportRoute.result(session, selection))
+    }
+
+    /// "Import stopped": Back to selection (the preview).
+    func backToSelection() {
+        guard !path.isEmpty else { return }
+        path.removeLast()
+    }
+
+    /// Result: Sign in / Reconnect an imported account.
+    func presentWizard(_ entry: AccountWizardEntry) {
+        wizard = BackupWizardRequest(entry: entry)
     }
 
     /// A `.scexport` picked instead of a backup: the per-account import.

@@ -12,6 +12,14 @@ import Foundation
 ///   file ("Could not create the backup"); Try again works.
 /// - `newerSchema`: every backup opened reads as written by a newer app
 ///   ("Update StackConnect").
+/// - `restoreFailure`: the first import of the launch can't write anything
+///   ("Import stopped. Nothing was changed on this iPhone."); Try again
+///   works.
+/// - `itemFailure`: saving the first account of each import fails (its
+///   keychain entry is put back): the result lists it as not imported.
+/// - `firstSyncFailure`: the first imported account with keys fails its
+///   first sync: "Needs attention" with Reconnect (or "check it in
+///   Settings › Accounts" for a key file).
 ///
 /// `-StackFakeBackupIncoming plain|protected` (`FakeBackupIncomingFile`):
 /// at launch, exports the fake data to a backup (`protected`: password
@@ -23,6 +31,9 @@ enum FakeBackupScenario: String, CaseIterable, Sendable {
     case missingCredential
     case writeFailure
     case newerSchema
+    case restoreFailure
+    case itemFailure
+    case firstSyncFailure
 
     static let argumentKey = "StackFakeBackupScenario"
 
@@ -152,6 +163,100 @@ struct FakeBackupReader: BackupReading {
             throw BackupReadError.newerSchema(BackupPayload.currentSchemaVersion + 1)
         }
         return preview
+    }
+}
+// MARK: - Restore
+
+/// `restoreFailure`: the first restore of the launch writes nothing.
+@MainActor
+final class FakeBackupRestorer: BackupRestoring {
+    private let base: BackupRestoring
+    private static var hasFailed = false
+
+    init(base: BackupRestoring) {
+        self.base = base
+    }
+
+    func restore(_ preview: BackupPreview, selection: BackupImportSelection) async -> BackupImportReport {
+        guard !Self.hasFailed else { return await base.restore(preview, selection: selection) }
+        Self.hasFailed = true
+        Log.print.notice("[FakeData] Backup import: scripted storage failure, nothing written")
+        var report = BackupImportReport()
+        report.accounts = preview.accounts.filter { selection.accountIds.contains($0.id) }.map {
+            BackupImportedAccount(fileId: $0.id, name: $0.account.name, provider: $0.account.providerType,
+                                  outcome: .failed(.storage), account: nil, needsSignIn: $0.needsSignIn,
+                                  choice: $0.existingAccount == nil ? nil : selection.choice(for: $0.id))
+        }
+        report.sections = preview.dataItems.filter(selection.dataItems.contains).map {
+            BackupImportedSection(item: $0, outcome: .failed(.storage))
+        }
+        report.stoppedWithoutChanges = true
+        return report
+    }
+}
+
+/// `itemFailure`: the first account save of each restore fails.
+/// `@unchecked Sendable`: the only mutable state is behind `lock`.
+final class FakeFailingAccountStorage: PersistentStorable, @unchecked Sendable {
+    private let base: PersistentStorable
+    private let lock = NSLock()
+    private var failedOnce = false
+
+    init(base: PersistentStorable) {
+        self.base = base
+    }
+
+    /// `true` the first time only.
+    private func takeFailure() -> Bool {
+        lock.withLock {
+            defer { failedOnce = true }
+            return !failedOnce
+        }
+    }
+
+    func save<T: Codable>(_ item: T, id: String) async throws {
+        if T.self == AccountModel.self, takeFailure() {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        try await base.save(item, id: id)
+    }
+
+    func fetch<T: Codable>(_ type: T.Type, id: String) async throws -> T? { try await base.fetch(type, id: id) }
+    func fetchAll<T: Codable>(_ type: T.Type) async throws -> [T] { try await base.fetchAll(type) }
+    func delete<T: Codable>(_ type: T.Type, id: String) async throws { try await base.delete(type, id: id) }
+    func deleteAll<T: Codable>(_ type: T.Type) async throws { try await base.deleteAll(type) }
+    func saveRecords(_ records: [PersistedRecord], typeName: String) async throws { try await base.saveRecords(records, typeName: typeName) }
+    func fetchRecords(typeName: String, accountId: String) async throws -> [PersistedRecord] {
+        try await base.fetchRecords(typeName: typeName, accountId: accountId)
+    }
+    func fetchRecord(typeName: String, id: String) async throws -> PersistedRecord? { try await base.fetchRecord(typeName: typeName, id: id) }
+    func deleteRecords(typeName: String, accountId: String, exceptIds: Set<String>) async throws {
+        try await base.deleteRecords(typeName: typeName, accountId: accountId, exceptIds: exceptIds)
+    }
+    func deleteRecords(typeName: String, ids: Set<String>) async throws { try await base.deleteRecords(typeName: typeName, ids: ids) }
+    func replaceRecords(
+        _ records: [PersistedRecord],
+        typeName: String,
+        accountId: String,
+        isInSlice: @Sendable (PersistedRecord) -> Bool
+    ) async throws {
+        try await base.replaceRecords(records, typeName: typeName, accountId: accountId, isInSlice: isInSlice)
+    }
+    func deleteAllRecords(accountId: String) async throws { try await base.deleteAllRecords(accountId: accountId) }
+}
+
+/// `firstSyncFailure`: the first account checked fails its first sync.
+@MainActor
+struct FakeBackupSyncChecker: BackupImportSyncChecking {
+    let base: BackupImportSyncChecking
+
+    func failedAccountIds(among accountIds: [String]) async -> Set<String> {
+        var failed = await base.failedAccountIds(among: accountIds)
+        if let first = accountIds.first {
+            Log.print.notice("[FakeData] Backup import: scripted first sync failure")
+            failed.insert(first)
+        }
+        return failed
     }
 }
 #endif

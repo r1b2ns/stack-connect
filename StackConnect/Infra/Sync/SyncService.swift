@@ -568,6 +568,9 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         await timed("delivery targets", logs: logsTimings) {
             await self.deliveryTargets.run(failedAccountIds: changes.failedAccountIds, notifies: mode == .lightweight)
         }
+        // Favorite / archived marks of a restored backup, once the rows
+        // they belong to exist (plan `full-backup.md` §6.5).
+        await BackupPendingAppFlagsStore(storage: storage).applyPending()
 
         // "Fake push": surface status changes and new reviews as local
         // notifications, but only for background (lightweight) syncs — in the

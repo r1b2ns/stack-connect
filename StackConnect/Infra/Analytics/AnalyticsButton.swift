@@ -564,6 +564,8 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Backup import preview: Replace / Keep both / Skip of an account
     /// already here (`choice`).
     case backupConflictChoice = "backup_conflict_choice"
+    /// Backup import result: "Allow Notifications".
+    case allowNotifications = "allow_notifications"
     case copyPassword = "copy_password"
     /// Settings › Accounts › an account: opens Credentials (the Keychain item).
     case accountCredentials = "account_credentials"
