@@ -248,6 +248,21 @@ final class BackupExportViewModelTests: XCTestCase {
         XCTAssertEqual(analytics.taps(of: .exportWithoutMissing).count, 1)
     }
 
+    /// Regression: SwiftUI clears the alert through its `isPresented` binding
+    /// before the async "Export Without Them" action runs, so the export must
+    /// not depend on the alert still being set.
+    func testExportWithoutThemStillExportsAfterTheAlertWasDismissed() async throws {
+        credentials.missingIds = [fabrikam.id]
+        sut.setPasswordProtection(false)
+        await sut.export()
+
+        sut.dismissAlert()
+        await sut.exportWithoutMissingAccounts()
+
+        XCTAssertEqual(try XCTUnwrap(exporter.requests.first).selection.accountIds, [northwind.id, contoso.id])
+        XCTAssertEqual(analytics.taps(of: .exportWithoutMissing).count, 1)
+    }
+
     func testReconnectReturnsTheAccountAndTracksACancel() async throws {
         credentials.missingIds = [fabrikam.id]
         sut.setPasswordProtection(false)

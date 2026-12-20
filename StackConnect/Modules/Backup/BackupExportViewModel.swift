@@ -235,6 +235,10 @@ final class BackupExportViewModel: BackupExportViewModelProtocol {
 
     /// Accounts left out by "Export without them" (kept for Try again).
     private var excludedAccountIds: Set<String> = []
+    /// Accounts of the last missing credentials alert. Kept apart from
+    /// `uiState.alert` because SwiftUI dismisses the alert (clearing it
+    /// through the `isPresented` binding) before an async button action runs.
+    private var missingAccounts: [AccountModel] = []
     /// The created file while it is still in the temporary folder.
     private var pendingFileURL: URL?
 
@@ -332,6 +336,7 @@ final class BackupExportViewModel: BackupExportViewModelProtocol {
         let missing = selectedAccounts().filter { credentialsReader.credentials(for: $0) == .missing }
         if !missing.isEmpty {
             Log.print.notice("[Backup] \(missing.count) selected account(s) have no credentials")
+            missingAccounts = missing
             uiState.alert = .missingCredentials(missing)
             return
         }
@@ -339,26 +344,34 @@ final class BackupExportViewModel: BackupExportViewModelProtocol {
     }
 
     func exportWithoutMissingAccounts() async {
-        guard case .missingCredentials(let missing) = uiState.alert else { return }
+        let missing = takeMissingAccounts()
+        guard !missing.isEmpty else { return }
         analytics.track(.buttonTap(.exportWithoutMissing, on: .backupExport))
-        uiState.alert = nil
         excludedAccountIds = Set(missing.map(\.id))
         await runExport()
     }
 
     func reconnectMissingAccount() -> AccountModel? {
-        guard case .missingCredentials(let missing) = uiState.alert else { return nil }
+        let missing = takeMissingAccounts()
+        guard !missing.isEmpty else { return nil }
         analytics.track(.buttonTap(.reconnectAccount, on: .backupExport))
-        uiState.alert = nil
         trackCancelled()
         return missing.first
     }
 
     func cancelMissingCredentials() {
-        guard case .missingCredentials = uiState.alert else { return }
+        guard !takeMissingAccounts().isEmpty else { return }
         analytics.track(.buttonTap(.cancel, on: .backupExport))
-        uiState.alert = nil
         trackCancelled()
+    }
+
+    /// The accounts of the missing credentials alert, consumed once; also
+    /// clears the alert.
+    private func takeMissingAccounts() -> [AccountModel] {
+        let missing = missingAccounts
+        missingAccounts = []
+        uiState.alert = nil
+        return missing
     }
 
     func retryExport() async {

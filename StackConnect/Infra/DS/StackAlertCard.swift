@@ -13,7 +13,8 @@ struct StackAlertCard<Actions: View>: View {
     var tint: Color = .orange
     let title: String
     let message: String
-    /// Accessibility identifier of the card.
+    /// Accessibility identifier of the card's icon and text (the actions keep
+    /// their own).
     var identifier: String?
     @ViewBuilder let actions: () -> Actions
 
@@ -36,6 +37,9 @@ struct StackAlertCard<Actions: View>: View {
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .combine)
+            // On the text only: an identifier on the whole card would
+            // override the identifiers of the action buttons below.
+            .modifier(OptionalIdentifier(identifier: identifier))
 
             if Actions.self != EmptyView.self {
                 HStack(spacing: 12) {
@@ -50,7 +54,6 @@ struct StackAlertCard<Actions: View>: View {
         .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         .listRowBackground(Color.clear)
-        .modifier(OptionalIdentifier(identifier: identifier))
     }
 }
 
