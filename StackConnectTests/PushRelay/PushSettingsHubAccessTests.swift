@@ -212,4 +212,8 @@ private final class SpyPushNotificationPermission: PushNotificationPermissionReq
         center.status = grants ? .authorized : .denied
         return grants
     }
+
+    func authorizationStatus() async -> PushNotificationAuthorization {
+        PushNotificationAuthorization(await center.authorizationStatus())
+    }
 }

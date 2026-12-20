@@ -76,7 +76,25 @@ final class FakePushOnboardingScenarioTests: XCTestCase {
         XCTAssertEqual(entitlement?.source, .offerCode)
         XCTAssertEqual(entitlement?.freeMonths, 3)
         XCTAssertGreaterThan(entitlement?.freeUntil ?? .distantPast, Date(), "Free until a future date")
+        let status = await dependencies.permission.authorizationStatus()
+        XCTAssertEqual(status, .notDetermined, "Asked on the permission page, before the paywall")
         let allowed = await dependencies.permission.requestAuthorization()
         XCTAssertTrue(allowed)
+    }
+
+    /// `-StackFakePushPermission authorized|denied`: the setting before the
+    /// pages ask (the permission page is skipped, or shows its banner).
+    func testThePermissionArgumentScriptsTheEarlierSetting() async {
+        let cases: [(String, PushNotificationAuthorization, Bool)] = [
+            ("allow", .notDetermined, true), ("deny", .notDetermined, false),
+            ("authorized", .authorized, true), ("denied", .denied, false)
+        ]
+        for (argument, status, allows) in cases {
+            let scenario = FakePushOnboardingScenario(arguments: ["-StackFakePushPermission", argument])
+            XCTAssertEqual(scenario.notificationStatus, status, argument)
+            XCTAssertEqual(scenario.allowsNotifications, allows, argument)
+            let read = await scenario.dependencies().permission.authorizationStatus()
+            XCTAssertEqual(read, status, argument)
+        }
     }
 }

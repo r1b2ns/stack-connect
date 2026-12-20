@@ -75,7 +75,7 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
 
     // MARK: - Header
 
-    /// Back (from page 2 to the paywall), the four progress dots; Close
+    /// Back (from page 2 to the permission page and the paywall), the four progress dots; Close
     /// outside the onboarding (which has no Skip).
     private func buildHeader() -> some View {
         StackFlowTopBar {
@@ -119,6 +119,8 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
             PushOnboardingAlertsPageView(alerts: state.alerts)
         case .privacy:
             PushOnboardingPrivacyPageView(facts: PushOnboardingCatalog.privacyFacts)
+        case .permission:
+            PushOnboardingPermissionView(isDenied: state.isPermissionDenied)
         case .paywall:
             if state.isOwned {
                 PushOnboardingOwnedView(message: state.ownedBody ?? "", rows: state.ownedRows)
@@ -129,8 +131,6 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
                     viewModel.selectPlan(plan)
                 }
             }
-        case .permission:
-            PushOnboardingPermissionView(eyebrow: state.arrival?.eyebrow, isDenied: state.isPermissionDenied)
         case .configure:
             // Shown outside the scroll view (`body`).
             EmptyView()

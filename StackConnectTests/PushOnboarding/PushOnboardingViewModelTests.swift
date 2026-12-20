@@ -2,8 +2,9 @@ import XCTest
 import StackProtocols
 @testable import StackConnect
 
-/// The push pages' step engine: the three intro pages, the paywall (offer,
-/// redeem, restore, already subscribed).
+/// The push pages' step engine: the three intro pages, the notification
+/// permission (before the paywall), the paywall (offer, redeem, restore,
+/// already subscribed) and the choice of alerts.
 @MainActor
 final class PushOnboardingViewModelTests: XCTestCase {
 
@@ -25,13 +26,14 @@ final class PushOnboardingViewModelTests: XCTestCase {
     private func makeSUT(
         profile: OnboardingProfile = .developer,
         connected: PushConnectedAccounts = .both,
+        origin: PushOnboardingOrigin = .onboarding,
         purchasing: FakePushSubscriptionPurchasing = FakePushSubscriptionPurchasing(),
         permission: FakePushNotificationPermission = FakePushNotificationPermission(),
         startStep: PushOnboardingStep = .live,
         subscriptions: StubSupporterStatus? = nil
     ) -> PushOnboardingViewModel {
         PushOnboardingViewModel(
-            context: PushOnboardingContext(profile: profile, connected: connected),
+            context: PushOnboardingContext(profile: profile, connected: connected, origin: origin),
             startStep: startStep,
             dependencies: PushOnboardingDependencies(purchasing: purchasing, entitlementReporter: reporter,
                                                      permission: permission,
@@ -40,25 +42,38 @@ final class PushOnboardingViewModelTests: XCTestCase {
         )
     }
 
-    /// … → Permission → allowed → Configure.
-    private func advanceToConfigure(_ sut: PushOnboardingViewModel) async {
-        await advanceToPermission(sut)
+    /// … → Paywall → bought → Configure.
+    private func advanceToConfigure(_ sut: PushOnboardingViewModel, file: StaticString = #filePath, line: UInt = #line) async {
+        await advanceToPaywall(sut, file: file, line: line)
         await sut.primary()
-        XCTAssertEqual(sut.uiState.step, .configure)
+        XCTAssertEqual(sut.uiState.step, .configure, file: file, line: line)
     }
 
-    /// … → Paywall → bought → Permission.
-    private func advanceToPermission(_ sut: PushOnboardingViewModel) async {
-        await advanceToPaywall(sut)
-        await sut.primary()
-        XCTAssertEqual(sut.uiState.step, .permission)
-    }
-
-    /// Live → Alerts → Privacy → Paywall.
-    private func advanceToPaywall(_ sut: PushOnboardingViewModel) async {
+    /// Live → Alerts → Privacy → Permission (notifications not asked yet).
+    private func advanceToPermission(_ sut: PushOnboardingViewModel, file: StaticString = #filePath, line: UInt = #line) async {
         await sut.start()
         await sut.primary(); await sut.primary(); await sut.primary()
-        XCTAssertEqual(sut.uiState.step, .paywall)
+        XCTAssertEqual(sut.uiState.step, .permission, file: file, line: line)
+    }
+
+    /// Live → Alerts → Privacy → (Permission: Allow, or See plans after a
+    /// refusal; skipped when allowed already) → Paywall.
+    private func advanceToPaywall(_ sut: PushOnboardingViewModel, file: StaticString = #filePath, line: UInt = #line) async {
+        await sut.start()
+        await sut.primary(); await sut.primary(); await sut.primary()
+        if sut.uiState.step == .permission { await sut.primary() }
+        if sut.uiState.step == .permission { await sut.primary() }
+        XCTAssertEqual(sut.uiState.step, .paywall, file: file, line: line)
+    }
+
+    /// The pages shown, in order (`screen_view`s; the intro pages share one
+    /// screen name, told apart by `page`).
+    private var visitedScreens: [String] {
+        screenViews.compactMap {
+            guard case .string(let name)? = $0.parameters["screen_name"] else { return nil }
+            if case .int(let page)? = $0.parameters["page"] { return "\(name)#\(page)" }
+            return name
+        }
     }
 
     // MARK: Event helpers
@@ -81,7 +96,7 @@ final class PushOnboardingViewModelTests: XCTestCase {
 
     // MARK: Intro pages
 
-    func testTheThreePagesThenThePaywall() async {
+    func testTheThreePagesThenThePermissionThenThePaywall() async {
         let sut = makeSUT(profile: .support)
         await sut.start()
 
@@ -100,7 +115,12 @@ final class PushOnboardingViewModelTests: XCTestCase {
 
         await sut.primary()
         XCTAssertEqual(sut.uiState.step, .privacy)
-        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.seePlans)
+        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.continueTitle, "The permission page comes next")
+
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .permission)
+        XCTAssertEqual(sut.uiState.step.filledDots, 4)
+        XCTAssertEqual(screenViews.last?.parameters, ["screen_name": .string("onboarding_push_permission")])
 
         await sut.primary()
         XCTAssertEqual(sut.uiState.step, .paywall)
@@ -188,7 +208,7 @@ final class PushOnboardingViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.startTrial(days: 14))
     }
 
-    func testBuyingGoesToThePermission() async {
+    func testBuyingGoesToTheChoiceOfAlerts() async {
         let purchasing = FakePushSubscriptionPurchasing()
         let sut = makeSUT(purchasing: purchasing)
         await advanceToPaywall(sut)
@@ -196,9 +216,8 @@ final class PushOnboardingViewModelTests: XCTestCase {
         await sut.primary()
 
         XCTAssertEqual(purchasing.purchasedPlans, [.yearly])
-        XCTAssertEqual(sut.uiState.step, .permission)
+        XCTAssertEqual(sut.uiState.step, .configure, "The permission was asked before the paywall")
         XCTAssertEqual(sut.uiState.arrival, .purchased)
-        XCTAssertEqual(sut.uiState.arrival?.eyebrow, PushOnboardingCopy.subscribedEyebrow)
         XCTAssertFalse(sut.uiState.canGoBack, "No way back past the purchase")
         XCTAssertEqual(reporter.reported.count, 1, "Handed to the entitlement seam")
         XCTAssertEqual(taps(.onboardingPushSubscribe).first?.parameters["kind"], .string("yearly"))
@@ -206,7 +225,7 @@ final class PushOnboardingViewModelTests: XCTestCase {
         let purchase = actions(.onboardingPushPurchase).first
         XCTAssertEqual(purchase?.parameters["result"], .string("success"))
         XCTAssertEqual(purchase?.parameters["kind"], .string("yearly"))
-        XCTAssertEqual(screenViews.last?.parameters, ["screen_name": .string("onboarding_push_permission"), "source": .string("purchase")])
+        XCTAssertEqual(screenViews.last?.parameters, ["screen_name": .string("onboarding_push_configure")])
     }
 
     func testACancelledPurchaseStaysOnThePaywall() async {
@@ -254,7 +273,7 @@ final class PushOnboardingViewModelTests: XCTestCase {
 
     // MARK: Paywall: redeem and restore
 
-    func testRedeemingACodeGoesToThePermissionWithItsFreeMonths() async {
+    func testRedeemingACodeGoesToTheChoiceOfAlerts() async {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let purchasing = FakePushSubscriptionPurchasing(now: { now })
         let sut = makeSUT(purchasing: purchasing)
@@ -263,15 +282,14 @@ final class PushOnboardingViewModelTests: XCTestCase {
         await sut.redeemCode()
 
         XCTAssertEqual(purchasing.redeemCount, 1)
-        XCTAssertEqual(sut.uiState.step, .permission)
+        XCTAssertEqual(sut.uiState.step, .configure)
         XCTAssertEqual(sut.uiState.arrival, .redeemed(months: 3))
-        XCTAssertEqual(sut.uiState.arrival?.eyebrow, PushOnboardingCopy.codeRedeemedEyebrow(months: 3))
         XCTAssertEqual(reporter.reported, [FakePushSubscriptionPurchasing.redeemedCodeEntitlement(now: now)])
         XCTAssertEqual(taps(.onboardingPushRedeem).count, 1)
         let purchase = actions(.onboardingPushPurchase).first
         XCTAssertEqual(purchase?.parameters["kind"], .string("offer_code"))
         XCTAssertEqual(purchase?.parameters["result"], .string("success"))
-        XCTAssertEqual(screenViews.last?.parameters["source"], .string("offer_code"))
+        XCTAssertEqual(screenViews.last?.parameters["screen_name"], .string("onboarding_push_configure"))
     }
 
     func testAClosedCodeSheetStaysOnThePaywall() async {
@@ -305,7 +323,7 @@ final class PushOnboardingViewModelTests: XCTestCase {
 
         await sut.restorePurchases()
 
-        XCTAssertEqual(sut.uiState.step, .permission)
+        XCTAssertEqual(sut.uiState.step, .configure)
         XCTAssertEqual(sut.uiState.arrival, .alreadySubscribed)
         XCTAssertEqual(actions(.onboardingPushPurchase).first?.parameters["kind"], .string("restore"))
         XCTAssertEqual(taps(.onboardingPushRestore).count, 1)
@@ -347,9 +365,8 @@ final class PushOnboardingViewModelTests: XCTestCase {
 
         await sut.primary()
 
-        XCTAssertEqual(sut.uiState.step, .permission)
+        XCTAssertEqual(sut.uiState.step, .configure)
         XCTAssertEqual(sut.uiState.arrival, .alreadySubscribed)
-        XCTAssertEqual(sut.uiState.arrival?.eyebrow, PushOnboardingCopy.alreadySubscribed)
         XCTAssertTrue(actions(.onboardingPushPurchase).isEmpty, "Nothing bought")
     }
 
@@ -365,22 +382,26 @@ final class PushOnboardingViewModelTests: XCTestCase {
 
     // MARK: Permission
 
-    func testAllowingNotificationsGoesToTheSetup() async {
+    func testAllowingNotificationsGoesToThePaywall() async {
         let permission = FakePushNotificationPermission(allows: true)
         let sut = makeSUT(permission: permission)
         await advanceToPermission(sut)
         XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.allowNotifications)
         XCTAssertNil(sut.uiState.secondaryTitle)
+        XCTAssertFalse(sut.uiState.showsPaywallLinks)
 
         await sut.primary()
 
-        XCTAssertEqual(permission.requestCount, 1)
-        XCTAssertEqual(sut.uiState.step, .configure)
+        XCTAssertEqual(permission.promptCount, 1)
+        XCTAssertEqual(sut.uiState.step, .paywall)
+        XCTAssertEqual(sut.uiState.notificationStatus, .authorized)
         XCTAssertEqual(taps(.onboardingPushAllow).count, 1)
         XCTAssertEqual(actions(.onboardingPushPermission).first?.parameters["outcome"], .string("allowed"))
     }
 
-    func testDenyingNotificationsShowsTheBannerThenContinues() async {
+    /// A refusal never blocks the purchase: the banner shows, See plans
+    /// goes on to the paywall.
+    func testDenyingNotificationsShowsTheBannerThenThePaywall() async {
         let permission = FakePushNotificationPermission(allows: false)
         let sut = makeSUT(permission: permission)
         await advanceToPermission(sut)
@@ -389,22 +410,148 @@ final class PushOnboardingViewModelTests: XCTestCase {
 
         XCTAssertEqual(sut.uiState.step, .permission, "Stays, with the banner")
         XCTAssertTrue(sut.uiState.isPermissionDenied)
-        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.continueTitle)
+        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.seePlans)
         XCTAssertEqual(actions(.onboardingPushPermission).first?.parameters["outcome"], .string("denied"))
 
         await sut.primary()
 
-        XCTAssertEqual(permission.requestCount, 1, "iOS asks once: Continue doesn't ask again")
-        XCTAssertEqual(sut.uiState.step, .configure, "Settings › Push's rows then say notifications are off")
+        XCTAssertEqual(permission.requestCount, 1, "iOS asks once: See plans doesn't ask again")
+        XCTAssertEqual(sut.uiState.step, .paywall)
+        XCTAssertEqual(taps(.onboardingContinue).last?.parameters["enabled"], .bool(false))
+        XCTAssertTrue(sut.uiState.isPrimaryPurple, "The offer, as usual")
     }
 
-    func testThePermissionStepHasNoBack() async {
+    /// Regression: notifications allowed already skip the permission page.
+    func testNotificationsAllowedAlreadySkipThePermissionPage() async {
+        let permission = FakePushNotificationPermission(status: .authorized)
+        let sut = makeSUT(permission: permission)
+        await sut.start()
+        await sut.primary(); await sut.primary()
+        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.seePlans, "Privacy opens the plans")
+
+        await sut.primary()
+
+        XCTAssertEqual(sut.uiState.step, .paywall)
+        XCTAssertEqual(permission.requestCount, 0)
+        XCTAssertFalse(visitedScreens.contains("onboarding_push_permission"))
+        XCTAssertTrue(taps(.onboardingPushAllow).isEmpty)
+    }
+
+    /// Refused before: no prompt (iOS won't show it), the banner at once,
+    /// and the paywall after it.
+    func testNotificationsRefusedBeforeShowTheBannerWithoutAsking() async {
+        let permission = FakePushNotificationPermission(allows: false, status: .denied)
+        let sut = makeSUT(permission: permission)
+        await advanceToPermission(sut)
+
+        XCTAssertTrue(sut.uiState.isPermissionDenied)
+        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.seePlans)
+
+        await sut.primary()
+
+        XCTAssertEqual(sut.uiState.step, .paywall)
+        XCTAssertEqual(permission.requestCount, 0)
+        XCTAssertTrue(actions(.onboardingPushPermission).isEmpty, "Nothing was asked")
+    }
+
+    /// Already subscribed: still asked (status not determined), then
+    /// "Already subscribed" says Continue.
+    func testAnActiveSubscriptionStillAsksForNotificationsFirst() async {
+        let existing = FakePushSubscriptionPurchasing.redeemedCodeEntitlement()
+        let permission = FakePushNotificationPermission(allows: false)
+        let sut = makeSUT(purchasing: FakePushSubscriptionPurchasing(entitlement: existing), permission: permission)
+        await advanceToPermission(sut)
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.continueTitle, "No plans to see")
+
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .paywall)
+        XCTAssertTrue(sut.uiState.isOwned)
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .configure)
+        XCTAssertEqual(permission.requestCount, 1)
+    }
+
+    /// Regression: the permission was asked only after the purchase. On
+    /// every origin it now comes right after privacy, before the paywall.
+    func testThePermissionComesBeforeThePaywallOnEveryOrigin() async {
+        let origins: [PushOnboardingOrigin] = [.onboarding, .pushSettings, .update, .supportSheet]
+        for origin in origins {
+            analytics = MockAnalyticsTracker()
+            let permission = FakePushNotificationPermission()
+            let sut = makeSUT(origin: origin, permission: permission)
+            await advanceToConfigure(sut)
+
+            XCTAssertEqual(visitedScreens, ["onboarding_push#1", "onboarding_push#2", "onboarding_push#3",
+                                            "onboarding_push_permission", "onboarding_push_paywall",
+                                            "onboarding_push_configure"], "\(origin)")
+            XCTAssertEqual(permission.promptCount, 1, "\(origin)")
+            let purchaseIndex = analytics.trackedEvents.firstIndex {
+                $0.parameters[AnalyticsParameterKey.actionName] == .string(AnalyticsAction.onboardingPushPurchase.rawValue)
+            }
+            let permissionIndex = analytics.trackedEvents.firstIndex {
+                $0.parameters[AnalyticsParameterKey.actionName] == .string(AnalyticsAction.onboardingPushPermission.rawValue)
+            }
+            XCTAssertNotNil(purchaseIndex, "\(origin)")
+            XCTAssertLessThan(permissionIndex ?? .max, purchaseIndex ?? .min, "Asked before buying (\(origin))")
+            let expectedSource: AnalyticsValue? = origin == .onboarding ? nil : .string(origin.rawValue)
+            XCTAssertEqual(screenViews.first { $0.parameters["screen_name"] == .string("onboarding_push_permission") }?
+                .parameters["source"], expectedSource, "\(origin)")
+        }
+    }
+
+    /// Regression, with notifications allowed already: on every origin the
+    /// permission page is skipped.
+    func testThePermissionPageIsSkippedWhenAllowedOnEveryOrigin() async {
+        let origins: [PushOnboardingOrigin] = [.onboarding, .pushSettings, .update, .supportSheet]
+        for origin in origins {
+            analytics = MockAnalyticsTracker()
+            let permission = FakePushNotificationPermission(status: .authorized)
+            let sut = makeSUT(origin: origin, permission: permission)
+            await advanceToConfigure(sut)
+
+            XCTAssertEqual(visitedScreens, ["onboarding_push#1", "onboarding_push#2", "onboarding_push#3",
+                                            "onboarding_push_paywall", "onboarding_push_configure"], "\(origin)")
+            XCTAssertEqual(permission.requestCount, 0, "\(origin)")
+        }
+    }
+
+    func testThePermissionPageGoesBackToPrivacy() async {
         let sut = makeSUT()
         await advanceToPermission(sut)
-        XCTAssertFalse(sut.uiState.canGoBack)
-        sut.back()
-        XCTAssertEqual(sut.uiState.step, .permission)
+        XCTAssertTrue(sut.uiState.canGoBack)
         XCTAssertEqual(sut.uiState.step.filledDots, 4)
+
+        sut.back()
+
+        XCTAssertEqual(sut.uiState.step, .privacy)
+    }
+
+    /// Back on the paywall skips the permission page already answered;
+    /// privacy then goes straight to the plans.
+    func testBackFromThePaywallSkipsTheAnsweredPermission() async {
+        let permission = FakePushNotificationPermission()
+        let sut = makeSUT(permission: permission)
+        await advanceToPaywall(sut)
+
+        sut.back()
+        XCTAssertEqual(sut.uiState.step, .privacy)
+        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.seePlans)
+
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .paywall)
+        XCTAssertEqual(permission.promptCount, 1)
+    }
+
+    /// The fake data mode's `-StackFakePushStep permission`: before the
+    /// paywall, so not subscribed.
+    func testStartingOnThePermissionIsNotSubscribed() async {
+        let sut = makeSUT(startStep: .permission)
+        await sut.start()
+
+        XCTAssertNil(sut.uiState.arrival)
+        XCTAssertEqual(sut.uiState.closeResult, .declined)
+        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.allowNotifications)
     }
 
     // MARK: Configure
@@ -443,9 +590,8 @@ final class PushOnboardingViewModelTests: XCTestCase {
 
     func testDoneAfterARefusalStillFinishesSubscribed() async {
         let sut = makeSUT(permission: FakePushNotificationPermission(allows: false))
-        await advanceToPermission(sut)
-        await sut.primary(); await sut.primary()
-        XCTAssertEqual(sut.uiState.step, .configure)
+        await advanceToConfigure(sut)
+        XCTAssertTrue(sut.uiState.isPermissionDenied)
 
         await sut.secondary()
         XCTAssertNil(sut.uiState.result, "No secondary button: nothing happens")

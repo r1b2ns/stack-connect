@@ -5,8 +5,15 @@ import StackProtocols
 
 /// One screen of the onboarding's StackConnect Push pages (prototype
 /// `push/Main.dc.html`), in order: three pages that explain push, the
-/// subscription (or "Already subscribed"), the notification permission and
-/// the choice of alerts (Settings › Push's rows and screens).
+/// notification permission (skipped when notifications are allowed
+/// already), the subscription (or "Already subscribed") and the choice of
+/// alerts (Settings › Push's rows and screens).
+///
+/// The permission comes before the paywall: the device registers with the
+/// push service only once notifications are allowed
+/// (`PushAlertTokenController`), and the subscription, its entitlement and
+/// the alerts need that registered device. People who don't subscribe are
+/// asked once too.
 enum PushOnboardingStep: String, CaseIterable, Hashable, Sendable {
     /// 1 of 3: the lock-screen example picked by the profile.
     case live
@@ -14,9 +21,12 @@ enum PushOnboardingStep: String, CaseIterable, Hashable, Sendable {
     case alerts
     /// 3 of 3: what the push service gets and never gets.
     case privacy
+    /// The iOS notification prompt, before the paywall. Skipped when
+    /// notifications are allowed already; a refusal never blocks the
+    /// paywall.
+    case permission
     /// The offer, or "Already subscribed" when an entitlement exists.
     case paywall
-    case permission
     /// Settings › Push inside the pages: its rows open the same screens,
     /// which turn alerts on at once; Done ends the pages subscribed.
     case configure
@@ -25,7 +35,9 @@ enum PushOnboardingStep: String, CaseIterable, Hashable, Sendable {
     /// gate, the prompt after an update) starts here, never on the paywall.
     static let first: PushOnboardingStep = .live
 
-    /// The pages with Back and the filled progress dots, in order.
+    /// The pages that fill the progress dots, in order. The permission page
+    /// (between privacy and the paywall, when shown) fills the same dots as
+    /// the paywall, so the count is right whether it shows or not.
     static let introOrder: [PushOnboardingStep] = [.live, .alerts, .privacy, .paywall]
     /// The progress dots of the header.
     static let dotCount = 4
@@ -40,10 +52,10 @@ enum PushOnboardingStep: String, CaseIterable, Hashable, Sendable {
         }
     }
 
-    /// How many header dots are filled, as the prototype's `dots`: dot `k`
-    /// is filled when `k <= max(i, permission ? 3 : -1)`, `i` being the
-    /// step's index in `introOrder` (-1 past it). So the intro pages fill
-    /// one more each, permission fills all four, and configure shows every
+    /// How many header dots are filled: dot `k` is filled when
+    /// `k <= max(i, permission ? 3 : -1)`, `i` being the step's index in
+    /// `introOrder` (-1 past it). So the intro pages fill one more each,
+    /// permission and the paywall fill all four, and configure shows every
     /// dot grey.
     var filledDots: Int {
         let index = Self.introOrder.firstIndex(of: self) ?? -1
@@ -55,11 +67,16 @@ enum PushOnboardingStep: String, CaseIterable, Hashable, Sendable {
     /// the last page on configure (no dot filled there).
     var progressPage: Int { filledDots == 0 ? Self.dotCount : filledDots }
 
-    /// The step Back returns to: only the alerts, privacy and paywall pages
-    /// have one (no way back past the purchase).
+    /// The step Back returns to: the alerts, privacy, permission and
+    /// paywall pages have one (no way back past the purchase). The paywall
+    /// goes back to privacy, past the permission page already answered.
     var previous: PushOnboardingStep? {
-        guard let index = Self.introOrder.firstIndex(of: self), index > 0 else { return nil }
-        return Self.introOrder[index - 1]
+        switch self {
+        case .alerts:              return .live
+        case .privacy:             return .alerts
+        case .permission, .paywall: return .privacy
+        case .live, .configure:    return nil
+        }
     }
 
     var analyticsScreen: AnalyticsScreen {

@@ -163,14 +163,30 @@ class PushOnboardingUITestCase: XCTestCase {
         secondary.tap()
     }
 
-    /// Live → Alerts → Privacy → Paywall with the Continue / See plans button.
-    func walkToPaywall(file: StaticString = #filePath, line: UInt = #line) {
+    /// Live → Alerts → Privacy → the notification permission (before the
+    /// paywall), with the Continue button.
+    func walkToPermission(file: StaticString = #filePath, line: UInt = #line) {
         waitForStep("live", timeout: launchTimeout, file: file, line: line)
         tapPrimary(file: file, line: line)
         waitForStep("alerts", file: file, line: line)
         tapPrimary(file: file, line: line)
         waitForStep("privacy", file: file, line: line)
         tapPrimary(file: file, line: line)
+        waitForStep("permission", file: file, line: line)
+    }
+
+    /// Live → Alerts → Privacy → Permission → Paywall: Allow Notifications
+    /// (the fake prompt allows by default), or See plans when the banner
+    /// shows (`-StackFakePushPermission deny|denied`).
+    func walkToPaywall(file: StaticString = #filePath, line: UInt = #line) {
+        walkToPermission(file: file, line: line)
+        tapPrimary(file: file, line: line)
+        if !step("paywall").waitForExistence(timeout: 2) {
+            // Refused: the banner shows, See plans goes on.
+            XCTAssertTrue(element("pushOnboarding.permission.denied").waitForExistence(timeout: stepTimeout),
+                          "The refusal banner", file: file, line: line)
+            tapPrimary(file: file, line: line)
+        }
         waitForStep("paywall", file: file, line: line)
     }
 

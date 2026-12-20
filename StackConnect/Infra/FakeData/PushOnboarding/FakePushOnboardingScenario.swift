@@ -14,7 +14,7 @@ import Foundation
 ///   (default `developer`).
 /// - `-StackFakePushConnected stores|code|both`: what the accounts cover,
 ///   for Other's example (default `both`).
-/// - `-StackFakePushStep live|alerts|privacy|paywall|permission|configure`:
+/// - `-StackFakePushStep live|alerts|privacy|permission|paywall|configure`:
 ///   the first step shown (default `live`).
 /// - `-StackFakePushTrial NO`: the Apple ID already used its trial ("Subscribe").
 /// - `-StackFakePushSubscribed YES`: a code was redeemed before ("Already
@@ -23,7 +23,11 @@ import Foundation
 /// - `-StackFakePushPurchase success|cancelled|pending|failed` (default `success`).
 /// - `-StackFakePushRedeem redeemed|cancelled|failed` (default `redeemed`).
 /// - `-StackFakePushRestore restored|none|failed` (default `none`).
-/// - `-StackFakePushPermission allow|deny` (default `allow`).
+/// - `-StackFakePushPermission allow|deny|authorized|denied` (default
+///   `allow`): `allow`/`deny` answer the prompt of the permission page
+///   (shown before the paywall); `authorized` means notifications were
+///   allowed before (the page is skipped), `denied` refused before (the
+///   page shows its notifications-off banner, no prompt).
 /// - `-StackFakePushSettingsPaywall YES`: the push settings gate finds no
 ///   subscription, so opening a push settings screen shows the subscription
 ///   flow first (default: subscribed there, so the screens open as usual).
@@ -59,6 +63,8 @@ struct FakePushOnboardingScenario: Equatable, Sendable {
     var redeem: FakePushSubscriptionPurchasing.RedeemResult = .redeemed
     var restore: FakePushSubscriptionPurchasing.RestoreResult = .none
     var allowsNotifications = true
+    /// The notification setting before the pages ask (`authorized`/`denied`).
+    var notificationStatus: PushNotificationAuthorization = .notDetermined
     var delay: Duration = .milliseconds(700)
     var showsSettingsPaywall = false
     var showsUpdatePrompt = false
@@ -100,7 +106,17 @@ struct FakePushOnboardingScenario: Equatable, Sendable {
         purchase = value(Self.purchaseArgumentKey).flatMap(FakePushSubscriptionPurchasing.PurchaseResult.init(rawValue:)) ?? .success
         redeem = value(Self.redeemArgumentKey).flatMap(FakePushSubscriptionPurchasing.RedeemResult.init(rawValue:)) ?? .redeemed
         restore = value(Self.restoreArgumentKey).flatMap(FakePushSubscriptionPurchasing.RestoreResult.init(rawValue:)) ?? .none
-        allowsNotifications = value(Self.permissionArgumentKey)?.lowercased() != "deny"
+        switch value(Self.permissionArgumentKey)?.lowercased() {
+        case "deny":
+            allowsNotifications = false
+        case "authorized":
+            notificationStatus = .authorized
+        case "denied":
+            allowsNotifications = false
+            notificationStatus = .denied
+        default:
+            break
+        }
         showsSettingsPaywall = flag(Self.settingsPaywallArgumentKey) ?? false
         showsUpdatePrompt = flag(Self.updatePromptArgumentKey) ?? false
         if let milliseconds = value(Self.delayArgumentKey).flatMap(Int.init), milliseconds >= 0 {
@@ -150,7 +166,7 @@ struct FakePushOnboardingScenario: Equatable, Sendable {
                 isTrialEligible: isTrialEligible, purchaseResult: purchase, redeemResult: redeem, restoreResult: restore,
                 delay: delay),
             entitlementReporter: PushEntitlementReportingStub(),
-            permission: FakePushNotificationPermission(allows: allowsNotifications),
+            permission: FakePushNotificationPermission(allows: allowsNotifications, status: notificationStatus),
             analytics: AnalyticsService.shared,
             subscriptions: ActiveSubscriptionsMonitor.shared
         )

@@ -24,7 +24,7 @@ protocol PushOnboardingViewModelProtocol: ObservableObject {
 
 // MARK: - UiState
 
-/// How the subscription was obtained: the permission step's eyebrow.
+/// How the subscription was obtained (Close then ends `subscribed`).
 enum PushSubscriptionArrival: Equatable, Sendable {
     /// Bought on the paywall (a trial or paid).
     case purchased
@@ -32,23 +32,6 @@ enum PushSubscriptionArrival: Equatable, Sendable {
     case redeemed(months: Int?)
     /// Active before the paywall (a code redeemed earlier, a restore).
     case alreadySubscribed
-
-    var eyebrow: String {
-        switch self {
-        case .purchased:            return PushOnboardingCopy.subscribedEyebrow
-        case .redeemed(let months): return PushOnboardingCopy.codeRedeemedEyebrow(months: months)
-        case .alreadySubscribed:    return PushOnboardingCopy.alreadySubscribed
-        }
-    }
-
-    /// `source` of the permission step's `screen_view`.
-    var analyticsValue: String {
-        switch self {
-        case .purchased:         return "purchase"
-        case .redeemed:          return "offer_code"
-        case .alreadySubscribed: return "subscribed"
-        }
-    }
 }
 
 /// Which message the paywall shows (`reason` of its `error_shown`).
@@ -109,11 +92,14 @@ struct PushOnboardingUiState: Equatable {
     var arrival: PushSubscriptionArrival?
 
     // Permission
+    /// The notification setting, read at the start and again when privacy
+    /// moves on: `authorized` skips the permission page.
+    var notificationStatus: PushNotificationAuthorization = .notDetermined
     /// The system prompt is showing.
     var isRequestingPermission = false
-    /// Notifications were not allowed: the banner shows, the button says
-    /// Continue ("Choose what sends alerts" then shows Settings › Push's
-    /// notifications-off notice).
+    /// Notifications were not allowed (now or before): the banner shows,
+    /// the button moves on to the paywall ("Choose what sends alerts"
+    /// later shows Settings › Push's notifications-off notice).
     var isPermissionDenied = false
 
     /// Set once the push pages ended: the onboarding moves on.
@@ -139,6 +125,10 @@ struct PushOnboardingUiState: Equatable {
     var closeResult: PushOnboardingResult { arrival != nil || isOwned ? .subscribed : .declined }
 
     var isBusy: Bool { isPurchasing || isRequestingPermission }
+
+    /// Privacy moves on to the permission page (not straight to the
+    /// paywall) unless notifications are allowed already.
+    var showsPermissionStep: Bool { notificationStatus != .authorized }
 
     /// The first page's example, picked by the profile (and, for Other, by
     /// the accounts connected).
@@ -216,16 +206,20 @@ struct PushOnboardingUiState: Equatable {
     var primaryTitle: String {
         switch step {
         case .live, .alerts: return PushOnboardingCopy.continueTitle
-        case .privacy:       return PushOnboardingCopy.seePlans
+        case .privacy:       return showsPermissionStep ? PushOnboardingCopy.continueTitle : plansTitle
+        case .permission:
+            return isPermissionDenied ? plansTitle : PushOnboardingCopy.allowNotifications
         case .paywall:
             if isOwned { return PushOnboardingCopy.continueTitle }
             return trialDays.map(PushOnboardingCopy.startTrial(days:)) ?? PushOnboardingCopy.subscribe
-        case .permission:
-            return isPermissionDenied ? PushOnboardingCopy.continueTitle : PushOnboardingCopy.allowNotifications
         case .configure:
             return PushOnboardingCopy.done
         }
     }
+
+    /// The button that opens the paywall: See plans, or Continue when it
+    /// shows "Already subscribed".
+    private var plansTitle: String { isOwned ? PushOnboardingCopy.continueTitle : PushOnboardingCopy.seePlans }
 
     /// The paywall's offer is purple; everything else the accent color.
     var isPrimaryPurple: Bool { step == .paywall && !isOwned }
@@ -291,12 +285,21 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         async let entitlement = purchasing.currentEntitlement()
         async let products = loadProducts()
         let (existing, loaded) = await (entitlement, products)
+        let notifications = await permission.authorizationStatus()
         uiState.existingEntitlement = existing
         if let loaded, !loaded.isEmpty { uiState.products = loaded }
+        applyNotificationStatus(notifications)
         // Started past the paywall (the fake data mode's start step).
-        if uiState.arrival == nil, ![.live, .alerts, .privacy, .paywall].contains(uiState.step) {
+        if uiState.arrival == nil, uiState.step == .configure {
             uiState.arrival = existing != nil ? .alreadySubscribed : .purchased
         }
+    }
+
+    /// Keeps the setting read; a refusal made before shows the permission
+    /// page's banner (iOS won't show the prompt again).
+    private func applyNotificationStatus(_ status: PushNotificationAuthorization) {
+        uiState.notificationStatus = status
+        if status == .denied { uiState.isPermissionDenied = true }
     }
 
     /// The plans on sale; `nil` (the catalog's prices show) when the App
@@ -334,7 +337,9 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
             go(uiState.step == .live ? .alerts : .privacy, exit: .next)
         case .privacy:
             tap(.onboardingContinue, [AnalyticsParameterKey.page: .int(3)])
-            go(.paywall, exit: .next)
+            await leavePrivacy()
+        case .permission:
+            await requestPermission()
         case .paywall:
             if uiState.isOwned {
                 tap(.onboardingContinue, [AnalyticsParameterKey.subscribed: .bool(true)])
@@ -342,8 +347,6 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
             } else {
                 await purchase()
             }
-        case .permission:
-            await requestPermission()
         case .configure:
             // Each screen turned its alerts on already: nothing to apply.
             tap(.done)
@@ -459,11 +462,12 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         }
     }
 
-    /// Subscribed one way or another: on to the notification permission.
+    /// Subscribed one way or another: on to the choice of alerts (the
+    /// permission was asked before the paywall).
     private func subscribed(_ arrival: PushSubscriptionArrival) async {
         uiState.arrival = arrival
         uiState.paywallMessage = nil
-        go(.permission, exit: .next)
+        go(.configure, exit: .next)
         // A subscriber gets no more tip prompts (`TipJarPromptService`).
         await subscriptions?.refreshSupporterState()
     }
@@ -499,12 +503,26 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
 
     // MARK: Permission
 
-    /// Allow Notifications shows the iOS prompt; after a refusal the banner
-    /// shows and Continue goes on, alerts waiting for notifications.
+    /// Privacy moves on to the permission page, or straight to the paywall
+    /// when notifications are allowed already (read again: the setting may
+    /// have changed in iOS Settings since the start).
+    private func leavePrivacy() async {
+        uiState.isRequestingPermission = true
+        let status = await permission.authorizationStatus()
+        uiState.isRequestingPermission = false
+        guard uiState.result == nil, uiState.step == .privacy else { return }
+        applyNotificationStatus(status)
+        go(uiState.showsPermissionStep ? .permission : .paywall, exit: .next)
+    }
+
+    /// Allow Notifications shows the iOS prompt and, allowed, moves on to
+    /// the paywall. After a refusal (now or before) the banner shows and
+    /// See plans goes on: the purchase is never blocked, alerts wait for
+    /// notifications.
     private func requestPermission() async {
         if uiState.isPermissionDenied {
             tap(.onboardingContinue, [AnalyticsParameterKey.enabled: .bool(false)])
-            go(.configure, exit: .next)
+            go(.paywall, exit: .next)
             return
         }
         tap(.onboardingPushAllow)
@@ -515,8 +533,10 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         analytics.track(.action(.onboardingPushPermission, on: .onboardingPushPermission,
                                 parameters: [AnalyticsParameterKey.outcome: .string(allowed ? "allowed" : "denied")]))
         if allowed {
-            go(.configure, exit: .next)
+            uiState.notificationStatus = .authorized
+            go(.paywall, exit: .next)
         } else {
+            uiState.notificationStatus = .denied
             uiState.isPermissionDenied = true
         }
     }
@@ -566,7 +586,10 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
                 parameters[AnalyticsParameterKey.source] = .string(uiState.context.origin.rawValue)
             }
         case .permission:
-            if let arrival = uiState.arrival { parameters[AnalyticsParameterKey.source] = .string(arrival.analyticsValue) }
+            // Before the paywall now: `source` is the origin, as the paywall's.
+            if uiState.context.origin != .onboarding {
+                parameters[AnalyticsParameterKey.source] = .string(uiState.context.origin.rawValue)
+            }
         case .configure:
             break
         }

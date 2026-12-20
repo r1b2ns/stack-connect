@@ -9,6 +9,28 @@ protocol PushNotificationPermissionRequesting: AnyObject {
     /// Shows the system prompt when it was never answered; returns whether
     /// notifications are allowed (now or already).
     func requestAuthorization() async -> Bool
+    /// The current answer, without asking: the push pages skip the
+    /// permission page when notifications are allowed already and show its
+    /// "notifications are off" banner when they were refused before.
+    func authorizationStatus() async -> PushNotificationAuthorization
+}
+
+/// The notification setting as the push pages read it.
+enum PushNotificationAuthorization: String, Equatable, Sendable {
+    /// Never asked: the permission page shows the iOS prompt.
+    case notDetermined
+    /// Refused (iOS won't ask again): only Settings can turn them on.
+    case denied
+    /// Allowed (provisional and ephemeral included).
+    case authorized
+
+    init(_ status: UNAuthorizationStatus) {
+        switch status {
+        case .notDetermined: self = .notDetermined
+        case .denied:        self = .denied
+        default:             self = NotificationPermissionService.isEnabled(status) ? .authorized : .denied
+        }
+    }
 }
 
 /// The app's one permission prompt (`NotificationPermissionService`, which
@@ -27,11 +49,14 @@ final class LivePushNotificationPermission: PushNotificationPermissionRequesting
     static let authorizationOptions: UNAuthorizationOptions = [.alert, .sound, .badge]
 
     private let service: NotificationPermissionRequesting
+    private let center: NotificationAuthorizationCenter
     private let injectedAlerts: PushAlertTokenRefreshing?
 
     init(service: NotificationPermissionRequesting? = nil,
+         center: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
          alerts: PushAlertTokenRefreshing? = nil) {
         self.service = service ?? NotificationPermissionService.shared
+        self.center = center
         self.injectedAlerts = alerts
     }
 
@@ -44,5 +69,9 @@ final class LivePushNotificationPermission: PushNotificationPermissionRequesting
             await alerts.refresh()
         }
         return allowed
+    }
+
+    func authorizationStatus() async -> PushNotificationAuthorization {
+        PushNotificationAuthorization(await center.authorizationStatus())
     }
 }

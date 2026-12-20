@@ -32,7 +32,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         // Approve / Reject).
         UNUserNotificationCenter.current().setNotificationCategories(PushNotificationCategory.all)
         // No permission prompt here: it is asked only in the push onboarding's
-        // permission step, after the user subscribes (`PushOnboardingViewModel`).
+        // permission step, before the paywall (`PushOnboardingViewModel`).
         // `notifications_enabled`: now and whenever the app becomes active
         // (the user may change the permission in Settings).
         NotificationPermissionService.shared.startObserving()

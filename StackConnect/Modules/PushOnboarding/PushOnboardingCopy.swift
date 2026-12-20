@@ -287,27 +287,11 @@ enum PushOnboardingCopy {
         String(localized: "push.onb.owned.price", defaultValue: "Price", comment: "Onboarding push, already subscribed: row label of the price.")
     }
 
-    // MARK: Permission eyebrows
-
-    static var subscribedEyebrow: String {
-        String(localized: "push.onb.permission.subscribed", defaultValue: "Subscribed",
-               comment: "Onboarding push permission step: eyebrow (shown uppercased) right after a purchase.")
-    }
-
-    static func codeRedeemedEyebrow(months: Int?) -> String {
-        guard let months else {
-            return String(localized: "push.onb.permission.redeemed", defaultValue: "Code redeemed",
-                          comment: "Onboarding push permission step: eyebrow (shown uppercased) after an offer code was redeemed.")
-        }
-        return String(localized: "push.onb.permission.redeemedMonths", defaultValue: "Code redeemed · \(months) months free",
-                      comment: "Onboarding push permission step: eyebrow (shown uppercased) after an offer code was redeemed. Argument: free months.")
-    }
-
     // MARK: Permission
 
     static var permissionTitle: String {
-        String(localized: "push.onb.permission.title", defaultValue: "One last thing: allow notifications",
-               comment: "Onboarding push permission step: title.")
+        String(localized: "push.onb.permission.allowTitle", defaultValue: "Allow notifications",
+               comment: "Onboarding push permission step, shown before the plans: title.")
     }
 
     static var permissionMessage: String {
@@ -321,8 +305,8 @@ enum PushOnboardingCopy {
     }
 
     static var permissionDenied: String {
-        String(localized: "push.onb.permission.denied", defaultValue: "Notifications are off, so push can’t reach you. Turn them on in iOS Settings › StackConnect › Notifications. Your subscription stays active.",
-               comment: "Onboarding push permission step: banner after notifications were not allowed. 'Settings › StackConnect › Notifications' is the iOS path.")
+        String(localized: "push.onb.permission.deniedBeforePlans", defaultValue: "Notifications are off, so push can’t reach you. You can turn them on anytime in iOS Settings › StackConnect › Notifications.",
+               comment: "Onboarding push permission step (before the plans): banner when notifications are not allowed. 'Settings › StackConnect › Notifications' is the iOS path.")
     }
 
     // MARK: Configure

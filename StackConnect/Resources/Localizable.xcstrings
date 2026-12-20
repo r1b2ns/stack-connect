@@ -271513,91 +271513,91 @@
         }
       }
     },
-    "push.onb.permission.denied" : {
-      "comment" : "Onboarding push permission step: banner after notifications were not allowed. 'Settings › StackConnect › Notifications' is the iOS path.",
+    "push.onb.permission.deniedBeforePlans" : {
+      "comment" : "Onboarding push permission step (before the plans): banner when notifications are not allowed. 'Settings › StackConnect › Notifications' is the iOS path.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mitteilungen sind ausgeschaltet, daher erreicht dich Push nicht. Schalte sie in den iOS-Einstellungen › StackConnect › Mitteilungen ein. Dein Abo bleibt aktiv."
+            "value" : "Mitteilungen sind ausgeschaltet, daher erreicht dich Push nicht. Du kannst sie jederzeit in den iOS-Einstellungen › StackConnect › Mitteilungen einschalten."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notifications are off, so push can’t reach you. Turn them on in iOS Settings › StackConnect › Notifications. Your subscription stays active."
+            "value" : "Notifications are off, so push can’t reach you. You can turn them on anytime in iOS Settings › StackConnect › Notifications."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las notificaciones están desactivadas, así que el push no puede llegarte. Actívalas en Ajustes de iOS › StackConnect › Notificaciones. Tu suscripción sigue activa."
+            "value" : "Las notificaciones están desactivadas, así que el push no puede llegarte. Puedes activarlas cuando quieras en Ajustes de iOS › StackConnect › Notificaciones."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las notificaciones están desactivadas, así que el push no puede llegarte. Actívalas en Configuración de iOS › StackConnect › Notificaciones. Tu suscripción sigue activa."
+            "value" : "Las notificaciones están desactivadas, así que el push no puede llegarte. Puedes activarlas cuando quieras en Configuración de iOS › StackConnect › Notificaciones."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les notifications sont désactivées, push ne peut donc pas vous joindre. Activez-les dans Réglages iOS › StackConnect › Notifications. Votre abonnement reste actif."
+            "value" : "Les notifications sont désactivées, push ne peut donc pas vous joindre. Vous pouvez les activer à tout moment dans Réglages iOS › StackConnect › Notifications."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le notifiche sono disattivate, quindi il push non può raggiungerti. Attivale in Impostazioni di iOS › StackConnect › Notifiche. Il tuo abbonamento resta attivo."
+            "value" : "Le notifiche sono disattivate, quindi il push non può raggiungerti. Puoi attivarle in qualsiasi momento in Impostazioni di iOS › StackConnect › Notifiche."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通知がオフのため、プッシュを受け取れません。iOSの「設定 › StackConnect › 通知」でオンにしてください。サブスクリプションは有効なままです。"
+            "value" : "通知がオフのため、プッシュを受け取れません。iOSの「設定 › StackConnect › 通知」でいつでもオンにできます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "알림이 꺼져 있어 푸시를 받을 수 없습니다. iOS 설정 › StackConnect › 알림에서 켜 주세요. 구독은 계속 유지됩니다."
+            "value" : "알림이 꺼져 있어 푸시를 받을 수 없습니다. iOS 설정 › StackConnect › 알림에서 언제든지 켤 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meldingen staan uit, dus push kan je niet bereiken. Zet ze aan in iOS Instellingen › StackConnect › Meldingen. Je abonnement blijft actief."
+            "value" : "Meldingen staan uit, dus push kan je niet bereiken. Je kunt ze altijd aanzetten in iOS Instellingen › StackConnect › Meldingen."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As notificações estão desativadas, então o push não consegue chegar até você. Ative em Ajustes do iOS › StackConnect › Notificações. Sua assinatura continua ativa."
+            "value" : "As notificações estão desativadas, então o push não consegue chegar até você. Você pode ativá-las quando quiser em Ajustes do iOS › StackConnect › Notificações."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As notificações estão desativadas, por isso o push não consegue chegar até si. Ative em Definições do iOS › StackConnect › Notificações. A sua subscrição continua ativa."
+            "value" : "As notificações estão desativadas, por isso o push não consegue chegar até si. Pode ativá-las quando quiser em Definições do iOS › StackConnect › Notificações."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Уведомления отключены, поэтому push не сможет до вас дойти. Включите их в разделе «Настройки iOS › StackConnect › Уведомления». Ваша подписка остаётся активной."
+            "value" : "Уведомления отключены, поэтому push не сможет до вас дойти. Их можно включить в любой момент в разделе «Настройки iOS › StackConnect › Уведомления»."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notiser är avstängda, så push når dig inte. Slå på dem i iOS Inställningar › StackConnect › Notiser. Din prenumeration förblir aktiv."
+            "value" : "Notiser är avstängda, så push når dig inte. Du kan slå på dem när som helst i iOS Inställningar › StackConnect › Notiser."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通知已關閉，因此推播無法送達。請在 iOS「設定 › StackConnect › 通知」中開啟。你的訂閱仍然有效。"
+            "value" : "通知已關閉，因此推播無法送達。你隨時可以在 iOS「設定 › StackConnect › 通知」中開啟。"
           }
         }
       }
@@ -271691,550 +271691,91 @@
         }
       }
     },
-    "push.onb.permission.redeemed" : {
-      "comment" : "Onboarding push permission step: eyebrow (shown uppercased) after an offer code was redeemed.",
+    "push.onb.permission.allowTitle" : {
+      "comment" : "Onboarding push permission step, shown before the plans: title.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code eingelöst"
+            "value" : "Mitteilungen erlauben"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code redeemed"
+            "value" : "Allow notifications"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Código canjeado"
+            "value" : "Permite las notificaciones"
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Código canjeado"
+            "value" : "Permite las notificaciones"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code utilisé"
+            "value" : "Autorisez les notifications"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Codice riscattato"
+            "value" : "Consenti le notifiche"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コードを使用しました"
+            "value" : "通知を許可してください"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "코드 사용 완료"
+            "value" : "알림을 허용해 주세요"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code ingewisseld"
+            "value" : "Sta meldingen toe"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Código resgatado"
+            "value" : "Permita as notificações"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Código resgatado"
+            "value" : "Permita as notificações"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Код активирован"
+            "value" : "Разрешите уведомления"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kod inlöst"
+            "value" : "Tillåt notiser"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "代碼已兌換"
-          }
-        }
-      }
-    },
-    "push.onb.permission.redeemedMonths" : {
-      "comment" : "Onboarding push permission step: eyebrow (shown uppercased) after an offer code was redeemed. Argument: free months.",
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Code eingelöst · %lld Monat gratis"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Code eingelöst · %lld Monate gratis"
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Code redeemed · %lld month free"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Code redeemed · %lld months free"
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Código canjeado · %lld meses gratis"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Código canjeado · %lld mes gratis"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Código canjeado · %lld meses gratis"
-                }
-              }
-            }
-          }
-        },
-        "es-MX" : {
-          "variations" : {
-            "plural" : {
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Código canjeado · %lld meses gratis"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Código canjeado · %lld mes gratis"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Código canjeado · %lld meses gratis"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Code utilisé · %lld mois gratuits"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Code utilisé · %lld mois gratuit"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Code utilisé · %lld mois gratuits"
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Codice riscattato · %lld mese gratis"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Codice riscattato · %lld mesi gratis"
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "コードを使用しました · %lldか月間無料"
-                }
-              }
-            }
-          }
-        },
-        "ko" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "코드 사용 완료 · %lld개월 무료"
-                }
-              }
-            }
-          }
-        },
-        "nl" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Code ingewisseld · %lld maand gratis"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Code ingewisseld · %lld maanden gratis"
-                }
-              }
-            }
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Código resgatado · %lld meses grátis"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Código resgatado · %lld mês grátis"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Código resgatado · %lld meses grátis"
-                }
-              }
-            }
-          }
-        },
-        "pt-PT" : {
-          "variations" : {
-            "plural" : {
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Código resgatado · %lld meses grátis"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Código resgatado · %lld mês grátis"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Código resgatado · %lld meses grátis"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Код активирован · %lld месяца бесплатно"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Код активирован · %lld месяцев бесплатно"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Код активирован · %lld месяц бесплатно"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Код активирован · %lld месяца бесплатно"
-                }
-              }
-            }
-          }
-        },
-        "sv" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Kod inlöst · %lld månad gratis"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Kod inlöst · %lld månader gratis"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hant" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "代碼已兌換 · 免費 %lld 個月"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "push.onb.permission.subscribed" : {
-      "comment" : "Onboarding push permission step: eyebrow (shown uppercased) right after a purchase.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abonniert"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subscribed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suscrito"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suscrito"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abonné"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abbonato"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "購読済み"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "구독 완료"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geabonneerd"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Assinatura ativa"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subscrição ativa"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подписка оформлена"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prenumererar"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已訂閱"
-          }
-        }
-      }
-    },
-    "push.onb.permission.title" : {
-      "comment" : "Onboarding push permission step: title.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noch eine Sache: Mitteilungen erlauben"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One last thing: allow notifications"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una última cosa: permite las notificaciones"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una última cosa: permite las notificaciones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dernière étape : autorisez les notifications"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un’ultima cosa: consenti le notifiche"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最後に、通知を許可してください"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "마지막으로, 알림을 허용해 주세요"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nog één ding: sta meldingen toe"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mais uma coisa: permita as notificações"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mais uma coisa: permita as notificações"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Последний шаг: разрешите уведомления"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En sista sak: tillåt notiser"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最後一步：允許通知"
+            "value" : "允許通知"
           }
         }
       }
