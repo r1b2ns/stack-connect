@@ -44,7 +44,8 @@ final class SupportSheetCoordinatorTests: XCTestCase {
 
         let outcome = await sut.open(.openURL(ProjectLinks.repository))
 
-        XCTAssertEqual(outcome, .completed)
+        XCTAssertEqual(outcome, .completed(.linkOpened))
+        XCTAssertNil(sut.presentedFlowResult, "Nothing presented")
         XCTAssertEqual(openedURLs, [ProjectLinks.repository])
         XCTAssertNil(sut.presentation)
     }
@@ -56,7 +57,7 @@ final class SupportSheetCoordinatorTests: XCTestCase {
 
         let outcome = await sut.open(.requestReview)
 
-        XCTAssertEqual(outcome, .completed)
+        XCTAssertEqual(outcome, .completed(.reviewRequested))
         XCTAssertEqual(requests, 1)
         XCTAssertTrue(openedURLs.isEmpty)
     }
@@ -84,6 +85,44 @@ final class SupportSheetCoordinatorTests: XCTestCase {
         sut.dismissPresentation()
 
         XCTAssertNil(sut.presentation)
+    }
+
+    // MARK: - Flow results
+
+    func testThePushPlansResultIsReported() async {
+        let expected: [(PushOnboardingResult?, SupportSheetRouteResult)] = [
+            (.subscribed, .subscribed), (.declined, .declined), (.skipped, .skipped), (nil, .closed)
+        ]
+        for (result, outcome) in expected {
+            let sut = makeSUT()
+            _ = await sut.open(.pushPlans)
+            if let result {
+                sut.pushPlansDidEnd(result)
+                XCTAssertNil(sut.presentation, "Ending the plans closes them")
+            } else {
+                sut.dismissPresentation()
+            }
+            XCTAssertEqual(sut.presentedFlowResult, outcome)
+        }
+    }
+
+    func testTheTipJarResultSaysWhetherATipWentThrough() async {
+        let sut = makeSUT()
+        _ = await sut.open(.tipJar)
+        XCTAssertEqual(sut.presentedFlowResult, .noTip)
+
+        sut.tipDidComplete()
+        sut.dismissPresentation()
+
+        XCTAssertEqual(sut.presentedFlowResult, .tipped)
+    }
+
+    func testTheRouteResultsAreCatalogValues() {
+        XCTAssertEqual(SupportSheetRouteResult.linkOpened.rawValue, "link_opened")
+        XCTAssertEqual(SupportSheetRouteResult.reviewRequested.rawValue, "review_requested")
+        XCTAssertEqual(SupportSheetRouteResult.noTip.rawValue, "no_tip")
+        XCTAssertEqual(TipJarOrigin.supportSheet.rawValue, "support_sheet")
+        XCTAssertEqual(TipJarOrigin.home.analyticsParameters, [:])
     }
 
     // MARK: - Push origin
@@ -148,8 +187,8 @@ final class SupportSheetCoordinatorTests: XCTestCase {
         let scene = LaunchNoticeTestScene()
         let center = scene.makeCenter()
         center.register(provider)
+        // At cold start: no sync needed.
         center.sceneDidBecomeActive()
-        center.successfulForegroundSyncDidEnd()
         await center.waitUntilIdle()
 
         guard let notice = center.current else { return XCTFail("No sheet") }

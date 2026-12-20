@@ -12,14 +12,17 @@ import Foundation
 /// 4. Time gap: `now - lastShownAt >= minDays(k)`.
 /// 5. First time ever (`k = 0`): launch 5 or later and installed 3 days ago
 ///    or more (`firstSeenAt`).
-/// 6. A successful foreground sync ended in this launch, and 7. the launch
-///    notice center grants the slot: both through `SupportSheetLaunchNotice`
-///    (trigger `successfulSync`, level `support`).
+/// 6. The cold start window is open (from the first `.active` of the
+///    process until the first move to the background; no sync needed), and
+///    7. the launch notice center grants the slot: both through
+///    `SupportSheetLaunchNotice` (trigger `coldStart`, level `support`).
 ///
 /// Picking (§3.3): the first kind of the queue that is not retired and is
 /// eligible; an ineligible kind keeps its place. Presenting moves the kind to
 /// the end of the queue (so the app killed with the sheet up counts as "Not
-/// Now"); "Not Now" moves it to the end; the primary retires it for good.
+/// Now") and marks it unanswered until "Not Now" or the primary (reported at
+/// the next launch otherwise, `takeUnansweredKind()`); "Not Now" (step 2
+/// only) moves it to the end; the primary retires it for good.
 /// When every kind is retired the feature is done for this install.
 ///
 /// DEBUG only: a forced kind (`-SupportSheetForce <kind>`,
@@ -126,7 +129,33 @@ final class SupportSheetScheduler {
         store.save(Self.presenting(kind, in: store.load(), launchCount: launchCounter.launchCount, now: now()))
     }
 
-    /// "Not Now" on either step.
+    /// What analytics reports about presenting `kind` now: the counters as
+    /// they will be once it is on screen (`didPresent(_:)` not called yet).
+    /// A forced kind reads the real counters but writes nothing.
+    func presentationContext(for kind: SupportSheetKind) -> SupportSheetPresentationContext {
+        let state = store.load()
+        return SupportSheetPresentationContext(
+            kindShownCount: (state.shownByKind[kind] ?? 0) + 1,
+            shownCount: state.shownCount + 1,
+            launchCount: launchCounter.launchCount,
+            isForced: forcedKind != nil
+        )
+    }
+
+    /// The kind left unanswered by the previous run (the app killed with the
+    /// sheet up), cleared so it is reported once. Call once at launch, before
+    /// any sheet of this run is presented. `nil` while nothing may be
+    /// recorded (forced kind, unit-test host, fake data mode).
+    func takeUnansweredKind() -> SupportSheetKind? {
+        guard canRecord else { return nil }
+        var state = store.load()
+        guard let kind = state.unansweredKind else { return nil }
+        state.unansweredKind = nil
+        store.save(state)
+        return kind
+    }
+
+    /// "Not Now" (step 2).
     func notNow(_ kind: SupportSheetKind) {
         guard canRecord else { return }
         store.save(Self.notNow(kind, in: store.load()))
@@ -185,19 +214,25 @@ final class SupportSheetScheduler {
         queue.first { !retired.contains($0) && isEligible($0) }
     }
 
-    /// Presenting `kind`: to the end of the queue, one more sheet shown.
+    /// Presenting `kind`: to the end of the queue, one more sheet shown, the
+    /// kind waiting for an answer.
     nonisolated static func presenting(_ kind: SupportSheetKind, in state: SupportSheetState,
                                        launchCount: Int, now: Date) -> SupportSheetState {
         var state = notNow(kind, in: state)
         state.shownCount += 1
+        state.shownByKind[kind, default: 0] += 1
+        state.unansweredKind = kind
         state.lastShownLaunch = launchCount
         state.lastShownAt = now
         return state
     }
 
-    /// "Not Now": `kind` to the end of the queue (idempotent).
+    /// "Not Now": `kind` to the end of the queue (idempotent), answered.
     nonisolated static func notNow(_ kind: SupportSheetKind, in state: SupportSheetState) -> SupportSheetState {
         var state = state
+        if state.unansweredKind == kind {
+            state.unansweredKind = nil
+        }
         guard !state.retired.contains(kind) else { return state }
         var queue = normalizedQueue(stored: state.queue, retired: state.retired)
         queue.removeAll { $0 == kind }
@@ -206,9 +241,12 @@ final class SupportSheetScheduler {
         return state
     }
 
-    /// The primary: `kind` retired and out of the queue.
+    /// The primary: `kind` retired and out of the queue, answered.
     nonisolated static func primary(_ kind: SupportSheetKind, in state: SupportSheetState) -> SupportSheetState {
         var state = state
+        if state.unansweredKind == kind {
+            state.unansweredKind = nil
+        }
         if !state.retired.contains(kind) {
             state.retired.append(kind)
         }

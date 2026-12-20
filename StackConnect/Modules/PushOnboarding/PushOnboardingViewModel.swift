@@ -469,9 +469,13 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
     }
 
     /// `onboarding_push_purchase`; a failure adds its `error_category` and
-    /// `error_code`.
+    /// `error_code`; `source` outside the onboarding (`support_sheet`, …),
+    /// as the paywall's `screen_view`.
     private func trackPurchase(_ result: AnalyticsResult, _ parameters: [String: AnalyticsValue], failure: PushStoreFailure? = nil) {
         var parameters = parameters
+        if uiState.context.origin != .onboarding {
+            parameters[AnalyticsParameterKey.source] = .string(uiState.context.origin.rawValue)
+        }
         if let failure {
             parameters.merge(failure.analyticsParameters) { _, new in new }
         }

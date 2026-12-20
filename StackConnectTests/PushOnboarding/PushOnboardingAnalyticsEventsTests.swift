@@ -185,6 +185,31 @@ final class PushOnboardingAnalyticsEventsTests: XCTestCase {
         XCTAssertTrue(revenue.reported.isEmpty)
     }
 
+    func testAPurchaseFromTheSupportSheetCarriesItsSource() async {
+        let store = ScriptedPushPurchasing()
+        store.purchaseOutcome = .cancelled
+        let sut = makeSUT(purchasing: store, origin: .supportSheet)
+        await advanceToPaywall(sut)
+
+        await sut.primary()
+
+        let purchase = actions(.onboardingPushPurchase).last
+        XCTAssertEqual(purchase?.parameters["result"], .string("cancelled"))
+        XCTAssertEqual(purchase?.parameters["source"], .string("support_sheet"))
+    }
+
+    func testAPurchaseFromTheOnboardingHasNoSource() async {
+        let store = ScriptedPushPurchasing()
+        store.purchaseOutcome = .cancelled
+        let sut = makeSUT(purchasing: store)
+        await advanceToPaywall(sut)
+
+        await sut.primary()
+
+        XCTAssertNotNil(actions(.onboardingPushPurchase).last)
+        XCTAssertNil(actions(.onboardingPushPurchase).last?.parameters["source"])
+    }
+
     func testANotAllowedPurchase() async {
         let store = ScriptedPushPurchasing()
         store.purchaseOutcome = .failed(PushStoreFailure(.notAllowed, code: "StoreKitError.notEntitled"))

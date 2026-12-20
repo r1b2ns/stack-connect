@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 @testable import StackConnect
 
@@ -26,16 +27,20 @@ final class SupportSheetLaunchNoticeTests: XCTestCase {
     }
 
     private func makeScheduler(flag: Bool) -> SupportSheetScheduler {
+        makeScheduler(flags: .testing([.supportSheets: flag]))
+    }
+
+    private func makeScheduler(flags: FeatureFlags) -> SupportSheetScheduler {
         SupportSheetScheduler(store: store, launchCounter: StubLaunchCounter(launchCount: 6),
-                              featureFlags: .testing([.supportSheets: flag]), isEnabledForProcess: true,
+                              featureFlags: flags, isEnabledForProcess: true,
                               eligibility: StubSupportSheetEligibility(), now: { [start] in start })
     }
 
-    private func centerAfterSync(_ provider: SupportSheetLaunchNotice) async -> LaunchNoticeCenter {
+    /// The first `.active` of the process, no sync.
+    private func centerAtColdStart(_ provider: SupportSheetLaunchNotice) async -> LaunchNoticeCenter {
         let center = scene.makeCenter()
         center.register(provider)
         center.sceneDidBecomeActive()
-        center.successfulForegroundSyncDidEnd()
         await center.waitUntilIdle()
         return center
     }
@@ -45,7 +50,7 @@ final class SupportSheetLaunchNoticeTests: XCTestCase {
     func testInertWhileTheFlagIsOff() async {
         let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: false), viewBuilder: SpySupportSheetViewBuilder())
 
-        let center = await centerAfterSync(provider)
+        let center = await centerAtColdStart(provider)
 
         XCTAssertNil(center.current)
         XCTAssertNil(provider.chosenKind)
@@ -55,7 +60,7 @@ final class SupportSheetLaunchNoticeTests: XCTestCase {
     func testWithoutASheetUIOnlyPublishesTheChosenKind() async {
         let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true))
 
-        let center = await centerAfterSync(provider)
+        let center = await centerAtColdStart(provider)
 
         XCTAssertNil(center.current, "Nothing to draw yet")
         XCTAssertEqual(provider.chosenKind, .openSource)
@@ -63,7 +68,16 @@ final class SupportSheetLaunchNoticeTests: XCTestCase {
         XCTAssertTrue(center.shownLevels.isEmpty, "No promo budget used")
     }
 
-    func testOnlyAfterASuccessfulSync() async {
+    func testAskedAtColdStart() {
+        let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true))
+
+        XCTAssertEqual(provider.trigger, .coldStart)
+        XCTAssertEqual(provider.level, .support)
+    }
+
+    /// Regression: the sheet used to wait for the first successful foreground
+    /// sync of the launch.
+    func testShowsAtColdStartWithoutASync() async {
         let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true), viewBuilder: SpySupportSheetViewBuilder())
         let center = scene.makeCenter()
         center.register(provider)
@@ -71,15 +85,86 @@ final class SupportSheetLaunchNoticeTests: XCTestCase {
         center.sceneDidBecomeActive()
         await center.waitUntilIdle()
 
+        XCTAssertEqual(center.current?.providerId, provider.id)
+        XCTAssertEqual(provider.chosenKind, .openSource)
+    }
+
+    func testNotAskedOnceTheAppWentToTheBackground() async {
+        let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true), viewBuilder: SpySupportSheetViewBuilder())
+        let center = scene.makeCenter()
+        center.register(provider)
+        scene.isLocked = true
+        center.sceneDidBecomeActive()
+        await center.waitUntilIdle()
+
+        center.sceneDidEnterBackground()
+        scene.isLocked = false
+        center.sceneDidBecomeActive()
+        center.successfulForegroundSyncDidEnd()
+        await center.waitUntilIdle()
+
+        XCTAssertNil(center.current, "Dropped for this launch, a sync doesn't bring it back")
+        XCTAssertNil(provider.chosenKind)
+    }
+
+    /// The flag turned ON by a Remote Config fetch that ended after the first
+    /// evaluation: the sheet still shows inside the cold start window.
+    func testAFlagTurnedOnLaterInTheColdStartWindowShowsTheSheet() async {
+        let flags = FeatureFlags.testing([.supportSheets: false])
+        let flagChanges = PassthroughSubject<Void, Never>()
+        let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flags: flags), viewBuilder: SpySupportSheetViewBuilder(),
+                                                flagChanges: flagChanges.eraseToAnyPublisher())
+        let center = await centerAtColdStart(provider)
+        XCTAssertNil(center.current)
+
+        flags.setEnabled(true, for: .supportSheets)
+        flagChanges.send()
+        await center.waitUntilIdle()
+
+        XCTAssertEqual(center.current?.providerId, provider.id)
+    }
+
+    func testAFlagTurnedOnAfterTheBackgroundShowsNothing() async {
+        let flags = FeatureFlags.testing([.supportSheets: false])
+        let flagChanges = PassthroughSubject<Void, Never>()
+        let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flags: flags), viewBuilder: SpySupportSheetViewBuilder(),
+                                                flagChanges: flagChanges.eraseToAnyPublisher())
+        let center = await centerAtColdStart(provider)
+        center.sceneDidEnterBackground()
+        center.sceneDidBecomeActive()
+        await center.waitUntilIdle()
+
+        flags.setEnabled(true, for: .supportSheets)
+        flagChanges.send()
+        await center.waitUntilIdle()
+
         XCTAssertNil(center.current)
         XCTAssertNil(provider.chosenKind)
+    }
+
+    func testTheAnnouncementAtColdStartExcludesTheSheet() async {
+        let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true), viewBuilder: SpySupportSheetViewBuilder())
+        let push = FakeLaunchNoticeProvider("push", level: .announcement, trigger: .coldStart, presentation: .fullScreenCover)
+        let center = scene.makeCenter()
+        center.register(provider)
+        center.register(push)
+
+        center.sceneDidBecomeActive()
+        await center.waitUntilIdle()
+        XCTAssertEqual(center.current?.providerId, "push", "The higher priority wins")
+        guard let notice = center.current else { return XCTFail("No push prompt") }
+        center.finish(notice, outcome: .finished)
+        await center.waitUntilIdle()
+
+        XCTAssertNil(center.current)
+        XCTAssertNil(provider.chosenKind, "Not even asked")
     }
 
     func testPresentsAndRecordsWithASheetUI() async {
         let views = SpySupportSheetViewBuilder()
         let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true), viewBuilder: views)
 
-        let center = await centerAfterSync(provider)
+        let center = await centerAtColdStart(provider)
 
         XCTAssertEqual(center.current?.providerId, provider.id)
         XCTAssertEqual(center.current?.level, .support)
@@ -90,7 +175,7 @@ final class SupportSheetLaunchNoticeTests: XCTestCase {
     func testPrimaryRetiresAndKeepsTheSheetUntilItsRouteEnds() async {
         let views = SpySupportSheetViewBuilder()
         let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true), viewBuilder: views)
-        let center = await centerAfterSync(provider)
+        let center = await centerAtColdStart(provider)
         guard let notice = center.current else { return XCTFail("No sheet") }
         _ = center.view(for: notice)
 
@@ -111,7 +196,7 @@ final class SupportSheetLaunchNoticeTests: XCTestCase {
     func testNotNowKeepsTheKindAtTheEndAndEndsTheNotice() async {
         let views = SpySupportSheetViewBuilder()
         let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true), viewBuilder: views)
-        let center = await centerAfterSync(provider)
+        let center = await centerAtColdStart(provider)
         guard let notice = center.current else { return XCTFail("No sheet") }
         _ = center.view(for: notice)
 
@@ -123,15 +208,90 @@ final class SupportSheetLaunchNoticeTests: XCTestCase {
         XCTAssertNil(center.current)
     }
 
-    func testNotAfterTheReviewRequestInTheSameLaunch() async {
-        let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true), viewBuilder: SpySupportSheetViewBuilder())
-        let center = scene.makeCenter()
-        center.register(provider)
-        center.sceneDidBecomeActive()
+    // MARK: - Analytics
+
+    func testTheSheetGetsThePresentationCounters() async {
+        store.state.shownCount = 2
+        store.state.lastShownLaunch = 1
+        store.state.lastShownAt = start.addingTimeInterval(-30 * 24 * 60 * 60)
+        store.state.shownByKind = [.openSource: 1]
+        let views = SpySupportSheetViewBuilder()
+        let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true), viewBuilder: views)
+        let center = await centerAtColdStart(provider)
+        guard let notice = center.current else { return XCTFail("No sheet") }
+
+        _ = center.view(for: notice)
+
+        XCTAssertEqual(views.contexts, [SupportSheetPresentationContext(kindShownCount: 2, shownCount: 3, launchCount: 6)],
+                       "Counted with this presentation, read before it was recorded")
+        XCTAssertEqual(store.state.shownByKind, [.openSource: 2])
+        XCTAssertEqual(store.state.shownCount, 3)
+    }
+
+    func testAPresentedSheetWaitsForAnAnswer() async {
+        let views = SpySupportSheetViewBuilder()
+        let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true), viewBuilder: views)
+        let center = await centerAtColdStart(provider)
+        guard let notice = center.current else { return XCTFail("No sheet") }
+        _ = center.view(for: notice)
+        XCTAssertEqual(store.state.unansweredKind, .openSource)
+
+        views.notNow?()
         await center.waitUntilIdle()
+
+        XCTAssertNil(store.state.unansweredKind, "Not Now answers it")
+    }
+
+    func testThePrimaryAnswersTheSheet() async {
+        let views = SpySupportSheetViewBuilder()
+        let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true), viewBuilder: views)
+        let center = await centerAtColdStart(provider)
+        guard let notice = center.current else { return XCTFail("No sheet") }
+        _ = center.view(for: notice)
+
+        views.primary?()
+
+        XCTAssertNil(store.state.unansweredKind)
+    }
+
+    func testASheetLeftUnansweredIsReportedOnceAtTheNextLaunch() {
+        store.state.unansweredKind = .gitHubStar
+        let analytics = MockAnalyticsTracker()
+        let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true), analytics: analytics)
+
+        provider.reportUnansweredSheetIfNeeded()
+        provider.reportUnansweredSheetIfNeeded()
+
+        XCTAssertEqual(analytics.trackedEvents, [.supportSheetAbandoned(kind: .gitHubStar)])
+        XCTAssertNil(store.state.unansweredKind)
+        let event = analytics.trackedEvents.first
+        XCTAssertEqual(event?.name, "action")
+        XCTAssertEqual(event?.parameters, [
+            "action_name": .string("support_sheet_abandoned"),
+            "kind": .string("gitHubStar")
+        ])
+    }
+
+    func testNothingToReportWithoutAnUnansweredSheet() {
+        let analytics = MockAnalyticsTracker()
+        let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flag: true), analytics: analytics)
+
+        provider.reportUnansweredSheetIfNeeded()
+
+        XCTAssertTrue(analytics.trackedEvents.isEmpty)
+        XCTAssertEqual(store.saves, 0)
+    }
+
+    func testNotAfterTheReviewRequestInTheSameLaunch() async {
+        let flags = FeatureFlags.testing([.supportSheets: false])
+        let flagChanges = PassthroughSubject<Void, Never>()
+        let provider = SupportSheetLaunchNotice(scheduler: makeScheduler(flags: flags), viewBuilder: SpySupportSheetViewBuilder(),
+                                                flagChanges: flagChanges.eraseToAnyPublisher())
+        let center = await centerAtColdStart(provider)
         XCTAssertTrue(center.claimInstantSlot(level: .reviewRequest, providerId: ReviewRequestLaunchNotice.providerId))
 
-        center.successfulForegroundSyncDidEnd()
+        flags.setEnabled(true, for: .supportSheets)
+        flagChanges.send()
         await center.waitUntilIdle()
 
         XCTAssertNil(center.current)

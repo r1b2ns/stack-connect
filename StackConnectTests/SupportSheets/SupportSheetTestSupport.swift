@@ -51,13 +51,16 @@ final class StubSupportSheetEligibility: SupportSheetEligibilityProviding {
 @MainActor
 final class SpySupportSheetViewBuilder: SupportSheetViewBuilding {
     private(set) var kinds: [SupportSheetKind] = []
+    private(set) var contexts: [SupportSheetPresentationContext] = []
     var notNow: (() -> Void)?
     var primary: (() -> Void)?
     var close: (() -> Void)?
 
-    func makeSupportSheet(kind: SupportSheetKind, onNotNow: @escaping () -> Void,
-                          onPrimary: @escaping () -> Void, onClose: @escaping () -> Void) -> AnyView {
+    func makeSupportSheet(kind: SupportSheetKind, context: SupportSheetPresentationContext,
+                          onNotNow: @escaping () -> Void, onPrimary: @escaping () -> Void,
+                          onClose: @escaping () -> Void) -> AnyView {
         kinds.append(kind)
+        contexts.append(context)
         notNow = onNotNow
         primary = onPrimary
         close = onClose

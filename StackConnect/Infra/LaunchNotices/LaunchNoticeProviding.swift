@@ -66,7 +66,7 @@ protocol LaunchNoticeArbitrating: AnyObject {
     /// when it may happen now (ready, the budget allows it); the slot is
     /// then recorded as shown and finished.
     func claimInstantSlot(level: LaunchNoticeLevel, providerId: String) -> Bool
-    /// A successful foreground sync just ended: arms the post-sync
-    /// candidates (levels 5–6) until the next move to the background.
+    /// A successful foreground sync just ended: arms the `successfulSync`
+    /// candidates until the next move to the background.
     func successfulForegroundSyncDidEnd()
 }

@@ -14,6 +14,12 @@ struct SupportSheetState: Equatable, Sendable {
     var lastShownAt: Date?
     /// The first launch that ran this code (install age for existing users).
     var firstSeenAt: Date?
+    /// How many times each kind was presented (analytics `times_shown`).
+    var shownByKind: [SupportSheetKind: Int] = [:]
+    /// The kind on screen with no answer yet ("Not Now" or the primary):
+    /// still set at the next launch means the app was killed with the sheet
+    /// up (`support_sheet_abandoned`).
+    var unansweredKind: SupportSheetKind?
 }
 
 @MainActor
@@ -33,9 +39,12 @@ final class SupportSheetStore: SupportSheetStoring {
     nonisolated static let lastShownLaunchKey = "supportSheets.lastShownLaunch"
     nonisolated static let lastShownAtKey = "supportSheets.lastShownAt"
     nonisolated static let firstSeenAtKey = "supportSheets.launch.firstSeenAt"
+    nonisolated static let shownByKindKey = "supportSheets.shownByKind"
+    nonisolated static let unansweredKindKey = "supportSheets.unansweredKind"
 
     nonisolated static let allKeys: [String] = [
-        queueKey, retiredKey, shownCountKey, lastShownLaunchKey, lastShownAtKey, firstSeenAtKey
+        queueKey, retiredKey, shownCountKey, lastShownLaunchKey, lastShownAtKey, firstSeenAtKey,
+        shownByKindKey, unansweredKindKey
     ]
 
     private let defaults: UserDefaults
@@ -52,7 +61,9 @@ final class SupportSheetStore: SupportSheetStoring {
             shownCount: defaults.integer(forKey: Self.shownCountKey),
             lastShownLaunch: defaults.object(forKey: Self.lastShownLaunchKey) as? Int,
             lastShownAt: defaults.object(forKey: Self.lastShownAtKey) as? Date,
-            firstSeenAt: defaults.object(forKey: Self.firstSeenAtKey) as? Date
+            firstSeenAt: defaults.object(forKey: Self.firstSeenAtKey) as? Date,
+            shownByKind: shownByKind(),
+            unansweredKind: defaults.string(forKey: Self.unansweredKindKey).flatMap(SupportSheetKind.init(rawValue:))
         )
     }
 
@@ -63,6 +74,20 @@ final class SupportSheetStore: SupportSheetStoring {
         set(state.lastShownLaunch, forKey: Self.lastShownLaunchKey)
         set(state.lastShownAt, forKey: Self.lastShownAtKey)
         set(state.firstSeenAt, forKey: Self.firstSeenAtKey)
+        let counts = Dictionary(uniqueKeysWithValues: state.shownByKind.map { ($0.key.rawValue, $0.value) })
+        set(counts.isEmpty ? nil : counts, forKey: Self.shownByKindKey)
+        set(state.unansweredKind?.rawValue, forKey: Self.unansweredKindKey)
+    }
+
+    /// Known ids only (a later version's kinds dropped).
+    private func shownByKind() -> [SupportSheetKind: Int] {
+        let stored = defaults.dictionary(forKey: Self.shownByKindKey) ?? [:]
+        var result: [SupportSheetKind: Int] = [:]
+        for (id, value) in stored {
+            guard let kind = SupportSheetKind(rawValue: id), let count = value as? Int else { continue }
+            result[kind] = count
+        }
+        return result
     }
 
     /// Known ids only, without duplicates (a later version's kinds dropped).

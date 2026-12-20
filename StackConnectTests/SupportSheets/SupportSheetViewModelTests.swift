@@ -2,8 +2,9 @@ import XCTest
 import StackProtocols
 @testable import StackConnect
 
-/// The support sheet's two steps: Continue, Not Now on both steps, step 2's
-/// primary (retire, route, close) for every kind, and the analytics.
+/// The support sheet's two steps: Continue (step 1's only button), Not Now on
+/// step 2 only, step 2's primary (retire, route, close) for every kind, and
+/// the analytics.
 @MainActor
 final class SupportSheetViewModelTests: XCTestCase {
 
@@ -31,9 +32,10 @@ final class SupportSheetViewModelTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private func makeSUT(_ kind: SupportSheetKind) -> SupportSheetViewModel {
+    private func makeSUT(_ kind: SupportSheetKind,
+                         context: SupportSheetPresentationContext = .first) -> SupportSheetViewModel {
         SupportSheetViewModel(
-            kind: kind, router: router, prices: prices, analytics: analytics,
+            kind: kind, router: router, prices: prices, analytics: analytics, context: context,
             onNotNow: { [unowned self] in notNowCalls += 1 },
             onPrimary: { [unowned self] in primaryCalls += 1 },
             onClose: { [unowned self] in closeCalls += 1 }
@@ -48,6 +50,12 @@ final class SupportSheetViewModelTests: XCTestCase {
         analytics.trackedEvents.filter { $0.name == AnalyticsEventName.buttonTap }
     }
 
+    private var outcomes: [AnalyticsEvent] {
+        analytics.trackedEvents.filter {
+            $0.parameters[AnalyticsParameterKey.actionName] == .string(AnalyticsAction.supportSheetOutcome.rawValue)
+        }
+    }
+
     // MARK: - Steps
 
     func testStartsOnStepOneWithContinue() {
@@ -57,6 +65,7 @@ final class SupportSheetViewModelTests: XCTestCase {
         XCTAssertFalse(sut.uiState.isLastStep)
         XCTAssertEqual(sut.uiState.primaryTitle, SupportSheetCopy.continueTitle)
         XCTAssertEqual(sut.uiState.content, SupportSheetCopy.content(.openSource, step: 1))
+        XCTAssertNil(sut.uiState.secondaryTitle, "No Not Now on step 1")
     }
 
     func testContinueMovesToStepTwoWithoutRouting() async {
@@ -66,32 +75,54 @@ final class SupportSheetViewModelTests: XCTestCase {
 
         XCTAssertEqual(sut.uiState.step, 2)
         XCTAssertEqual(sut.uiState.primaryTitle, SupportSheetCopy.primaryTitle(.gitHubStar))
+        XCTAssertEqual(sut.uiState.secondaryTitle, SupportSheetCopy.notNow, "Not Now on step 2")
         XCTAssertTrue(router.routes.isEmpty)
         XCTAssertEqual(primaryCalls, 0)
         XCTAssertEqual(closeCalls, 0)
     }
 
-    func testPageDotsSelectAStepWithinRange() {
+    func testPageDotsCannotSkipStepOne() {
         let sut = makeSUT(.tipJar)
 
         sut.selectStep(2)
-        XCTAssertEqual(sut.uiState.step, 2)
+        sut.selectStep(9)
+
+        XCTAssertEqual(sut.uiState.step, 1, "Step 2 is reached through Continue only")
+        XCTAssertNil(sut.uiState.secondaryTitle)
+    }
+
+    func testPageDotsGoBackToAStepSeenAndForwardAgain() async {
+        let sut = makeSUT(.tipJar)
+        await sut.primaryTapped()
+
         sut.selectStep(1)
         XCTAssertEqual(sut.uiState.step, 1)
+        XCTAssertNil(sut.uiState.secondaryTitle, "Back on step 1: still no way out but Continue")
         sut.selectStep(9)
         XCTAssertEqual(sut.uiState.step, 2, "Clamped to the last step")
     }
 
     // MARK: - Not Now
 
-    func testNotNowOnStepOne() {
+    func testNotNowIsIgnoredOnStepOne() {
         let sut = makeSUT(.appStoreRating)
 
         sut.notNowTapped()
 
-        XCTAssertEqual(notNowCalls, 1)
-        XCTAssertEqual(primaryCalls, 0)
-        XCTAssertEqual(taps.last, .supportSheetTap(.notNow, kind: .appStoreRating, step: 1))
+        XCTAssertEqual(notNowCalls, 0)
+        XCTAssertFalse(sut.uiState.isEnding)
+        XCTAssertTrue(taps.isEmpty)
+    }
+
+    func testNotNowIsIgnoredBackOnStepOne() async {
+        let sut = makeSUT(.openSource)
+        await sut.primaryTapped()
+        sut.selectStep(1)
+
+        sut.notNowTapped()
+
+        XCTAssertEqual(notNowCalls, 0)
+        XCTAssertEqual(sut.uiState.step, 1)
     }
 
     func testNotNowOnStepTwo() async {
@@ -106,8 +137,9 @@ final class SupportSheetViewModelTests: XCTestCase {
         XCTAssertEqual(taps.last, .supportSheetTap(.notNow, kind: .pushPlan, step: 2))
     }
 
-    func testNotNowOnlyOnce() {
+    func testNotNowOnlyOnce() async {
         let sut = makeSUT(.openSource)
+        await sut.primaryTapped()
 
         sut.notNowTapped()
         sut.notNowTapped()
@@ -155,11 +187,14 @@ final class SupportSheetViewModelTests: XCTestCase {
 
         XCTAssertEqual(primaryCalls, 1, "Retired on the tap")
         XCTAssertEqual(closeCalls, 0, "The tip jar is over the sheet")
+        XCTAssertTrue(outcomes.isEmpty, "Not ended yet")
 
+        router.flowResult = .tipped
         sut.presentedFlowDidEnd()
         sut.presentedFlowDidEnd()
 
         XCTAssertEqual(closeCalls, 1)
+        XCTAssertEqual(outcomes, [.supportSheetOutcome(kind: .tipJar, outcome: .tipped)], "Once")
     }
 
     func testTheRetiredKindIgnoresFurtherTaps() async {
@@ -177,26 +212,139 @@ final class SupportSheetViewModelTests: XCTestCase {
 
     func testAFlowEndingBeforeAnyTapClosesNothing() {
         let sut = makeSUT(.pushPlan)
+        router.flowResult = .declined
 
         sut.presentedFlowDidEnd()
 
         XCTAssertEqual(closeCalls, 0)
+        XCTAssertTrue(outcomes.isEmpty)
     }
 
     // MARK: - Analytics
 
-    func testEachStepIsReportedWithKindAndStep() async {
+    func testThePresentationIsReportedOnceWithItsCounters() async {
+        let context = SupportSheetPresentationContext(kindShownCount: 2, shownCount: 4, launchCount: 17)
+        let sut = makeSUT(.openSource, context: context)
+
+        await sut.onAppear()
+        await sut.onAppear()
+
+        XCTAssertEqual(screenViews, [.supportSheetShown(kind: .openSource, context: context)])
+        XCTAssertEqual(screenViews.first?.parameters, [
+            "screen_name": .string("support_sheet"),
+            "kind": .string("openSource"),
+            "step": .int(1),
+            "times_shown": .int(2),
+            "shown_count": .int(4),
+            "launch_count": .int(17)
+        ])
+    }
+
+    func testEachStepIsReportedOnceWithKindAndStep() async {
         let sut = makeSUT(.openSource)
 
         await sut.onAppear()
-        await sut.onAppear()
         await sut.primaryTapped()
+        // Back to step 1 and forward again with the dots: seen already.
+        sut.selectStep(1)
+        sut.selectStep(2)
 
         XCTAssertEqual(screenViews, [
-            .supportSheetStep(kind: .openSource, step: 1),
+            .supportSheetShown(kind: .openSource, context: .first),
             .supportSheetStep(kind: .openSource, step: 2)
         ])
         XCTAssertEqual(taps, [.supportSheetTap(.continue, kind: .openSource, step: 1)])
+    }
+
+    func testTheFullFunnelOfAnImmediateRoute() async {
+        router.outcome = .completed(.reviewRequested)
+        let sut = makeSUT(.appStoreRating)
+
+        await sut.onAppear()
+        await sut.primaryTapped()
+        await sut.primaryTapped()
+
+        XCTAssertEqual(analytics.trackedEvents, [
+            .supportSheetShown(kind: .appStoreRating, context: .first),
+            .supportSheetTap(.continue, kind: .appStoreRating, step: 1),
+            .supportSheetStep(kind: .appStoreRating, step: 2),
+            .supportSheetTap(.supportSheetPrimary, kind: .appStoreRating, step: 2),
+            .supportSheetOutcome(kind: .appStoreRating, outcome: .reviewRequested)
+        ])
+    }
+
+    func testNotNowIsReportedOnStepTwoWithoutAnOutcome() async {
+        let sut = makeSUT(.gitHubStar)
+        await sut.onAppear()
+        await sut.primaryTapped()
+
+        sut.notNowTapped()
+
+        XCTAssertEqual(taps.last, .supportSheetTap(.notNow, kind: .gitHubStar, step: 2))
+        XCTAssertTrue(outcomes.isEmpty)
+    }
+
+    func testEachRouteResultIsReported() async {
+        let cases: [(SupportSheetKind, SupportSheetRouteOutcome, SupportSheetRouteResult?, SupportSheetRouteResult)] = [
+            (.openSource, .completed(.linkOpened), nil, .linkOpened),
+            (.gitHubStar, .completed(.linkOpened), nil, .linkOpened),
+            (.appStoreRating, .completed(.reviewRequested), nil, .reviewRequested),
+            (.pushPlan, .presented, .subscribed, .subscribed),
+            (.pushPlan, .presented, .declined, .declined),
+            (.tipJar, .presented, .noTip, .noTip)
+        ]
+        for (kind, outcome, flowResult, expected) in cases {
+            analytics = MockAnalyticsTracker()
+            router = SpySupportSheetRouter()
+            router.outcome = outcome
+            router.flowResult = flowResult
+            let sut = makeSUT(kind)
+            await sut.primaryTapped()
+            await sut.primaryTapped()
+            sut.presentedFlowDidEnd()
+
+            XCTAssertEqual(outcomes, [.supportSheetOutcome(kind: kind, outcome: expected)], "\(kind) \(expected)")
+            XCTAssertEqual(outcomes.first?.parameters, [
+                "action_name": .string("support_sheet_outcome"),
+                "screen_name": .string("support_sheet"),
+                "kind": .string(kind.rawValue),
+                "outcome": .string(expected.rawValue)
+            ])
+        }
+    }
+
+    func testAForcedPresentationTagsEveryEvent() async {
+        router.outcome = .completed(.linkOpened)
+        let sut = makeSUT(.gitHubStar, context: SupportSheetPresentationContext(kindShownCount: 1, shownCount: 1,
+                                                                               launchCount: 3, isForced: true))
+
+        await sut.onAppear()
+        await sut.primaryTapped()
+        await sut.primaryTapped()
+
+        XCTAssertEqual(analytics.trackedEvents.count, 5)
+        XCTAssertTrue(analytics.trackedEvents.allSatisfy { $0.parameters[AnalyticsParameterKey.forced] == .bool(true) })
+    }
+
+    func testARealPresentationIsNotTagged() async {
+        let sut = makeSUT(.gitHubStar)
+
+        await sut.onAppear()
+        await sut.primaryTapped()
+
+        XCTAssertFalse(analytics.trackedEvents.isEmpty)
+        XCTAssertTrue(analytics.trackedEvents.allSatisfy { $0.parameters[AnalyticsParameterKey.forced] == nil })
+    }
+
+    func testNothingIsSentWhileAnalyticsIsOff() async {
+        analytics = MockAnalyticsTracker(isEnabled: false)
+        let sut = makeSUT(.openSource)
+
+        await sut.onAppear()
+        await sut.primaryTapped()
+        await sut.primaryTapped()
+
+        XCTAssertTrue(analytics.trackedEvents.isEmpty)
     }
 
     func testTheEventsCarryTheirParameters() {
@@ -258,8 +406,11 @@ final class SupportSheetViewModelTests: XCTestCase {
 
 @MainActor
 final class SpySupportSheetRouter: SupportSheetRouting {
-    var outcome: SupportSheetRouteOutcome = .completed
+    var outcome: SupportSheetRouteOutcome = .completed(.linkOpened)
+    var flowResult: SupportSheetRouteResult?
     private(set) var routes: [SupportSheetRoute] = []
+
+    var presentedFlowResult: SupportSheetRouteResult? { flowResult }
 
     func open(_ route: SupportSheetRoute) async -> SupportSheetRouteOutcome {
         routes.append(route)

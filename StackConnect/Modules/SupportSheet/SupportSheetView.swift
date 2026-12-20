@@ -5,11 +5,12 @@ import SwiftUI
 
 @MainActor
 struct SupportSheetViewFactory {
-    /// The sheet of `kind`; the callbacks are the launch notice's
-    /// (`SupportSheetViewBuilding`).
-    static func build(kind: SupportSheetKind, onNotNow: @escaping () -> Void,
-                      onPrimary: @escaping () -> Void, onClose: @escaping () -> Void) -> some View {
-        SupportSheetEntry(kind: kind, onNotNow: onNotNow, onPrimary: onPrimary, onClose: onClose)
+    /// The sheet of `kind`; `context` and the callbacks are the launch
+    /// notice's (`SupportSheetViewBuilding`).
+    static func build(kind: SupportSheetKind, context: SupportSheetPresentationContext,
+                      onNotNow: @escaping () -> Void, onPrimary: @escaping () -> Void,
+                      onClose: @escaping () -> Void) -> some View {
+        SupportSheetEntry(kind: kind, context: context, onNotNow: onNotNow, onPrimary: onPrimary, onClose: onClose)
     }
 }
 
@@ -17,9 +18,11 @@ struct SupportSheetViewFactory {
 /// `StackConnectApp.registerLaunchNotices`).
 @MainActor
 final class SupportSheetViewBuilder: SupportSheetViewBuilding {
-    func makeSupportSheet(kind: SupportSheetKind, onNotNow: @escaping () -> Void,
-                          onPrimary: @escaping () -> Void, onClose: @escaping () -> Void) -> AnyView {
-        AnyView(SupportSheetViewFactory.build(kind: kind, onNotNow: onNotNow, onPrimary: onPrimary, onClose: onClose))
+    func makeSupportSheet(kind: SupportSheetKind, context: SupportSheetPresentationContext,
+                          onNotNow: @escaping () -> Void, onPrimary: @escaping () -> Void,
+                          onClose: @escaping () -> Void) -> AnyView {
+        AnyView(SupportSheetViewFactory.build(kind: kind, context: context, onNotNow: onNotNow,
+                                              onPrimary: onPrimary, onClose: onClose))
     }
 }
 
@@ -29,7 +32,7 @@ private struct SupportSheetEntry: View {
     @StateObject private var coordinator: SupportSheetCoordinator
     @StateObject private var viewModel: SupportSheetViewModel
 
-    init(kind: SupportSheetKind, onNotNow: @escaping () -> Void,
+    init(kind: SupportSheetKind, context: SupportSheetPresentationContext, onNotNow: @escaping () -> Void,
          onPrimary: @escaping () -> Void, onClose: @escaping () -> Void) {
         let coordinator = SupportSheetCoordinator(pushGate: PushSubscriptionGate.live())
         _coordinator = StateObject(wrappedValue: coordinator)
@@ -37,6 +40,7 @@ private struct SupportSheetEntry: View {
             kind: kind,
             router: coordinator,
             prices: LiveSupportSheetPriceLoader(),
+            context: context,
             onNotNow: onNotNow,
             onPrimary: onPrimary,
             onClose: onClose
@@ -57,7 +61,7 @@ private struct SupportSheetEntry: View {
 ///
 /// Identifiers: `supportSheet.sheet`, `supportSheet.counter`,
 /// `supportSheet.step.<n>`, `supportSheet.dot.<n>`, `supportSheet.primary`,
-/// `supportSheet.secondary` (Not Now), `supportSheet.repositoryCard`,
+/// `supportSheet.secondary` (Not Now, step 2 only), `supportSheet.repositoryCard`,
 /// `supportSheet.plans`, `supportSheet.tips`.
 struct SupportSheetView<ViewModel: SupportSheetViewModelProtocol>: View {
 
@@ -92,7 +96,7 @@ struct SupportSheetView<ViewModel: SupportSheetViewModelProtocol>: View {
                            title: content.title, message: content.message),
             iconColor: uiState.kind.iconColor,
             primaryTitle: uiState.primaryTitle,
-            secondaryTitle: SupportSheetCopy.notNow,
+            secondaryTitle: uiState.secondaryTitle,
             identifierPrefix: "supportSheet",
             onSelectStep: { step in
                 withAnimation(.snappy) { viewModel.selectStep(step) }
@@ -131,13 +135,13 @@ struct SupportSheetView<ViewModel: SupportSheetViewModelProtocol>: View {
     private func buildPushPlans(_ request: PushSubscriptionFlowRequest) -> some View {
         PushOnboardingViewFactory.build(context: request.context, startStep: request.startStep) { result in
             Log.print.info("[SupportSheet] Push plans ended: \(result.rawValue, privacy: .public)")
-            coordinator.dismissPresentation()
+            coordinator.pushPlansDidEnd(result)
         }
     }
 
     private func buildTipJar() -> some View {
         NavigationStack {
-            TipJarViewFactory.build()
+            TipJarViewFactory.build(origin: .supportSheet, onCompletedTip: coordinator.tipDidComplete)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button(String(localized: "support.sheet.tipJar.done", defaultValue: "Done",

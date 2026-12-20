@@ -317,6 +317,29 @@ final class TipJarViewModelTests: XCTestCase {
         XCTAssertEqual(taps.first?.parameters[AnalyticsParameterKey.screenName], .string(AnalyticsScreen.tipJar.rawValue))
     }
 
+    func testPurchaseFromTheHomeHasNoSource() async {
+        await loadAllTips()
+
+        await sut.purchase(.coffee)
+
+        XCTAssertNil(analytics.taps(of: .purchaseTip).first?.parameters[AnalyticsParameterKey.source])
+        XCTAssertNil(analytics.actions(of: .purchaseTip).first?.parameters[AnalyticsParameterKey.source])
+    }
+
+    func testPurchaseFromTheSupportSheetCarriesItsSource() async {
+        sut = TipJarViewModel(service: service, analytics: analytics, tipRecorder: tipRecorder, origin: .supportSheet)
+        await loadAllTips()
+        service.purchaseOutcome = .success
+
+        await sut.purchase(.coffee)
+
+        XCTAssertEqual(analytics.taps(of: .purchaseTip).first?.parameters[AnalyticsParameterKey.source], .string("support_sheet"))
+        let purchase = analytics.actions(of: .purchaseTip).first
+        XCTAssertEqual(purchase?.parameters[AnalyticsParameterKey.source], .string("support_sheet"))
+        XCTAssertEqual(purchase?.parameters[AnalyticsParameterKey.productId], .string(TipProduct.coffee.id))
+        XCTAssertEqual(analytics.results(of: .purchaseTip), [.success])
+    }
+
     func testPurchaseSendsNothingWhenAnalyticsIsOff() async {
         analytics = MockAnalyticsTracker(isEnabled: false)
         sut = TipJarViewModel(service: service, analytics: analytics, tipRecorder: tipRecorder)

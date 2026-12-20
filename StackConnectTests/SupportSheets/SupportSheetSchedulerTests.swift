@@ -198,6 +198,69 @@ final class SupportSheetSchedulerTests: XCTestCase {
         XCTAssertEqual(store.state.shownCount, 1)
         XCTAssertEqual(store.state.lastShownLaunch, 5)
         XCTAssertEqual(store.state.lastShownAt, start)
+        XCTAssertEqual(store.state.shownByKind, [.openSource: 1])
+        XCTAssertEqual(store.state.unansweredKind, .openSource, "Waiting for an answer")
+    }
+
+    // MARK: - Analytics counters
+
+    func testThePresentationContextCountsThePresentationAboutToHappen() {
+        seedFirstTimeReady()
+        store.state.shownCount = 4
+        store.state.shownByKind = [.gitHubStar: 1, .openSource: 3]
+        let sut = makeSUT()
+
+        XCTAssertEqual(sut.presentationContext(for: .gitHubStar),
+                       SupportSheetPresentationContext(kindShownCount: 2, shownCount: 5, launchCount: 5))
+        XCTAssertEqual(sut.presentationContext(for: .tipJar).kindShownCount, 1)
+    }
+
+    func testEachKindCountsItsOwnPresentations() {
+        seedFirstTimeReady()
+        let sut = makeSUT()
+
+        sut.didPresent(.openSource)
+        sut.notNow(.openSource)
+        sut.didPresent(.gitHubStar)
+        sut.notNow(.gitHubStar)
+        sut.didPresent(.openSource)
+
+        XCTAssertEqual(store.state.shownByKind, [.openSource: 2, .gitHubStar: 1])
+        XCTAssertEqual(store.state.shownCount, 3)
+    }
+
+    func testTheUnansweredKindIsTakenOnce() {
+        seedFirstTimeReady()
+        makeSUT().didPresent(.appStoreRating)
+        // The app dies with the sheet up; the next launch:
+        let sut = makeSUT()
+
+        XCTAssertEqual(sut.takeUnansweredKind(), .appStoreRating)
+        XCTAssertNil(sut.takeUnansweredKind())
+        XCTAssertNil(store.state.unansweredKind)
+    }
+
+    func testTheUnansweredKindIsNotTakenWhileNothingMayBeRecorded() {
+        store.state.unansweredKind = .tipJar
+        let sut = makeSUT(isEnabledForProcess: false)
+
+        XCTAssertNil(sut.takeUnansweredKind())
+        XCTAssertEqual(store.state.unansweredKind, .tipJar)
+        XCTAssertEqual(store.saves, 0)
+    }
+
+    func testAForcedKindIsTaggedAndReadsTheRealCounters() {
+        store.state.shownCount = 2
+        store.state.shownByKind = [.pushPlan: 1]
+        store.state.unansweredKind = .openSource
+        let sut = SupportSheetScheduler(store: store, launchCounter: counter, featureFlags: .testing([:]),
+                                        isEnabledForProcess: true, eligibility: eligibility,
+                                        now: { [unowned self] in self.now }, forcedKind: .pushPlan)
+
+        XCTAssertEqual(sut.presentationContext(for: .pushPlan),
+                       SupportSheetPresentationContext(kindShownCount: 2, shownCount: 3, launchCount: 5, isForced: true))
+        XCTAssertNil(sut.takeUnansweredKind(), "Forced runs record nothing")
+        XCTAssertEqual(store.saves, 0)
     }
 
     func testKillAfterPresentCountsAsNotNow() async {
@@ -223,11 +286,13 @@ final class SupportSheetSchedulerTests: XCTestCase {
         seedFirstTimeReady()
         let sut = makeSUT()
         sut.didPresent(.openSource)
-        let afterPresent = store.state
+        var afterPresent = store.state
+        XCTAssertEqual(afterPresent.unansweredKind, .openSource)
 
         sut.notNow(.openSource)
 
-        XCTAssertEqual(store.state, afterPresent)
+        afterPresent.unansweredKind = nil
+        XCTAssertEqual(store.state, afterPresent, "Only answered")
     }
 
     func testPrimaryRetiresAndRemovesTheKind() {
@@ -240,6 +305,7 @@ final class SupportSheetSchedulerTests: XCTestCase {
         XCTAssertEqual(store.state.retired, [.openSource])
         XCTAssertFalse(store.state.queue.contains(.openSource))
         XCTAssertEqual(store.state.shownCount, 1, "The primary is no new presentation")
+        XCTAssertNil(store.state.unansweredKind, "Answered")
     }
 
     func testNotNowOnARetiredKindChangesNothing() {
@@ -333,7 +399,7 @@ final class SupportSheetSchedulerTests: XCTestCase {
         XCTAssertFalse(promptPending)
     }
 
-    func testTipJarEligibility() {
+    func testTipJarEligibility() async {
         let suite = "SupportSheetSchedulerTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite) ?? .standard
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -341,14 +407,39 @@ final class SupportSheetSchedulerTests: XCTestCase {
         let tipJar = TipJarPromptService(defaults: defaults, supporterStatus: supporter)
         let sut = LiveTipJarEligibility(tipJar: tipJar, supporterStatus: supporter)
 
-        XCTAssertTrue(sut.isTipJarEligible)
+        var eligible = await sut.isTipJarEligible()
+        XCTAssertTrue(eligible)
         supporter.state = .supporter
-        XCTAssertFalse(sut.isTipJarEligible, "Subscriber")
+        eligible = await sut.isTipJarEligible()
+        XCTAssertFalse(eligible, "Subscriber")
         supporter.state = .unknown
-        XCTAssertFalse(sut.isTipJarEligible, "Not read yet")
+        eligible = await sut.isTipJarEligible()
+        XCTAssertFalse(eligible, "Not read yet, nothing to read it with")
         supporter.state = .notSupporter
         tipJar.recordCompletedTip()
-        XCTAssertFalse(sut.isTipJarEligible, "Already tipped")
+        eligible = await sut.isTipJarEligible()
+        XCTAssertFalse(eligible, "Already tipped")
+        XCTAssertEqual(supporter.refreshCount, 0)
+    }
+
+    /// Asked at cold start, the launch's first read of the subscriptions may
+    /// not have ended: an unknown state is read before deciding.
+    func testTipJarEligibilityReadsAnUnknownStateFirst() async {
+        let suite = "SupportSheetSchedulerTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let supporter = StubSupporterStatus(.unknown)
+        let refresher = ResolvingSupporterRefresher(supporter: supporter, resolvesTo: .notSupporter)
+        let tipJar = TipJarPromptService(defaults: defaults, supporterStatus: supporter)
+        let sut = LiveTipJarEligibility(tipJar: tipJar, supporterStatus: supporter, refresher: refresher)
+
+        let eligible = await sut.isTipJarEligible()
+
+        XCTAssertTrue(eligible)
+        XCTAssertEqual(refresher.refreshCount, 1)
+
+        _ = await sut.isTipJarEligible()
+        XCTAssertEqual(refresher.refreshCount, 1, "A known state is not read again")
     }
 
     func testComposedEligibility() async {
@@ -356,7 +447,7 @@ final class SupportSheetSchedulerTests: XCTestCase {
             func isPushPlanEligible() async -> Bool { false }
         }
         final class Tip: TipJarEligibilityProviding {
-            var isTipJarEligible: Bool { true }
+            func isTipJarEligible() async -> Bool { true }
         }
         let sut = SupportSheetEligibility(pushPlan: Push(), tipJar: Tip())
 
@@ -369,5 +460,23 @@ final class SupportSheetSchedulerTests: XCTestCase {
         let tip = await sut.isEligible(.tipJar)
         XCTAssertFalse(push)
         XCTAssertTrue(tip)
+    }
+}
+
+/// Reads the subscriptions by setting the stub's state.
+@MainActor
+private final class ResolvingSupporterRefresher: SupporterStatusRefreshing {
+    private let supporter: StubSupporterStatus
+    private let state: SupporterState
+    private(set) var refreshCount = 0
+
+    init(supporter: StubSupporterStatus, resolvesTo state: SupporterState) {
+        self.supporter = supporter
+        self.state = state
+    }
+
+    func refreshSupporterState() async {
+        refreshCount += 1
+        supporter.state = state
     }
 }

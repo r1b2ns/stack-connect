@@ -17,7 +17,7 @@ protocol PushPlanEligibilityProviding: AnyObject {
 /// `tipJar`: never tipped, no active subscription.
 @MainActor
 protocol TipJarEligibilityProviding: AnyObject {
-    var isTipJarEligible: Bool { get }
+    func isTipJarEligible() async -> Bool
 }
 
 /// Composes the per-kind seams.
@@ -36,7 +36,7 @@ final class SupportSheetEligibility: SupportSheetEligibilityProviding {
         switch kind {
         case .openSource, .gitHubStar, .appStoreRating: return true
         case .pushPlan: return await pushPlan.isPushPlanEligible()
-        case .tipJar: return tipJar.isTipJarEligible
+        case .tipJar: return await tipJar.isTipJarEligible()
         }
     }
 }
@@ -66,19 +66,30 @@ final class LivePushPlanEligibility: PushPlanEligibilityProviding {
 }
 
 /// The live `tipJar` rule: like the Home tip card, an unknown subscription
-/// state (first read pending) counts as a subscriber.
+/// state counts as a subscriber. The sheets are asked at cold start, before
+/// the launch's first read of the subscriptions may have ended, so an unknown
+/// state is read once (`refresher`) before deciding.
 @MainActor
 final class LiveTipJarEligibility: TipJarEligibilityProviding {
 
     private let tipJar: TipJarPromptService
     private let supporterStatus: any SupporterStatusProviding
+    private let refresher: (any SupporterStatusRefreshing)?
 
-    init(tipJar: TipJarPromptService, supporterStatus: any SupporterStatusProviding) {
+    /// - Parameter refresher: reads the subscriptions when the state is still
+    ///   unknown; `nil` decides on the cached state.
+    init(tipJar: TipJarPromptService, supporterStatus: any SupporterStatusProviding,
+         refresher: (any SupporterStatusRefreshing)? = nil) {
         self.tipJar = tipJar
         self.supporterStatus = supporterStatus
+        self.refresher = refresher
     }
 
-    var isTipJarEligible: Bool {
-        !tipJar.hasTipped && supporterStatus.supporterState == .notSupporter
+    func isTipJarEligible() async -> Bool {
+        guard !tipJar.hasTipped else { return false }
+        if supporterStatus.supporterState == .unknown, let refresher {
+            await refresher.refreshSupporterState()
+        }
+        return supporterStatus.supporterState == .notSupporter
     }
 }

@@ -82,10 +82,12 @@ enum LaunchNoticeTrigger: Sendable {
     /// Apple ID sign in again.
     case anyTime
     /// From the first `.active` of the process until the first move to the
-    /// background (the push prompt after an update).
+    /// background (the push prompt after an update, the support sheets). A
+    /// provider whose answer may change inside the window (a remote flag
+    /// fetched later) calls `setNeedsEvaluation()` to be asked again.
     case coldStart
     /// After a successful foreground sync, until the next move to the
-    /// background (review request, support sheets).
+    /// background (the review request).
     case successfulSync
 
     /// Pure rule: is a provider with this trigger asked now?

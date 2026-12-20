@@ -257,6 +257,19 @@ enum AnalyticsParameterKey {
     /// already stored.
     static let accountCount = "account_count"
 
+    // Support sheets (`Modules/SupportSheet`): counters and flags only.
+    /// The support sheet's step 1 `screen_view`: how many times this kind
+    /// was presented, this time included.
+    static let timesShown = "times_shown"
+    /// The support sheet's step 1 `screen_view`: how many support sheets
+    /// were presented, this one included (drives the backoff).
+    static let shownCount = "shown_count"
+    /// The support sheet's step 1 `screen_view`: the app launch number.
+    static let launchCount = "launch_count"
+    /// Every support sheet event of a DEBUG forced presentation
+    /// (`-SupportSheetForce`): `true`. Absent otherwise.
+    static let forced = "forced"
+
     /// Shape of an account export (never its content): whether it expires and
     /// whether it is restricted to a subset of apps.
     static func exportParameters(expirationDate: Date?, appsBundles: [String]?) -> [String: AnalyticsValue] {
@@ -393,10 +406,42 @@ extension AnalyticsEvent {
         )
     }
 
-    /// A support sheet step became visible: `kind` (`SupportSheetKind` raw
-    /// value) and `step` (1 or 2).
+    /// A support sheet was presented (its step 1 is on screen), once per
+    /// presentation: `kind`, `step` 1 and the presentation's counters
+    /// (`times_shown`, `shown_count`, `launch_count`; `forced` in DEBUG
+    /// forced runs).
+    static func supportSheetShown(kind: SupportSheetKind, context: SupportSheetPresentationContext) -> AnalyticsEvent {
+        var parameters = supportSheetParameters(kind: kind, step: 1)
+        parameters[AnalyticsParameterKey.timesShown] = .int(context.kindShownCount)
+        parameters[AnalyticsParameterKey.shownCount] = .int(context.shownCount)
+        parameters[AnalyticsParameterKey.launchCount] = .int(context.launchCount)
+        return screenView(.supportSheet, parameters: parameters)
+    }
+
+    /// A support sheet step was reached for the first time in a
+    /// presentation (step 2; step 1 is `supportSheetShown`): `kind`
+    /// (`SupportSheetKind` raw value) and `step`. Going back to a step seen
+    /// already sends nothing.
     static func supportSheetStep(kind: SupportSheetKind, step: Int) -> AnalyticsEvent {
         screenView(.supportSheet, parameters: supportSheetParameters(kind: kind, step: step))
+    }
+
+    /// How step 2's primary ended, once per presentation: `outcome`
+    /// (`SupportSheetRouteResult` raw value).
+    static func supportSheetOutcome(kind: SupportSheetKind, outcome: SupportSheetRouteResult) -> AnalyticsEvent {
+        .action(.supportSheetOutcome, on: .supportSheet, parameters: [
+            AnalyticsParameterKey.kind: .string(kind.rawValue),
+            AnalyticsParameterKey.outcome: .string(outcome.rawValue)
+        ])
+    }
+
+    /// A support sheet of `kind` was left unanswered by the previous run
+    /// (the app was killed, or crashed, with it up): sent at the next launch,
+    /// without a screen.
+    static func supportSheetAbandoned(kind: SupportSheetKind) -> AnalyticsEvent {
+        .action(.supportSheetAbandoned, on: nil, parameters: [
+            AnalyticsParameterKey.kind: .string(kind.rawValue)
+        ])
     }
 
     /// A support sheet button (`continue`, `not_now`,

@@ -2,8 +2,8 @@ import Foundation
 
 /// DEBUG launch argument `-SupportSheetForce <kind>` (a `SupportSheetKind`
 /// raw value: `openSource`, `gitHubStar`, `appStoreRating`, `pushPlan`,
-/// `tipJar`): shows that sheet on the first successful foreground sync of
-/// the launch, fake data mode included, ignoring the gate, the flag and the
+/// `tipJar`): shows that sheet as soon as the launch notice center is ready
+/// at launch (no sync needed), fake data mode included, ignoring the gate, the flag and the
 /// kind's eligibility, and without writing the real preferences
 /// (`SupportSheetScheduler`). Same approach as `-TipJarCardForce`.
 enum SupportSheetForce {

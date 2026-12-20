@@ -3,7 +3,9 @@ import SwiftUI
 /// A short paged sheet of two (or a few) steps that can't be swiped away:
 /// page dots and "N of M" at the top, a 56 pt icon tile, an eyebrow, a
 /// title, a message and an optional visual, then a filled primary button
-/// and a plain secondary button ("Not Now") at the bottom, on every step.
+/// and, on the steps that offer one, a plain secondary button ("Not Now") at
+/// the bottom. A step without a secondary (`secondaryTitle == nil`) keeps
+/// its room, so the primary never moves between steps.
 ///
 /// A dumb view: the step and every tap go through the caller (a ViewModel).
 /// The sheet presentation is applied here: no grabber, no swipe to dismiss
@@ -15,7 +17,8 @@ import SwiftUI
 ///
 /// Identifiers: `<prefix>.sheet`, `<prefix>.counter`, `<prefix>.step.<n>`
 /// (the content of step n, 1-based), `<prefix>.dot.<n>`, `<prefix>.primary`
-/// and `<prefix>.secondary`. Used by the support sheets
+/// and `<prefix>.secondary` (absent while `secondaryTitle` is `nil`). Used by
+/// the support sheets
 /// (`Modules/SupportSheet`).
 struct StackTwoStepSheet<Visual: View>: View {
 
@@ -37,7 +40,8 @@ struct StackTwoStepSheet<Visual: View>: View {
     /// tint, which keeps their contrast).
     var iconColor: Color = .accentColor
     let primaryTitle: String
-    let secondaryTitle: String
+    /// `nil`: no secondary button on this step (its room stays empty).
+    let secondaryTitle: String?
     var identifierPrefix: String = "twoStepSheet"
     /// A page dot was tapped (1-based step).
     let onSelectStep: (Int) -> Void
@@ -172,14 +176,22 @@ struct StackTwoStepSheet<Visual: View>: View {
             .controlSize(.large)
             .accessibilityIdentifier("\(identifierPrefix).primary")
 
-            Button(action: onSecondary) {
-                Text(secondaryTitle)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
+            if let secondaryTitle {
+                Button(action: onSecondary) {
+                    Text(secondaryTitle)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.tint)
+                .accessibilityIdentifier("\(identifierPrefix).secondary")
+            } else {
+                // The secondary's room: the primary stays put and the sheet
+                // keeps its height between steps.
+                Color.clear
+                    .frame(height: 44)
+                    .accessibilityHidden(true)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(.tint)
-            .accessibilityIdentifier("\(identifierPrefix).secondary")
         }
         .padding(.horizontal, 24)
         .padding(.top, 8)
@@ -192,7 +204,7 @@ struct StackTwoStepSheet<Visual: View>: View {
 
 extension StackTwoStepSheet where Visual == EmptyView {
     init(step: Int, stepCount: Int = 2, stepLabel: String, content: Content, iconColor: Color = .accentColor,
-         primaryTitle: String, secondaryTitle: String, identifierPrefix: String = "twoStepSheet",
+         primaryTitle: String, secondaryTitle: String?, identifierPrefix: String = "twoStepSheet",
          onSelectStep: @escaping (Int) -> Void, onPrimary: @escaping () -> Void, onSecondary: @escaping () -> Void) {
         self.init(step: step, stepCount: stepCount, stepLabel: stepLabel, content: content, iconColor: iconColor,
                   primaryTitle: primaryTitle, secondaryTitle: secondaryTitle, identifierPrefix: identifierPrefix,
@@ -266,7 +278,7 @@ struct StackPriceTile: View {
             content: .init(systemImage: "star", eyebrow: "Support", title: "Star the project",
                            message: "It takes a second and helps the project reach more developers."),
             primaryTitle: step == 1 ? "Continue" : "Open",
-            secondaryTitle: "Not Now",
+            secondaryTitle: step == 1 ? nil : "Not Now",
             onSelectStep: { step = $0 },
             onPrimary: { step = 2 },
             onSecondary: {}

@@ -265,6 +265,50 @@ final class LaunchNoticeCenterTests: XCTestCase {
         XCTAssertEqual(center.current?.providerId, "support")
     }
 
+    /// The support sheets are a cold start candidate: asked without a sync.
+    func testAColdStartPromoShowsWithoutASync() async {
+        let support = FakeLaunchNoticeProvider("support", level: .support, trigger: .coldStart)
+        let center = makeCenter([support])
+
+        await activate(center)
+
+        XCTAssertEqual(center.current?.providerId, "support")
+        XCTAssertEqual(center.shownLevels, [.support])
+        XCTAssertFalse(center.claimInstantSlot(level: .reviewRequest, providerId: "review"), "One promo per launch")
+    }
+
+    /// A cold start candidate that had nothing at the first evaluation (a
+    /// remote flag not fetched yet) is asked again when it says so.
+    func testAColdStartCandidateIsAskedAgainInsideTheWindow() async {
+        let support = FakeLaunchNoticeProvider("support", level: .support, trigger: .coldStart, isPending: false)
+        let center = makeCenter([support])
+        await activate(center)
+        XCTAssertNil(center.current)
+
+        support.isPending = true
+        center.setNeedsEvaluation()
+        await center.waitUntilIdle()
+
+        XCTAssertEqual(center.current?.providerId, "support")
+        XCTAssertEqual(support.candidateCalls, 2)
+    }
+
+    func testAColdStartCandidateIsNotAskedAfterTheBackground() async {
+        let support = FakeLaunchNoticeProvider("support", level: .support, trigger: .coldStart, isPending: false)
+        let center = makeCenter([support])
+        await activate(center)
+        center.sceneDidEnterBackground()
+        await activate(center)
+
+        support.isPending = true
+        center.setNeedsEvaluation()
+        center.successfulForegroundSyncDidEnd()
+        await center.waitUntilIdle()
+
+        XCTAssertNil(center.current)
+        XCTAssertEqual(support.candidateCalls, 1, "Only at the first activation")
+    }
+
     func testNonPromoCandidatesSurviveTheBackground() async {
         let notes = FakeLaunchNoticeProvider("notes", level: .whatsNew)
         let center = makeCenter([notes])

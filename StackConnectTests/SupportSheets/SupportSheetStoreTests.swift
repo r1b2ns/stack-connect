@@ -24,7 +24,9 @@ final class SupportSheetStoreTests: XCTestCase {
             shownCount: 3,
             lastShownLaunch: 21,
             lastShownAt: Date(timeIntervalSinceReferenceDate: 800_000_000),
-            firstSeenAt: Date(timeIntervalSinceReferenceDate: 790_000_000)
+            firstSeenAt: Date(timeIntervalSinceReferenceDate: 790_000_000),
+            shownByKind: [.openSource: 2, .tipJar: 1],
+            unansweredKind: .gitHubStar
         )
 
         SupportSheetStore(defaults: defaults).save(state)
@@ -35,8 +37,11 @@ final class SupportSheetStoreTests: XCTestCase {
     func testTheDocumentedKeys() {
         SupportSheetStore(defaults: defaults).save(SupportSheetState(
             queue: [.openSource], retired: [.tipJar], shownCount: 1, lastShownLaunch: 5,
-            lastShownAt: .now, firstSeenAt: .now
+            lastShownAt: .now, firstSeenAt: .now, shownByKind: [.openSource: 1], unansweredKind: .openSource
         ))
+
+        XCTAssertEqual(defaults.dictionary(forKey: "supportSheets.shownByKind") as? [String: Int], ["openSource": 1])
+        XCTAssertEqual(defaults.string(forKey: "supportSheets.unansweredKind"), "openSource")
 
         XCTAssertEqual(defaults.stringArray(forKey: "supportSheets.queue"), ["openSource"])
         XCTAssertEqual(defaults.stringArray(forKey: "supportSheets.retired"), ["tipJar"])
@@ -56,18 +61,31 @@ final class SupportSheetStoreTests: XCTestCase {
         XCTAssertEqual(state.retired, [.tipJar])
     }
 
+    func testUnknownKindsInTheCountersAreDropped() {
+        defaults.set(["futureKind": 3, "gitHubStar": 2], forKey: SupportSheetStore.shownByKindKey)
+        defaults.set("futureKind", forKey: SupportSheetStore.unansweredKindKey)
+
+        let state = SupportSheetStore(defaults: defaults).load()
+
+        XCTAssertEqual(state.shownByKind, [.gitHubStar: 2])
+        XCTAssertNil(state.unansweredKind)
+    }
+
     func testClearedOptionalsAreRemoved() {
         let store = SupportSheetStore(defaults: defaults)
-        store.save(SupportSheetState(lastShownLaunch: 3, lastShownAt: .now))
+        store.save(SupportSheetState(lastShownLaunch: 3, lastShownAt: .now, shownByKind: [.tipJar: 1],
+                                     unansweredKind: .tipJar))
 
         store.save(SupportSheetState())
 
         XCTAssertNil(defaults.object(forKey: SupportSheetStore.lastShownLaunchKey))
         XCTAssertNil(defaults.object(forKey: SupportSheetStore.lastShownAtKey))
+        XCTAssertNil(defaults.object(forKey: SupportSheetStore.shownByKindKey))
+        XCTAssertNil(defaults.object(forKey: SupportSheetStore.unansweredKindKey))
     }
 
     func testDeleteAllAccountsKeepsTheSchedule() {
-        XCTAssertEqual(SupportSheetStore.allKeys.count, 6)
+        XCTAssertEqual(SupportSheetStore.allKeys.count, 8)
         for key in SupportSheetStore.allKeys {
             XCTAssertTrue(AppPreferencesWipePolicy.keeps(key), key)
         }

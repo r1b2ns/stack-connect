@@ -162,8 +162,18 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
 
     // MARK: Tip jar
     /// Sent with the outcome and `product_id` only: never a price, receipt or
-    /// transaction identifier.
+    /// transaction identifier. `source=support_sheet` when the tip jar was
+    /// opened from the `tipJar` support sheet.
     case purchaseTip = "purchase_tip"
+
+    // MARK: Support sheets
+    /// How a support sheet's step 2 primary ended, with `kind` and `outcome`
+    /// (`SupportSheetRouteResult`: `link_opened`, `review_requested`,
+    /// `subscribed`, `declined`, `skipped`, `closed`, `tipped`, `no_tip`).
+    case supportSheetOutcome = "support_sheet_outcome"
+    /// A support sheet left unanswered (the app killed with it up), with
+    /// `kind`, reported at the next launch without a screen.
+    case supportSheetAbandoned = "support_sheet_abandoned"
 
     // MARK: Accounts
     case createAccount = "create_account"

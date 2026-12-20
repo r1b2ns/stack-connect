@@ -1,9 +1,10 @@
 import XCTest
 
 /// The support sheets (`Modules/SupportSheet`), forced with
-/// `-SupportSheetForce <kind>` on fake data: the sheet shows after the first
-/// sync, can't be swiped away, Continue moves to step 2, Not Now closes it
-/// on either step, and the GitHub star primary closes it (opening GitHub).
+/// `-SupportSheetForce <kind>` on fake data: the sheet shows at launch (no
+/// sync needed), can't be swiped away, step 1 offers only Continue (no Not
+/// Now: everyone reads both steps), Continue moves to step 2, Not Now closes
+/// it from step 2, and the GitHub star primary closes it (opening GitHub).
 final class SupportSheetUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -34,7 +35,7 @@ final class SupportSheetUITests: XCTestCase {
             "-AppleLocale", "en_US"
         ]
         app.launchForUITests()
-        XCTAssertTrue(sheet.waitForExistence(timeout: 30), "The forced sheet after the first sync")
+        XCTAssertTrue(sheet.waitForExistence(timeout: 30), "The forced sheet at launch")
     }
 
     func testTheSheetCannotBeSwipedAway() {
@@ -50,23 +51,30 @@ final class SupportSheetUITests: XCTestCase {
     func testContinueMovesToStepTwoThenNotNowCloses() {
         launch(forcing: "openSource")
         XCTAssertEqual(primary.label, "Continue")
-        XCTAssertTrue(notNow.exists, "Not Now on step 1")
 
         primary.tap()
 
         XCTAssertTrue(counter.waitForSupportSheetLabel("2 of 2"), "Continue moves to step 2")
         XCTAssertEqual(primary.label, "Contribute on GitHub")
+        XCTAssertTrue(notNow.waitForExistence(timeout: 5), "Not Now on step 2")
 
         notNow.tap()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "Not Now closes the sheet")
     }
 
-    func testNotNowOnStepOneCloses() {
+    func testStepOneHasNoNotNow() {
         launch(forcing: "appStoreRating")
+        XCTAssertEqual(counter.label, "1 of 2")
+        XCTAssertEqual(primary.label, "Continue")
 
-        notNow.tap()
+        XCTAssertFalse(notNow.exists, "Step 1's only way on is Continue")
 
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "Not Now closes the sheet from step 1")
+        // The second dot can't skip step 1 either.
+        let secondDot = app.descendants(matching: .any)["supportSheet.dot.2"].firstMatch
+        XCTAssertTrue(secondDot.exists, "The page dots")
+        secondDot.tap()
+        XCTAssertEqual(counter.label, "1 of 2")
+        XCTAssertFalse(notNow.exists)
     }
 
     func testTheGitHubStarPrimaryCloses() {

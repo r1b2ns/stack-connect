@@ -223,21 +223,33 @@ struct StackConnectApp: App {
         // The StackConnect Push pages over the Home, once, for users who
         // completed the onboarding before them.
         center.register(PushUpdateLaunchNotice())
-        // The support sheets after a successful foreground sync (flag
-        // `supportSheets`; DEBUG `-SupportSheetForce <kind>` shows one
-        // whatever the rules, fake data mode included, recording nothing).
+        // The support sheets at launch, without waiting for a sync (flag
+        // `supportSheets`, re-checked when Remote Config applies new values;
+        // DEBUG `-SupportSheetForce <kind>` shows one whatever the rules,
+        // fake data mode included, recording nothing).
         let supportSheets = SupportSheetScheduler(
             store: SupportSheetStore(),
             launchCounter: LaunchCounter.shared,
             isEnabledForProcess: ReviewPromptService.isEnabledForCurrentProcess,
             eligibility: SupportSheetEligibility(
                 pushPlan: LivePushPlanEligibility(gate: PushSubscriptionGate.live()),
-                tipJar: LiveTipJarEligibility(tipJar: .shared, supporterStatus: ActiveSubscriptionsMonitor.shared)
+                tipJar: LiveTipJarEligibility(
+                    tipJar: .shared,
+                    supporterStatus: ActiveSubscriptionsMonitor.shared,
+                    refresher: ActiveSubscriptionsMonitor.shared
+                )
             ),
             forcedKind: SupportSheetForce.forcedKindForCurrentProcess
         )
         supportSheets.recordFirstSeenIfNeeded()
-        center.register(SupportSheetLaunchNotice(scheduler: supportSheets, viewBuilder: SupportSheetViewBuilder()))
+        let supportSheetNotice = SupportSheetLaunchNotice(
+            scheduler: supportSheets,
+            viewBuilder: SupportSheetViewBuilder(),
+            flagChanges: FeatureFlagsStore.shared.changes
+        )
+        // A sheet the previous run left unanswered, before this run shows one.
+        supportSheetNotice.reportUnansweredSheetIfNeeded()
+        center.register(supportSheetNotice)
     }
 
     /// The App Group store shared with the widget extension, or — in the DEBUG
@@ -305,9 +317,9 @@ struct StackConnectApp: App {
                 buildFakePushOnboarding()
             }
             // The launch notices (onboarding, release notes, Apple ID sign in
-            // again, the push pages after an update), one at a time, never
-            // over the app lock or another sheet; held back while the fake
-            // push pages show on their own.
+            // again, the push pages after an update, the support sheets), one
+            // at a time, never over the app lock or another sheet; held back
+            // while the fake push pages show on their own.
             .launchNoticeHost(isSuppressed: showPushOnboarding)
             .modelContainer(modelContainer)
             // The account deletion screen's window, above every sheet and

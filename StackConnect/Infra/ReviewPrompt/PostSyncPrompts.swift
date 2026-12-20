@@ -108,8 +108,9 @@ final class PostSyncPrompts {
             reviewRequestedThisLaunch: reviewPrompt.hasRequestedThisLaunch || hasDeferredReviewThisLaunch
         )
 
-        // The post-sync launch notices (support sheets) are asked after the
-        // review took (or not) its slot.
+        // The post-sync launch notices (trigger `successfulSync`) are asked
+        // after the review took (or not) its slot. The support sheets don't
+        // wait for a sync: they are asked at cold start.
         if succeeded {
             launchNotices?.successfulForegroundSyncDidEnd()
         }
