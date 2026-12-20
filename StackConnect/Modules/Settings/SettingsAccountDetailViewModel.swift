@@ -36,6 +36,9 @@ struct SettingsAccountDetailUiState {
     var pushSettings: AccountPushSettingsDestination?
     var showDeleteConfirmation = false
     var shareItem: ShareableFileURL?
+    /// "From backup": restored from a backup less than 7 days ago
+    /// (`backup.restoredAccounts`, plan `full-backup.md` §7).
+    var isFromBackup = false
 
     /// Certificates, Identifiers, Devices and Profiles: App Store Connect
     /// accounts whose rules include provisioning and can view it (same rule
@@ -89,6 +92,8 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
     private let analytics: AnalyticsTracking
     private let statusProvider: AccountStatusProviding
     private let deletion: AccountDeletionPresenting
+    private let restoredAccounts: BackupRestoredAccountsStoring
+    private let now: () -> Date
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -99,7 +104,9 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
         analytics: AnalyticsTracking = AnalyticsService.shared,
         statusProvider: AccountStatusProviding? = nil,
         notificationCenter: NotificationCenter = .default,
-        deletion: AccountDeletionPresenting? = nil
+        deletion: AccountDeletionPresenting? = nil,
+        restoredAccounts: BackupRestoredAccountsStoring? = nil,
+        now: @escaping () -> Date = Date.init
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.uiState = SettingsAccountDetailUiState(account: account)
@@ -109,6 +116,8 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
         self.exporter = exporter ?? AccountExporter(keychain: keychain)
         self.analytics = analytics
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
+        self.restoredAccounts = restoredAccounts ?? BackupRestoredAccountsStore()
+        self.now = now
         refreshStatus()
 
         self.statusProvider.changes
@@ -132,6 +141,7 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
         uiState.reconnectMethod = Self.reconnectMethod(for: uiState.account, status: uiState.status, keychain: keychain)
         uiState.canUpdateToken = Self.canUpdateToken(uiState.account, reconnectMethod: uiState.reconnectMethod)
         uiState.pushSettings = AccountPushSettingsDestination(provider: uiState.account.providerType)
+        uiState.isFromBackup = restoredAccounts.isRecentlyRestored(accountId: uiState.account.id, now: now())
     }
 
     /// A code host account (token) whose reconnect isn't already offered:

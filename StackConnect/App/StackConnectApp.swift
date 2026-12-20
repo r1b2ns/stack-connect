@@ -230,7 +230,8 @@ struct StackConnectApp: App {
             isFakeDataMode: isFakeDataMode,
             // Settings › "Delete All Accounts" left the app as freshly
             // installed: the onboarding shows again (never over fake data).
-            resets: AppResetSession.shared.$generation.dropFirst().map { _ in () }.eraseToAnyPublisher()
+            resets: AppResetSession.shared.$generation.dropFirst().map { _ in () }.eraseToAnyPublisher(),
+            backupImport: .shared
         ))
         center.register(ReleaseNotesLaunchNotice(releaseNotes: releaseNotes, isPending: showsReleaseNotes))
         // The StackConnect Push pages over the Home, once, for users who

@@ -92,6 +92,12 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
                     Text(account.providerType.displayName)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                    if viewModel.uiState.isFromBackup {
+                        StackCapsuleBadge(title: String(localized: "accountDetail.fromBackup", defaultValue: "From backup",
+                                                        comment: "Account detail: badge on an account restored from a StackConnect backup in the last 7 days."),
+                                          color: .blue)
+                            .accessibilityIdentifier("accountDetail.fromBackup")
+                    }
                     if let status = viewModel.uiState.status {
                         StackAccountStatusBadge(status: status)
                     } else {

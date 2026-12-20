@@ -19,9 +19,20 @@ extension View {
     /// Hosts the backup import flow (`BackupImportPresenter`) over the app:
     /// Settings and incoming `.scbackup` files ask the presenter, this
     /// presents it. Also says "Backups are not available yet" for a file
-    /// received while the flag is OFF.
+    /// received while the flag is OFF. While the onboarding is on screen (or
+    /// about to be) it hosts both instead (`backupImportOnboardingHost`).
     func backupImportHost(_ presenter: BackupImportPresenter = .shared, lock: AppLocking = AppLockController.shared) -> some View {
         modifier(BackupImportHostModifier(presenter: presenter, lock: lock))
+    }
+
+    /// The onboarding's host of the import flow (plan `full-backup.md` §7):
+    /// "restore from a backup" and files received during the onboarding.
+    /// `onClose` runs once the flow closed, with what it imported.
+    func backupImportOnboardingHost(
+        _ presenter: BackupImportPresenter = .shared,
+        onClose: @escaping (BackupImportReport?) -> Void
+    ) -> some View {
+        modifier(BackupImportOnboardingHostModifier(presenter: presenter, onClose: onClose))
     }
 }
 
@@ -42,22 +53,69 @@ private struct BackupImportHostModifier: ViewModifier {
             .onReceive(presenter.$pendingIncoming.combineLatest(lock.lockStatePublisher)) { url, isLocked in
                 if url != nil, !isLocked { presenter.openPendingIncoming() }
             }
-            .sheet(item: $presenter.request) { request in
+            .sheet(item: Binding(
+                get: { presenter.hostsInOnboarding ? nil : presenter.request },
+                set: { if $0 == nil, !presenter.hostsInOnboarding { presenter.dismiss() } }
+            )) { request in
                 BackupImportViewFactory.build(request: request) {
                     presenter.dismiss()
                 }
                 .interactiveDismissDisabled()
             }
-            .alert(
-                String(localized: "backup.import.unavailable.title", defaultValue: "Backups are not available yet",
-                       comment: "Alert when a backup file is opened while the backup feature is off."),
-                isPresented: $presenter.showsUnavailable
-            ) {
-                Button(String(localized: "OK")) {}
-            } message: {
-                Text(String(localized: "backup.import.unavailable.message", defaultValue: "This version of StackConnect can't import backups yet. Keep the file: you can import it after an update.",
-                            comment: "Alert message when a backup file is opened while the backup feature is off."))
+            .backupUnavailableAlert(isPresented: Binding(
+                get: { presenter.showsUnavailable && !presenter.hostsInOnboarding },
+                set: { presenter.showsUnavailable = $0 }
+            ))
+    }
+}
+
+private struct BackupImportOnboardingHostModifier: ViewModifier {
+    @ObservedObject var presenter: BackupImportPresenter
+    let onClose: (BackupImportReport?) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            // Once the onboarding's own cover has finished presenting: a
+            // file received at launch opens over it, not mid-transition.
+            // Not undone on disappear (the account wizard covers the
+            // onboarding, from it or from the import flow): the onboarding's
+            // end says when (`BackupImportPresenter.onboardingDidEnd`).
+            .task {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled else { return }
+                presenter.onboardingDidAppear()
             }
+            .sheet(item: Binding(
+                get: { presenter.isOnboardingOnScreen ? presenter.request : nil },
+                set: { if $0 == nil { presenter.dismiss() } }
+            ), onDismiss: {
+                onClose(presenter.takeLastImport())
+            }, content: { request in
+                BackupImportViewFactory.build(request: request) {
+                    presenter.dismiss()
+                }
+                .interactiveDismissDisabled()
+            })
+            .backupUnavailableAlert(isPresented: Binding(
+                get: { presenter.showsUnavailable && presenter.isOnboardingOnScreen },
+                set: { presenter.showsUnavailable = $0 }
+            ))
+    }
+}
+
+private extension View {
+    /// "Backups are not available yet": a backup received with the flag OFF.
+    func backupUnavailableAlert(isPresented: Binding<Bool>) -> some View {
+        alert(
+            String(localized: "backup.import.unavailable.title", defaultValue: "Backups are not available yet",
+                   comment: "Alert when a backup file is opened while the backup feature is off."),
+            isPresented: isPresented
+        ) {
+            Button(String(localized: "OK")) {}
+        } message: {
+            Text(String(localized: "backup.import.unavailable.message", defaultValue: "This version of StackConnect can't import backups yet. Keep the file: you can import it after an update.",
+                        comment: "Alert message when a backup file is opened while the backup feature is off."))
+        }
     }
 }
 

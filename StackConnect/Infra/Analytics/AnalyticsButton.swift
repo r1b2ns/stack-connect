@@ -850,6 +850,9 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Skip, on any onboarding screen (`scope`: intro / step / project).
     case onboardingSkip = "onboarding_skip"
     case onboardingBack = "onboarding_back"
+    /// "Already a user: restore from a backup" on welcome page 1 (flag
+    /// `fullBackup`): opens the backup import flow.
+    case onboardingRestoreBackup = "onboarding_restore_backup"
     /// A profile tile (`kind`: developer / marketing / manager / support / admin / other).
     case onboardingProfile = "onboarding_profile"
     /// A provider of a connect loop (`kind`, `category`).

@@ -59,6 +59,13 @@ struct BackupImportReport: Equatable {
     /// The file had the app lock on but this device can't evaluate the
     /// policy (no passcode): it stays off.
     var appLockNotApplied = false
+    /// The projects written (new or replaced), for the onboarding's "Your
+    /// projects are back".
+    var importedProjectIds: [UUID] = []
+    /// The onboarding profile the file set (`onboarding.profile`), if any.
+    var restoredProfile: String?
+    /// The file turned the app lock on here (the onboarding skips its step).
+    var turnedOnAppLock = false
     /// Nothing was written at all and at least one item failed on storage:
     /// "Import stopped. Nothing was changed on this iPhone."
     var stoppedWithoutChanges = false

@@ -48,16 +48,32 @@ final class BackupImportPresenterTests: XCTestCase {
         XCTAssertNil(presenter.request)
     }
 
-    func testTheOnboardingCanTakeAnIncomingFile() {
+    func testTheOnboardingHostsTheFlowWhileExpectedOrOnScreen() {
         let presenter = BackupImportPresenter(featureFlags: .testing([.fullBackup: true]))
-        var taken: URL?
-        presenter.onboardingHandler = { taken = $0; return true }
+        XCTAssertFalse(presenter.hostsInOnboarding)
 
+        presenter.isOnboardingExpected = true
         presenter.receive(url)
         presenter.openPendingIncoming()
+        XCTAssertTrue(presenter.hostsInOnboarding, "an incoming file at launch waits for the onboarding")
+        XCTAssertEqual(presenter.request?.source, .openFile)
 
-        XCTAssertEqual(taken, url)
-        XCTAssertNil(presenter.request)
+        presenter.onboardingDidAppear()
+        XCTAssertTrue(presenter.isOnboardingOnScreen)
+        XCTAssertFalse(presenter.isOnboardingExpected)
+
+        presenter.onboardingDidEnd()
+        XCTAssertFalse(presenter.hostsInOnboarding)
+    }
+
+    func testTheLastImportIsReadOnce() {
+        let presenter = BackupImportPresenter(featureFlags: .testing([.fullBackup: true]))
+        var report = BackupImportReport()
+        report.turnedOnAppLock = true
+        presenter.didImport(report)
+
+        XCTAssertEqual(presenter.takeLastImport(), report)
+        XCTAssertNil(presenter.takeLastImport())
     }
 
     func testOnlyBackupFilesAreRecognized() {

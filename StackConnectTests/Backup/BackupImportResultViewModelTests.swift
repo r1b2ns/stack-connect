@@ -13,6 +13,7 @@ final class BackupImportResultViewModelTests: XCTestCase {
     private var permission: FakePushNotificationPermission!
     private var keychain: MockKeyStorable!
     private var analytics: MockAnalyticsTracker!
+    private var importedReports: [BackupImportReport] = []
 
     private let northwind = AccountModel(id: "acc-nw", name: "Northwind", providerType: .apple)
     private let personal = AccountModel(id: "acc-me", name: "Personal", providerType: .apple, authMethod: .appleIdSignIn)
@@ -26,6 +27,7 @@ final class BackupImportResultViewModelTests: XCTestCase {
         permission = FakePushNotificationPermission()
         keychain = MockKeyStorable()
         analytics = MockAnalyticsTracker()
+        importedReports = []
     }
 
     override func tearDown() async throws {
@@ -59,7 +61,8 @@ final class BackupImportResultViewModelTests: XCTestCase {
                 analytics: analytics
             ),
             keychain: keychain,
-            analytics: analytics
+            analytics: analytics,
+            onImported: { [weak self] in self?.importedReports.append($0) }
         )
     }
 
@@ -100,6 +103,7 @@ final class BackupImportResultViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.notes.count, 2)
         XCTAssertEqual(sut.uiState.attention.map(\.reason), [.signIn])
         XCTAssertEqual(syncChecker.checkedIds, [["acc-nw"]], "personal logins are not synced")
+        XCTAssertEqual(importedReports, [report], "the onboarding goes on with what was imported")
         XCTAssertTrue(sut.uiState.showsAllowNotifications)
 
         let event = resultEvents.last
@@ -130,6 +134,7 @@ final class BackupImportResultViewModelTests: XCTestCase {
         await sut.start()
 
         XCTAssertEqual(sut.uiState.phase, .stopped)
+        XCTAssertTrue(importedReports.isEmpty, "nothing written: nothing for the onboarding")
         XCTAssertEqual(resultEvents.last?.parameters[AnalyticsParameterKey.result], .string("failure"))
         XCTAssertEqual(resultEvents.last?.parameters[AnalyticsParameterKey.errorCategory], .string("storage"))
 

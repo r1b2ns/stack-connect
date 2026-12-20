@@ -96,3 +96,73 @@ struct OnboardingSessionStore {
         preferences.removeObject(forKey: Self.storageKey)
     }
 }
+
+// MARK: - Imported backup
+
+/// What a backup restored during the onboarding brought (plan
+/// `full-backup.md` §7): the connect loops list its accounts under "From
+/// backup", Projects says "Your projects are back", the profile starts on
+/// the backup's role and the app lock step is left out when the backup
+/// turned the lock on. Saved with the session (`onboarding.importedBackup`)
+/// so a relaunch mid-onboarding keeps it; removed when the onboarding ends.
+/// Ids only: no names, nothing from the file's content.
+struct OnboardingImportedBackup: Codable, Equatable, Sendable {
+    var accountIds: [String] = []
+    var projectIds: [UUID] = []
+    /// `OnboardingProfile` raw value from the backup's preferences.
+    var profile: String?
+    var turnedOnAppLock = false
+
+    init(accountIds: [String] = [], projectIds: [UUID] = [], profile: String? = nil, turnedOnAppLock: Bool = false) {
+        self.accountIds = accountIds
+        self.projectIds = projectIds
+        self.profile = profile
+        self.turnedOnAppLock = turnedOnAppLock
+    }
+
+    /// What a restore's report adds to the onboarding.
+    init(report: BackupImportReport) {
+        accountIds = report.accounts.compactMap { $0.outcome == .imported ? $0.account?.id : nil }
+        projectIds = report.importedProjectIds
+        profile = report.restoredProfile
+        turnedOnAppLock = report.turnedOnAppLock
+    }
+
+    /// A second restore in the same onboarding adds to the first.
+    func merged(with other: OnboardingImportedBackup) -> OnboardingImportedBackup {
+        OnboardingImportedBackup(
+            accountIds: accountIds + other.accountIds.filter { !accountIds.contains($0) },
+            projectIds: projectIds + other.projectIds.filter { !projectIds.contains($0) },
+            profile: other.profile ?? profile,
+            turnedOnAppLock: turnedOnAppLock || other.turnedOnAppLock
+        )
+    }
+
+    var isEmpty: Bool { accountIds.isEmpty && projectIds.isEmpty && profile == nil && !turnedOnAppLock }
+}
+
+/// Reads and writes the `OnboardingImportedBackup` (JSON in the
+/// preferences, wiped by Delete All Accounts like every `onboarding.` key).
+struct OnboardingImportedBackupStore {
+
+    static let storageKey = "onboarding.importedBackup"
+
+    let preferences: KeyStorable
+
+    func load() -> OnboardingImportedBackup? {
+        guard let data = preferences.data(forKey: Self.storageKey) else { return nil }
+        return try? JSONDecoder().decode(OnboardingImportedBackup.self, from: data)
+    }
+
+    func save(_ backup: OnboardingImportedBackup) {
+        do {
+            preferences.set(try JSONEncoder().encode(backup), forKey: Self.storageKey)
+        } catch {
+            Log.print.error("[Onboarding] Imported backup state not saved: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    func clear() {
+        preferences.removeObject(forKey: Self.storageKey)
+    }
+}

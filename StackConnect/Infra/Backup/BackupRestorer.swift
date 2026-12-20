@@ -445,6 +445,7 @@ struct BackupRestorer: BackupRestoring {
             do {
                 try await storage.save(model, id: model.storageId)
                 run.writes += 1
+                run.report.importedProjectIds.append(model.id)
                 // Replace: the old photo goes only once the new project is saved.
                 if case .photo(let oldFile)? = previous?.icon, oldFile != committedPhoto {
                     iconStore.delete(fileName: oldFile)
@@ -623,6 +624,7 @@ struct BackupRestorer: BackupRestoring {
                 run.report.appLockNotApplied = true
             } else {
                 preferences.set(value, forKey: AppLockPreferences.Key.isEnabled)
+                run.report.turnedOnAppLock = value
             }
         }
         if let value = section.appLockInterval { preferences.set(value, forKey: AppLockPreferences.Key.interval) }
@@ -630,7 +632,10 @@ struct BackupRestorer: BackupRestoring {
         if let value = section.authenticatorGroupByLinkedAccount { preferences.set(value, forKey: AuthenticatorPreferences.Key.groupByLinkedAccount) }
         if let value = section.networkAuditRetentionDays { preferences.set(value, forKey: NetworkAuditSettings.Key.retention) }
         if let value = section.networkAuditFullBodies { preferences.set(value, forKey: NetworkAuditSettings.Key.fullBodies) }
-        if let value = section.onboardingProfile { preferences.set(value, forKey: OnboardingProfile.storageKey) }
+        if let value = section.onboardingProfile {
+            preferences.set(value, forKey: OnboardingProfile.storageKey)
+            run.report.restoredProfile = value
+        }
         run.writes += 1
 
         var succeeded = true
@@ -652,8 +657,8 @@ struct BackupRestorer: BackupRestoring {
 
 // MARK: - Restored accounts
 
-/// When each account came from a backup (`backup.restoredAccounts`), for a
-/// "From backup" badge (plan §7; shown by a later phase). Not a model
+/// When each account came from a backup (`backup.restoredAccounts`), for the
+/// "From backup" badge of the account detail (plan §7, 7 days). Not a model
 /// field: a new `AccountOrigin` would change what the account can do.
 @MainActor
 protocol BackupRestoredAccountsStoring {
@@ -682,6 +687,18 @@ struct BackupRestoredAccountsStore: BackupRestoredAccountsStoring {
     func restoredAt(accountId: String) -> Date? {
         let dates: [String: Date]? = preferences.object(forKey: Self.key)
         return dates?[accountId]
+    }
+}
+
+extension BackupRestoredAccountsStoring {
+    /// How long the account detail shows "From backup".
+    static var badgeLifetime: TimeInterval { 7 * 24 * 3600 }
+
+    /// The account came from a backup less than 7 days before `now`.
+    func isRecentlyRestored(accountId: String, now: Date) -> Bool {
+        guard let date = restoredAt(accountId: accountId) else { return false }
+        let age = now.timeIntervalSince(date)
+        return age >= 0 && age < Self.badgeLifetime
     }
 }
 

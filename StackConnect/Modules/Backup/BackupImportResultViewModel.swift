@@ -106,6 +106,9 @@ final class BackupImportResultViewModel: BackupImportResultViewModelProtocol {
     private let permission: any PushNotificationPermissionRequesting
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
+    /// Something was written: the onboarding goes on with it
+    /// (`BackupImportPresenter.didImport`).
+    private let onImported: (BackupImportReport) -> Void
     private var didStart = false
     private var report: BackupImportReport?
     /// Accounts whose first sync failed.
@@ -119,9 +122,11 @@ final class BackupImportResultViewModel: BackupImportResultViewModelProtocol {
         pushReconnector: BackupPushReconnecting? = nil,
         dependencies: PushOnboardingDependencies? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
-        analytics: AnalyticsTracking = AnalyticsService.shared
+        analytics: AnalyticsTracking = AnalyticsService.shared,
+        onImported: ((BackupImportReport) -> Void)? = nil
     ) {
         let dependencies = dependencies ?? PushOnboardingDependencies.current()
+        self.onImported = onImported ?? { BackupImportPresenter.shared.didImport($0) }
         self.preview = preview
         self.selection = selection
         self.restorer = restorer ?? BackupRestorer.live()
@@ -168,6 +173,7 @@ final class BackupImportResultViewModel: BackupImportResultViewModelProtocol {
         uiState.notes = Self.notes(report)
         uiState.attention = attentionRows(report)
         uiState.phase = .done
+        if report.importedCount > 0 { onImported(report) }
         uiState.notifications = await permission.authorizationStatus()
         await checkFirstSync(report)
     }
