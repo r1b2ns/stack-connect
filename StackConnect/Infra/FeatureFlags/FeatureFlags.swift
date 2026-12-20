@@ -194,10 +194,9 @@ enum FeatureFlag: String, CaseIterable {
     /// Gates the full backup (plan `full-backup.md`): one encrypted
     /// `.scbackup` file with the accounts (credentials included), projects,
     /// Home layout and settings, exported on one iPhone and imported on
-    /// another. Gates the Settings › Backup section, the onboarding "restore
-    /// from a backup" button and the `.scbackup` open handler. While the
-    /// screens are being built (phases P1–P2: payload format, export service)
-    /// nothing reads it yet.
+    /// another. Gates the Settings › Backup section (Export and Import), the
+    /// onboarding's "restore from a backup" button and the `.scbackup` open
+    /// handler (see `docs/FEATURE_FLAGS.md` for every read).
     ///
     /// Remote: a reveal, resolved from Firebase Remote Config parameter
     /// `full_backup_enabled` (see `remoteConfigKey`), live. A stored value

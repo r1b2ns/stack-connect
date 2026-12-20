@@ -31,6 +31,13 @@
       "color": "indigo",
       "title": "コードをもっと便利に",
       "description": "GitHub、GitLab、Azure DevOps でリポジトリの閲覧、Issue の管理、プルリクエストのレビューとマージ、タグとリリースの作成ができます。"
+    },
+    {
+      "icon": "externaldrive.fill.badge.timemachine",
+      "color": "teal",
+      "title": "フルバックアップ",
+      "description": "アカウント、アイコン付きのプロジェクト、ホーム、設定を1つの暗号化ファイルにまとめて新しいデバイスへ移行できます。",
+      "featureFlag": "fullBackup"
     }
   ]
 }

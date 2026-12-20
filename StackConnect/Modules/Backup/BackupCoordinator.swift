@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// The screens of the Backup module, pushed on the enclosing Home stack
-/// (`HomeRoute.backup`). P3 ships the export; the import screens join later.
+/// (`HomeRoute.backup`): the export. The import is its own flow, a sheet
+/// over the app (`BackupImportPresenter`), so Settings, an incoming file and
+/// the onboarding share it.
 enum BackupRoute: Hashable {
     /// Settings › Backup › Export backup: contents and password, then the
     /// file created and shared.

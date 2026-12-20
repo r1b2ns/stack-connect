@@ -31,6 +31,13 @@
       "color": "indigo",
       "title": "Más para tu código",
       "description": "Explora repositorios, administra issues, revisa y fusiona pull requests, y crea etiquetas y versiones en GitHub, GitLab y Azure DevOps."
+    },
+    {
+      "icon": "externaldrive.fill.badge.timemachine",
+      "color": "teal",
+      "title": "Respaldo completo",
+      "description": "Lleva todo a un dispositivo nuevo en un solo archivo cifrado: cuentas, proyectos con sus íconos, tu Inicio y tu configuración.",
+      "featureFlag": "fullBackup"
     }
   ]
 }

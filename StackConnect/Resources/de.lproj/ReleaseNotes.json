@@ -31,6 +31,13 @@
       "color": "indigo",
       "title": "Mehr für deinen Code",
       "description": "Durchsuche Repositorys, verwalte Issues, prüfe und merge Pull-Requests und erstelle Tags und Releases auf GitHub, GitLab und Azure DevOps."
+    },
+    {
+      "icon": "externaldrive.fill.badge.timemachine",
+      "color": "teal",
+      "title": "Komplettes Backup",
+      "description": "Nimm alles in einer verschlüsselten Datei auf ein neues Gerät mit: Accounts, Projekte mit ihren Symbolen, die Startseite und die Einstellungen.",
+      "featureFlag": "fullBackup"
     }
   ]
 }

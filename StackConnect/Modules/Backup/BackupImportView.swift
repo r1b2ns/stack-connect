@@ -85,6 +85,11 @@ private struct BackupImportOnboardingHostModifier: ViewModifier {
                 guard !Task.isCancelled else { return }
                 presenter.onboardingDidAppear()
             }
+            // A `.scbackup` opened while the onboarding covers the app
+            // (the root's handler may not get it under the cover).
+            .onOpenURL { url in
+                if BackupFileType.isBackup(url) { presenter.receive(url) }
+            }
             .sheet(item: Binding(
                 get: { presenter.isOnboardingOnScreen ? presenter.request : nil },
                 set: { if $0 == nil { presenter.dismiss() } }

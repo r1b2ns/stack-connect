@@ -31,6 +31,13 @@
       "color": "indigo",
       "title": "Mais para o seu código",
       "description": "Explore repositórios, faça a gestão de issues, reveja e faça merge de pull requests, e crie tags e versões no GitHub, GitLab e Azure DevOps."
+    },
+    {
+      "icon": "externaldrive.fill.badge.timemachine",
+      "color": "teal",
+      "title": "Cópia de segurança completa",
+      "description": "Leve tudo para um novo dispositivo num único ficheiro encriptado: contas, projetos com os seus ícones, o Início e as definições.",
+      "featureFlag": "fullBackup"
     }
   ]
 }

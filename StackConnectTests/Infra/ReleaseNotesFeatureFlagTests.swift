@@ -9,14 +9,16 @@ import XCTest
 final class ReleaseNotesFeatureFlagTests: XCTestCase {
 
     /// The bundled 2.7.0 notes, in order, gate these flags.
-    private let bundledGatedFlags: [String] = []
+    private let bundledGatedFlags: [String] = ["fullBackup"]
 
     /// Every flag the bundled notes gate is pinned, so the result never depends
     /// on a build-configuration or Remote Config default.
-    private func flags(appleIdSignIn: Bool) -> FeatureFlags {
+    private func flags(gatedOn: Bool) -> FeatureFlags {
         let suite = "ReleaseNotesFeatureFlagTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.set(appleIdSignIn, forKey: FeatureFlag.appleIdSignIn.rawValue)
+        defaults.set(gatedOn, forKey: FeatureFlag.appleIdSignIn.rawValue)
+        // The bundled notes gate the full backup's highlight (unreleased).
+        defaults.set(gatedOn, forKey: FeatureFlag.fullBackup.rawValue)
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
         return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
     }
@@ -42,20 +44,20 @@ final class ReleaseNotesFeatureFlagTests: XCTestCase {
     }
 
     func testFlagOnShowsTheGatedHighlight() throws {
-        let notes = try ReleaseNotes.decode(from: json).visible(featureFlags: flags(appleIdSignIn: true))
+        let notes = try ReleaseNotes.decode(from: json).visible(featureFlags: flags(gatedOn: true))
 
         XCTAssertEqual(notes?.version, "2.6.0")
         XCTAssertEqual(notes?.highlights.map(\.title), ["Connect in About a Minute", "Search in Every List"])
     }
 
     func testFlagOffHidesTheGatedHighlight() throws {
-        let notes = try ReleaseNotes.decode(from: json).visible(featureFlags: flags(appleIdSignIn: false))
+        let notes = try ReleaseNotes.decode(from: json).visible(featureFlags: flags(gatedOn: false))
 
         XCTAssertEqual(notes?.highlights.map(\.title), ["Search in Every List"])
     }
 
     func testAnUnknownFlagHidesItsHighlight() throws {
-        let notes = try ReleaseNotes.decode(from: json).visible(featureFlags: flags(appleIdSignIn: true))
+        let notes = try ReleaseNotes.decode(from: json).visible(featureFlags: flags(gatedOn: true))
 
         XCTAssertFalse(notes?.highlights.contains { $0.title == "Unknown" } ?? true)
     }
@@ -65,8 +67,8 @@ final class ReleaseNotesFeatureFlagTests: XCTestCase {
             .init(icon: "a", color: "blue", title: "Only", description: "Gated", featureFlag: "appleIdSignIn")
         ])
 
-        XCTAssertNil(notes.visible(featureFlags: flags(appleIdSignIn: false)))
-        XCTAssertNotNil(notes.visible(featureFlags: flags(appleIdSignIn: true)))
+        XCTAssertNil(notes.visible(featureFlags: flags(gatedOn: false)))
+        XCTAssertNotNil(notes.visible(featureFlags: flags(gatedOn: true)))
     }
 
     func testFlagCaseNamesResolve() {
@@ -91,10 +93,10 @@ final class ReleaseNotesFeatureFlagTests: XCTestCase {
             XCTAssertNotNil(FeatureFlag(caseName: flag), "\(flag) must be a FeatureFlag case name, or its highlight never shows")
         }
 
-        let allOn = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: true)))
+        let allOn = try XCTUnwrap(notes.visible(featureFlags: flags(gatedOn: true)))
         XCTAssertEqual(allOn.highlights.count, notes.highlights.count, "Every highlight shows with its flag ON")
 
-        let allOff = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: false)), "Ungated highlights keep the sheet")
+        let allOff = try XCTUnwrap(notes.visible(featureFlags: flags(gatedOn: false)), "Ungated highlights keep the sheet")
         XCTAssertEqual(allOff.highlights.count, notes.highlights.count - gated.count)
         XCTAssertTrue(allOff.highlights.allSatisfy { $0.featureFlag == nil })
 

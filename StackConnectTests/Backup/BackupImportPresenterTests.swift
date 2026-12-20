@@ -66,6 +66,18 @@ final class BackupImportPresenterTests: XCTestCase {
         XCTAssertFalse(presenter.hostsInOnboarding)
     }
 
+    func testTheSameFileDeliveredTwiceOpensOnce() {
+        let presenter = BackupImportPresenter(featureFlags: .testing([.fullBackup: true]))
+        presenter.receive(url)
+        presenter.openPendingIncoming()
+        let first = presenter.request
+
+        presenter.receive(url)
+
+        XCTAssertNil(presenter.pendingIncoming, "the root and the onboarding both deliver it")
+        XCTAssertEqual(presenter.request, first)
+    }
+
     func testTheLastImportIsReadOnce() {
         let presenter = BackupImportPresenter(featureFlags: .testing([.fullBackup: true]))
         var report = BackupImportReport()

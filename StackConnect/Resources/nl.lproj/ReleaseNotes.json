@@ -31,6 +31,13 @@
       "color": "indigo",
       "title": "Meer voor je code",
       "description": "Blader door repository's, beheer issues, review en merge pull requests, en maak tags en releases op GitHub, GitLab en Azure DevOps."
+    },
+    {
+      "icon": "externaldrive.fill.badge.timemachine",
+      "color": "teal",
+      "title": "Volledige back-up",
+      "description": "Zet alles in één versleuteld bestand over naar een nieuw apparaat: accounts, projecten met hun symbolen, je beginscherm en je instellingen.",
+      "featureFlag": "fullBackup"
     }
   ]
 }

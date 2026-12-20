@@ -31,6 +31,13 @@
       "color": "indigo",
       "title": "Больше для вашего кода",
       "description": "Просматривайте репозитории, управляйте задачами, проверяйте и сливайте pull request, создавайте теги и релизы на GitHub, GitLab и Azure DevOps."
+    },
+    {
+      "icon": "externaldrive.fill.badge.timemachine",
+      "color": "teal",
+      "title": "Полная резервная копия",
+      "description": "Перенесите всё на новое устройство в одном зашифрованном файле: аккаунты, проекты с их значками, главный экран и настройки.",
+      "featureFlag": "fullBackup"
     }
   ]
 }

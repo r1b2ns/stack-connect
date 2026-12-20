@@ -167,16 +167,16 @@ targets:
             CFBundleTypeRole: Viewer
             CFBundleURLSchemes:
               - stackconnect
-        # A Now widget dragged in edit mode (NowWidgetDragItem): a private
-        # type, so only Now's own widgets can be dropped on Now.
-        # A full backup (plan full-backup.md §4.3, BackupFileType): an
-        # encrypted `.scbackup` file, opened from Files, Mail or AirDrop into
-        # the import flow. The app gets a copy (no opening in place).
         UTExportedTypeDeclarations:
+          # A Now widget dragged in edit mode (NowWidgetDragItem): a private
+          # type, so only Now's own widgets can be dropped on Now.
           - UTTypeIdentifier: zeroSixteen.stackconnect.now-widget
             UTTypeDescription: Now widget
             UTTypeConformsTo:
               - public.data
+          # A full backup (plan full-backup.md §4.3, BackupFileType): an
+          # encrypted `.scbackup` file, opened from Files, Mail or AirDrop
+          # into the import flow. The app gets a copy (no opening in place).
           - UTTypeIdentifier: zeroSixteen.stackconnect.backup
             UTTypeDescription: StackConnect Backup
             UTTypeConformsTo:

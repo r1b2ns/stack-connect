@@ -84,6 +84,8 @@ final class BackupImportPresenter: ObservableObject, BackupImportRequesting {
             showsUnavailable = true
             return
         }
+        // The root and the onboarding both listen for files: one delivery.
+        guard url != pendingIncoming, url != request?.fileURL else { return }
         Log.print.info("[Backup] A backup file arrived")
         pendingIncoming = url
     }

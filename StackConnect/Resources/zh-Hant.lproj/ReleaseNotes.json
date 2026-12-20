@@ -31,6 +31,13 @@
       "color": "indigo",
       "title": "程式碼功能更豐富",
       "description": "在 GitHub、GitLab 與 Azure DevOps 上瀏覽儲存庫、管理 issue、審查並合併 pull request，以及建立標籤與發行版本。"
+    },
+    {
+      "icon": "externaldrive.fill.badge.timemachine",
+      "color": "teal",
+      "title": "完整備份",
+      "description": "以單一加密檔案將所有內容移到新裝置：帳號、含圖像的專案、首頁與設定。",
+      "featureFlag": "fullBackup"
     }
   ]
 }
