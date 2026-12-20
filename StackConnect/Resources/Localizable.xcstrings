@@ -595,6 +595,95 @@
         }
       }
     },
+    "backup.import.invalidCodeHostCredentials" : {
+      "comment" : "Backup import: a GitHub, GitLab or Azure DevOps account in the file has no usable access token, instance or organization.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ungültige Zugangsdaten für den Code-Host. Erforderlich: Token."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid code host credentials. Required: token."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credenciales del host de código no válidas. Obligatorio: token."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credenciales del host de código no válidas. Obligatorio: token."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifiants de l’hébergeur de code non valides. Requis : jeton."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credenziali dell’host di codice non valide. Obbligatorio: token."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードホストの認証情報が無効です。必須: トークン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드 호스트 자격 증명이 올바르지 않습니다. 필수: 토큰."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ongeldige inloggegevens voor de codehost. Vereist: token."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credenciais do host de código inválidas. Obrigatório: token."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credenciais do anfitrião de código inválidas. Obrigatório: token."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недействительные учетные данные хостинга кода. Требуется: токен."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogiltiga inloggningsuppgifter för kodvärden. Krävs: token."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "程式碼代管服務的憑證無效。必填：權杖。"
+          }
+        }
+      }
+    },
     "Client X" : {
       "comment" : "Projects intro sheet, pages 3 and 4 animations: example name of a project (page 3) and of a group (page 4) for one client.",
       "localizations" : {

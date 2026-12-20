@@ -66,8 +66,6 @@ struct AccountImporter {
         }
     }
 
-    private typealias Key = AccountTransferCredentials.Key
-
     private let storage: PersistentStorable
     private let keychain: KeyStorable
     /// A NEW account of a store that can't take new accounts (Google Play
@@ -255,7 +253,8 @@ struct AccountImporter {
         )
     }
 
-    /// Validates the provider credentials, rejects duplicates and stores them in
+    /// Validates the provider credentials (`AccountCredentialValidator`,
+    /// shared with the full backup), rejects duplicates and stores them in
     /// the keychain under the new account id.
     ///
     /// - Returns: why nothing was stored, or `nil` once stored.
@@ -266,77 +265,20 @@ struct AccountImporter {
         accountName: String,
         existingAccounts: [AccountModel]
     ) -> AccountImportError? {
-        let keychainKey = "credentials.\(accountId)"
-
-        switch providerType {
-        case .apple:
-            // The Issuer ID may be empty (or absent): an individual API key has none.
-            let issuerID = credentials[Key.issuerID] ?? ""
-            guard let privateKeyID = credentials[Key.privateKeyID], !privateKeyID.isEmpty,
-                  let privateKey = credentials[Key.privateKey], !privateKey.isEmpty else {
-                return AccountImportError(message: String(localized: "Invalid Apple credentials. Required: issuerID, privateKeyID, privateKey."), reason: .invalidFile)
-            }
-            // Same team key may be re-registered under a different name/role.
-            // Only block an EXACT duplicate: same private key AND same account name.
-            for existing in existingAccounts {
-                if let stored: AppleCredentials = keychain.object(forKey: "credentials.\(existing.id)"),
-                   stored.privateKey == privateKey, existing.name == accountName {
-                    return Self.duplicateMessage(existing)
-                }
-            }
-            keychain.setObject(
-                AppleCredentials(issuerID: issuerID, privateKeyID: privateKeyID, privateKey: privateKey),
-                forKey: keychainKey
-            )
-
-        case .firebase:
-            guard let json = credentials[Key.serviceAccountJSON], !json.isEmpty else {
-                return AccountImportError(message: String(localized: "Invalid Firebase credentials. Required: serviceAccountJSON."), reason: .invalidFile)
-            }
-            for existing in existingAccounts {
-                if let stored: FirebaseCredentials = keychain.object(forKey: "credentials.\(existing.id)"),
-                   stored.serviceAccountJSON == json {
-                    return Self.duplicateMessage(existing)
-                }
-            }
-            keychain.setObject(FirebaseCredentials(serviceAccountJSON: json), forKey: keychainKey)
-
-        case .googlePlay:
-            guard let json = credentials[Key.serviceAccountJSON], !json.isEmpty else {
-                return AccountImportError(message: String(localized: "Invalid Google Play credentials. Required: serviceAccountJSON."), reason: .invalidFile)
-            }
-            // Shape check only, no network (same policy as the Apple path). The
-            // parse error is not logged: the key file must never reach the logs.
-            guard (try? GooglePlayServiceAccount(json: json)) != nil else {
-                Log.print.error("[AccountImporter] Rejected a Google Play file with an unusable service account key")
-                return AccountImportError(message: String(localized: "The Google Play service account key in this file is invalid. Ask the sender to export the account again."), reason: .invalidFile)
-            }
-            // Same service account = same client_email (plan D4).
-            if let existing = GooglePlayDuplicateAccountFinder.existingAccount(
-                matching: json,
-                in: existingAccounts,
-                keychain: keychain
-            ) {
-                return Self.duplicateMessage(existing)
-            }
-            // Storage format unchanged (plan D2): the whole key file, as exported.
-            keychain.setObject(GooglePlayCredentials(serviceAccountJSON: json), forKey: keychainKey)
-
-        case .github, .gitlab, .azureDevOps:
-            // Code host accounts are never exported (personal token).
-            return AccountImportError(
-                message: String(localized: "This file contains an account type that isn't supported.", comment: "Account import error: the file holds an account of a store this version of the app doesn't offer."),
-                reason: .invalidFile
-            )
+        let validator = AccountCredentialValidator(keychain: keychain)
+        // Code host accounts are never exported to a `.scexport` (personal token).
+        switch validator.validate(
+            credentials,
+            providerType: providerType,
+            accountName: accountName,
+            existingAccounts: existingAccounts,
+            allowsCodeHosts: false
+        ) {
+        case .success(let validated):
+            validated.store(accountId: accountId, keychain: keychain)
+            return nil
+        case .failure(let error):
+            return error
         }
-
-        return nil
-    }
-
-    private static func duplicateMessage(_ existing: AccountModel) -> AccountImportError {
-        AccountImportError(
-            message: String(localized: "An account with these credentials already exists: \"\(existing.name)\"."),
-            reason: .duplicate
-        )
     }
 }

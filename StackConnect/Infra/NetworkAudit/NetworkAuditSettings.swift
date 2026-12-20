@@ -29,7 +29,8 @@ final class NetworkAuditSettings: NetworkAuditSettingsProviding, @unchecked Send
 
     static let shared = NetworkAuditSettings()
 
-    private enum Key {
+    /// The `UserDefaults` keys (also read by the full backup).
+    enum Key {
         static let retention = "networkAudit.retentionDays"
         static let fullBodies = "networkAudit.fullBodies"
     }

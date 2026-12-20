@@ -7,7 +7,9 @@ import Foundation
 ///
 /// Payload shape per provider (unchanged since the format was introduced):
 /// - App Store Connect: `issuerID`, `privateKeyID`, `privateKey`;
-/// - Firebase and Google Play: `serviceAccountJSON` (the whole key file).
+/// - Firebase and Google Play: `serviceAccountJSON` (the whole key file);
+/// - code hosts (full backup only, `BackupCredentialsReader`): `host`,
+///   `token`, plus `instanceURL` (GitLab) or `organization` (Azure DevOps).
 ///
 /// Security: the returned dictionaries hold key material — never log them.
 enum AccountTransferCredentials {
@@ -18,6 +20,13 @@ enum AccountTransferCredentials {
         static let privateKeyID = "privateKeyID"
         static let privateKey = "privateKey"
         static let serviceAccountJSON = "serviceAccountJSON"
+        /// Code hosts (full backup only, never in a `.scexport`): the
+        /// `CodeHostKind` raw value, the personal access token, the GitLab
+        /// instance and the Azure DevOps organization.
+        static let host = "host"
+        static let token = "token"
+        static let instanceURL = "instanceURL"
+        static let organization = "organization"
     }
 
     /// The `credentials` payload of an account, read from its keychain entry.
