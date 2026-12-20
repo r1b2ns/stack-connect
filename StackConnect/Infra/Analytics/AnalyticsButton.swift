@@ -535,6 +535,16 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case updateToken = "update_token"
     case togglePasswordVisibility = "toggle_password_visibility"
     case generatePassword = "generate_password"
+    /// Settings › Backup: the Export backup row.
+    case exportBackup = "export_backup"
+    /// Backup export: "Protect with password" switched (on or off).
+    case toggleBackupPassword = "toggle_backup_password"
+    /// Backup export's missing credentials alert: export without the
+    /// accounts that have none.
+    case exportWithoutMissing = "export_without_missing"
+    /// Backup export's missing credentials alert: open the account to
+    /// connect it again.
+    case reconnectAccount = "reconnect_account"
     case copyPassword = "copy_password"
     /// Settings › Accounts › an account: opens Credentials (the Keychain item).
     case accountCredentials = "account_credentials"

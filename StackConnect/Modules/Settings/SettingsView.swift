@@ -53,6 +53,9 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
             buildAccountsSection()
             buildFeaturesSection()
             buildSecurityAndPrivacySection()
+            if viewModel.uiState.showsBackup {
+                buildBackupSection()
+            }
             buildSystemSection()
             buildAboutSection()
             // Always shown: a factory reset, also for someone with only
@@ -68,7 +71,10 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
         .navigationTitle(String(localized: "Settings"))
         .trackScreen(.settings)
         // `.task` runs again when coming back from Settings › Accounts.
-        .task { await viewModel.loadAccountsSummary() }
+        .task {
+            viewModel.loadBackupSummary()
+            await viewModel.loadAccountsSummary()
+        }
         // Attached to the List, presenting a value: SwiftUI resets the
         // binding before the button's action runs (`StackConfirmationDialog`).
         .stackConfirmationAlert(
@@ -162,6 +168,40 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
                 Text(String(localized: "Only screens visited and buttons tapped are collected. Account names, keys, bundle IDs and your app data are never sent. Check it in the Audit.", comment: "Settings › Privacy footer when the network audit is available."))
             } else {
                 Text(String(localized: "Only screens visited and buttons tapped are collected. Account names, keys, bundle IDs and your app data are never sent."))
+            }
+        }
+    }
+
+    /// Settings › Backup (flag `fullBackup`): export everything to one
+    /// encrypted file to move to a new iPhone. Import joins in a later phase.
+    private func buildBackupSection() -> some View {
+        Section {
+            StackTrackedButton(.exportBackup, on: .settings) {
+                homeCoordinator.navigateToBackupExport()
+            } label: {
+                StackListRow(
+                    icon: "externaldrive.fill.badge.icloud",
+                    iconColor: .blue,
+                    title: String(localized: "backup.export.title", defaultValue: "Export Backup", comment: "Backup export: screen title, and the Settings › Backup row that opens it."),
+                    subtitle: String(localized: "settings.backup.export.subtitle", defaultValue: "Accounts, projects and settings in an encrypted file", comment: "Settings › Backup: subtitle of the Export Backup row.")
+                )
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("settings.backup.export")
+        } header: {
+            Text(String(localized: "settings.backup.header", defaultValue: "Backup", comment: "Settings: header of the Backup section (export and import a full backup)."))
+        } footer: {
+            buildBackupFooter()
+        }
+    }
+
+    private func buildBackupFooter() -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(String(localized: "settings.backup.footer", defaultValue: "To change iPhone: export here, open the file on the new device and import.", comment: "Settings › Backup: footer explaining how to move to a new iPhone."))
+            if let lastBackupAt = viewModel.uiState.lastBackupAt {
+                Text(String(localized: "settings.backup.lastBackup", defaultValue: "Last backup: \(lastBackupAt.formatted(date: .abbreviated, time: .shortened))",
+                            comment: "Settings › Backup: footer line with when the last backup was saved; the argument is a date and time."))
+                    .accessibilityIdentifier("settings.backup.lastBackup")
             }
         }
     }

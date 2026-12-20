@@ -101,6 +101,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case accountCredentials = "account_credentials"
     case accountSettings = "account_settings"
     case exportAccount = "export_account"
+    /// Settings › Backup › Export backup (flag `fullBackup`): the contents
+    /// and password form, then the file created.
+    case backupExport = "backup_export"
     case permissionPicker = "permission_picker"
     case appsPermissionPicker = "apps_permission_picker"
     case license = "license"

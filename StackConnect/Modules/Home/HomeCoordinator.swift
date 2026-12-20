@@ -10,6 +10,8 @@ enum HomeRoute: Hashable {
     /// view's account item.
     case accountDetail(AccountModel)
     case license
+    /// Settings › Backup (flag `fullBackup`): the backup screens.
+    case backup(BackupRoute)
     case tipJar
     /// Settings › Privacy › Audit (flag `networkAudit`), opening on
     /// `initialFilter` (`.all` from the Settings row and deep links).
@@ -406,6 +408,11 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
 
     func navigateToTipJar() {
         push(HomeRoute.tipJar)
+    }
+
+    /// Settings › Backup › Export backup.
+    func navigateToBackupExport() {
+        push(HomeRoute.backup(.export))
     }
 
     /// The Audit, opening on `initialFilter` (the analytics opt-out sheet's

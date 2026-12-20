@@ -196,6 +196,10 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// (`kind`: `initials`, `symbol`, `photo` or `app`; never a name or file).
     case setProjectIcon = "set_project_icon"
     case exportAccount = "export_account"
+    /// A full backup file was created (`result`; `password` yes / no,
+    /// `sections`, `accounts_bucket`, `error_category` on failure).
+    /// `cancelled`: the user backed out of the missing credentials alert.
+    case exportBackup = "export_backup"
     case importAccount = "import_account"
     case reimportAccount = "reimport_account"
     /// The account wizard's import file picker closed: `success` (a
