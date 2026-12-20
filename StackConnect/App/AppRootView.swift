@@ -81,6 +81,8 @@ struct AppRootView: View {
                     .homeDeepLinks(tabCoordinator)
             }
         }
+        // The backup import flow (Settings, incoming `.scbackup` files).
+        .backupImportHost()
         .onChange(of: horizontalSizeClass, initial: true) { _, sizeClass in
             Self.reportLayout(for: sizeClass, to: userProperties)
             // The Projects tab only exists in the tab bar: the Home's

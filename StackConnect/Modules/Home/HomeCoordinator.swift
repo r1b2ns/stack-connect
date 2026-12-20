@@ -415,6 +415,13 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
         push(HomeRoute.backup(.export))
     }
 
+    /// Settings › Backup › Import backup: the import flow, a sheet over the
+    /// app (shared with incoming files and the onboarding).
+    @MainActor
+    func navigateToBackupImport(presenter: BackupImportPresenter? = nil) {
+        (presenter ?? .shared).present(source: .settings)
+    }
+
     /// The Audit, opening on `initialFilter` (the analytics opt-out sheet's
     /// "Open Audit" opens it on `.telemetry`).
     func navigateToNetworkAudit(initialFilter: NetworkAuditFilter = .all) {

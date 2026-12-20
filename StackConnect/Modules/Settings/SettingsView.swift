@@ -173,7 +173,7 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
     }
 
     /// Settings › Backup (flag `fullBackup`): export everything to one
-    /// encrypted file to move to a new iPhone. Import joins in a later phase.
+    /// encrypted file to move to a new iPhone, and import it there.
     private func buildBackupSection() -> some View {
         Section {
             StackTrackedButton(.exportBackup, on: .settings) {
@@ -188,6 +188,18 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
             }
             .foregroundStyle(.primary)
             .accessibilityIdentifier("settings.backup.export")
+            StackTrackedButton(.importBackup, on: .settings) {
+                homeCoordinator.navigateToBackupImport()
+            } label: {
+                StackListRow(
+                    icon: "square.and.arrow.down.fill",
+                    iconColor: .green,
+                    title: String(localized: "backup.import.title", defaultValue: "Import Backup", comment: "Backup import: screen title, and the Settings › Backup row that opens it."),
+                    subtitle: String(localized: "settings.backup.import.subtitle", defaultValue: "Bring everything from another iPhone", comment: "Settings › Backup: subtitle of the Import Backup row.")
+                )
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("settings.backup.import")
         } header: {
             Text(String(localized: "settings.backup.header", defaultValue: "Backup", comment: "Settings: header of the Backup section (export and import a full backup)."))
         } footer: {

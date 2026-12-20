@@ -104,6 +104,13 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Settings › Backup › Export backup (flag `fullBackup`): the contents
     /// and password form, then the file created.
     case backupExport = "backup_export"
+    /// Backup import (flag `fullBackup`): choose the file, then its
+    /// password when it has one.
+    case backupImport = "backup_import"
+    /// Backup import: what the file holds and what to import.
+    case backupImportPreview = "backup_import_preview"
+    /// Backup import: what was imported and what needs attention.
+    case backupImportResult = "backup_import_result"
     case permissionPicker = "permission_picker"
     case appsPermissionPicker = "apps_permission_picker"
     case license = "license"

@@ -11,13 +11,16 @@ struct AccountWizardViewFactory {
     /// `source` is where it was opened from (`source` on its events); a
     /// wizard opened without one reports `onboarding` for that origin,
     /// `other` otherwise.
+    /// `importFileURL`: a `.scexport` already picked elsewhere (the backup
+    /// import found one): the import starts with it, asking its password.
     static func build(
         entry: AccountWizardEntry,
         origin: AccountWizardOrigin = .standard,
         source: AccountWizardSource? = nil,
+        importFileURL: URL? = nil,
         onClose: @escaping () -> Void
     ) -> some View {
-        AccountWizardEntryView(entry: entry, origin: origin, source: source, onClose: onClose)
+        AccountWizardEntryView(entry: entry, origin: origin, source: source, importFileURL: importFileURL, onClose: onClose)
     }
 }
 
@@ -26,15 +29,20 @@ struct AccountWizardViewFactory {
 private struct AccountWizardEntryView: View {
     @StateObject private var coordinator: AccountWizardCoordinator
     @StateObject private var viewModel: AccountWizardViewModel
+    private let importFileURL: URL?
 
-    init(entry: AccountWizardEntry, origin: AccountWizardOrigin, source: AccountWizardSource?, onClose: @escaping () -> Void) {
+    init(entry: AccountWizardEntry, origin: AccountWizardOrigin, source: AccountWizardSource?, importFileURL: URL?, onClose: @escaping () -> Void) {
         _coordinator = StateObject(wrappedValue: AccountWizardCoordinator(onClose: onClose))
         _viewModel = StateObject(wrappedValue: AccountWizardViewModel(entry: entry, origin: origin, source: source))
+        self.importFileURL = importFileURL
     }
 
     var body: some View {
         AccountWizardView(viewModel: viewModel)
             .environmentObject(coordinator)
+            .onAppear {
+                if let importFileURL { viewModel.preselectImportFile(importFileURL) }
+            }
             // The steps' `screen_view`s carry `source` and `provider` too.
             .environment(\.analytics, viewModel.wizardAnalytics)
     }

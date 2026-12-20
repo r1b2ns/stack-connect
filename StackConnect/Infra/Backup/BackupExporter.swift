@@ -124,18 +124,37 @@ struct BackupExporter: BackupExporting {
 
 extension BackupExporter {
 
-    /// The exporter over the app's real stores.
+    /// The exporter over the app's real stores (wrapped by the DEBUG fake
+    /// data mode's scenarios, `FakeBackupScenario`).
     static func live(
         storage: PersistentStorable = SwiftDataStorable.shared,
         keychain: KeyStorable = KeychainStorable.shared
-    ) -> BackupExporter {
-        BackupExporter(snapshotBuilder: BackupSnapshotBuilder(
+    ) -> any BackupExporting {
+        let exporter = BackupExporter(snapshotBuilder: BackupSnapshotBuilder(
             storage: storage,
-            credentialsReader: BackupCredentialsReader(keychain: keychain),
+            credentialsReader: liveCredentialsReader(keychain: keychain),
             preferences: UserDefaultsStorable(),
             collapseStore: AccountGroupCollapseStore(defaults: UserDefaultsStorable.sharedDefaults),
             iconStore: StackProjectIconFileStore.shared,
             authenticatorStore: AuthenticatorStore.shared
         ))
+        #if DEBUG
+        if FakeBackupScenario.current == .writeFailure {
+            return FakeBackupExporter(base: exporter)
+        }
+        #endif
+        return exporter
+    }
+
+    /// The credentials reader over the keychain (DEBUG fake data mode:
+    /// `missingCredential` drops the Firebase accounts' credentials).
+    static func liveCredentialsReader(keychain: KeyStorable = KeychainStorable.shared) -> any BackupCredentialsReading {
+        let reader = BackupCredentialsReader(keychain: keychain)
+        #if DEBUG
+        if FakeBackupScenario.current == .missingCredential {
+            return FakeBackupCredentialsReader(base: reader)
+        }
+        #endif
+        return reader
     }
 }

@@ -250,7 +250,7 @@ final class BackupExportViewModel: BackupExportViewModelProtocol {
     ) {
         let resolvedStorage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.storage = resolvedStorage
-        self.credentialsReader = credentialsReader ?? BackupCredentialsReader(keychain: KeychainStorable.shared)
+        self.credentialsReader = credentialsReader ?? BackupExporter.liveCredentialsReader()
         self.exporter = exporter ?? BackupExporter.live(storage: resolvedStorage)
         self.lastExportStore = lastExportStore ?? BackupLastExportStore()
         self.analytics = analytics

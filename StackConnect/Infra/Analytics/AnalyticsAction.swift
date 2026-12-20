@@ -200,6 +200,18 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// `sections`, `accounts_bucket`, `error_category` on failure).
     /// `cancelled`: the user backed out of the missing credentials alert.
     case exportBackup = "export_backup"
+    /// A backup file was opened (`result`; `source`: `settings`,
+    /// `onboarding`, `open_file`; `password` yes / no; `error_category` on
+    /// failure: `wrong_password`, `invalid_file`, `unsupported_version`,
+    /// `unknown`). `cancelled`: the password screen was closed.
+    case importBackup = "import_backup"
+    /// A backup was restored: `imported_bucket`, `failed_bucket`,
+    /// `conflict_choice`; `result=failure` with `error_category=storage`
+    /// when nothing could be written.
+    case importBackupResult = "import_backup_result"
+    /// The backup import's file picker closed: `success` or `cancelled`
+    /// (`failure` with `error_category=unknown` when the picker failed).
+    case pickBackupFile = "pick_backup_file"
     case importAccount = "import_account"
     case reimportAccount = "reimport_account"
     /// The account wizard's import file picker closed: `success` (a

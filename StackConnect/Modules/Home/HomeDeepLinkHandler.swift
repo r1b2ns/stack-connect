@@ -307,6 +307,12 @@ private struct HomeDeepLinksModifier: ViewModifier {
             // router too, which tracks where the open came from. The router
             // sets `pending`, handled once by the `onReceive` below.
             .onOpenURL { url in
+                // A `.scbackup` opened from Files, Mail or AirDrop: the
+                // backup import, not a deep link.
+                if BackupFileType.isBackup(url) {
+                    BackupImportPresenter.shared.receive(url)
+                    return
+                }
                 DeepLinkRouter.shared.open(url, source: DeepLinkSource(openedURL: url))
             }
             // An app indexed in Spotlight (`AppSpotlightIndexer`): its item

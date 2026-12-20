@@ -849,6 +849,16 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         uiState.errorMessage = nil
     }
 
+    /// A `.scexport` picked before the wizard opened (the backup import
+    /// found one): set once, without a `pick_import_file` (no picker here).
+    func preselectImportFile(_ url: URL) {
+        guard uiState.method == .scexportFile, uiState.importFile.fileURL == nil,
+              Self.isSupportedImportFile(url) else { return }
+        uiState.importFile.fileURL = url
+        uiState.importFile.fileName = url.lastPathComponent
+        uiState.importFile.fileAccountName = nil
+    }
+
     func importFilePickerCancelled() {
         guard uiState.method == .scexportFile else { return }
         analytics.track(.action(.pickImportFile, on: .accountWizardCredentials, result: .cancelled))

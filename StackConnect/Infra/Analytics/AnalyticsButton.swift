@@ -545,6 +545,25 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Backup export's missing credentials alert: open the account to
     /// connect it again.
     case reconnectAccount = "reconnect_account"
+    /// Settings › Backup: the Import backup row.
+    case importBackup = "import_backup"
+    /// Backup import: "Choose File" (the file picker).
+    case chooseBackupFile = "choose_backup_file"
+    /// Backup import: "Open" on the password screen.
+    case openBackup = "open_backup"
+    /// Backup import: "Another File" (wrong password, forgot password).
+    case anotherBackupFile = "another_backup_file"
+    /// Backup import: "Forgot Password".
+    case forgotBackupPassword = "forgot_backup_password"
+    /// Backup import: "Connect Accounts Manually" (forgot password sheet).
+    case connectAccountsManually = "connect_accounts_manually"
+    /// Backup import: a `.scexport` was picked, "Import the Account".
+    case importAccountFile = "import_account_file"
+    /// Backup import: a newer backup, "Open the App Store".
+    case openAppStore = "open_app_store"
+    /// Backup import preview: Replace / Keep both / Skip of an account
+    /// already here (`choice`).
+    case backupConflictChoice = "backup_conflict_choice"
     case copyPassword = "copy_password"
     /// Settings › Accounts › an account: opens Credentials (the Keychain item).
     case accountCredentials = "account_credentials"

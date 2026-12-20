@@ -36,6 +36,9 @@ enum AnalyticsErrorCategory: String, CaseIterable, Sendable {
     /// Import only: unreadable, not a `.scexport`, unsupported version, or a
     /// payload with missing / invalid fields or credentials.
     case invalidFile = "invalid_file"
+    /// Backup import only: the file was written by a newer version of the
+    /// app (its schema is not readable here).
+    case unsupportedVersion = "unsupported_version"
     /// Everything was valid, but saving the account locally failed.
     case storage = "storage"
     /// "Sign in with Google" completed, but a scope the step needs was left
