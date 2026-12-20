@@ -19,8 +19,19 @@ protocol CodePullRequestMergeViewModelProtocol: ObservableObject {
     func setMessage(_ message: String)
     /// "Delete branch" switched (tracked).
     func setDeleteSourceBranch(_ delete: Bool)
-    /// Merge (tracked). A failure keeps the sheet and its fields.
+    /// "Merge without waiting for requirements to be met" switched (only
+    /// where offered).
+    func setBypassRules(_ bypass: Bool)
+    /// Azure DevOps: the reason to bypass the policies.
+    func setBypassReason(_ reason: String)
+    /// Merge (tracked). With the bypass on, asks for a confirmation first
+    /// (`sheet.isConfirmingBypass`). A failure keeps the sheet and its
+    /// fields.
     func merge() async
+    /// The bypass confirmation's Merge: merges bypassing the rules.
+    func confirmBypassMerge() async
+    /// The bypass confirmation closed without merging.
+    func cancelBypassConfirmation()
     /// The alert's Reload (the head moved): the pull request read again.
     func reloadAfterHeadChange() async
     func dismissError()
@@ -85,6 +96,7 @@ final class CodePullRequestMergeViewModel: CodePullRequestMergeViewModelProtocol
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
     private let accessCache: CodeHostWriteAccessCache
+    private let bypassSupport: CodeMergeBypassSupport
     private let notificationCenter: NotificationCenter
     private var writer: (any CodePullRequestWriting)?
 
@@ -98,6 +110,7 @@ final class CodePullRequestMergeViewModel: CodePullRequestMergeViewModelProtocol
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
         accessCache: CodeHostWriteAccessCache? = nil,
+        bypassSupport: CodeMergeBypassSupport? = nil,
         notificationCenter: NotificationCenter = .default
     ) {
         self.uiState = CodePullRequestMergeUiState(repository: repository, account: account, detail: detail)
@@ -105,7 +118,9 @@ final class CodePullRequestMergeViewModel: CodePullRequestMergeViewModelProtocol
         self.analytics = analytics
         self.providers = providers ?? BackendEnvironment.codeHostProviders
         self.accessCache = accessCache ?? .pullRequests
+        self.bypassSupport = bypassSupport ?? .shared
         self.notificationCenter = notificationCenter
+        uiState.isBypassUnsupported = self.bypassSupport.isUnsupported(accountId: account.id)
     }
 
     // MARK: - Detail updates
@@ -116,6 +131,10 @@ final class CodePullRequestMergeViewModel: CodePullRequestMergeViewModelProtocol
         uiState.detail = detail
         if !uiState.methods.contains(uiState.sheet.method), let method = detail.preferredMergeMethod {
             applyMethod(method)
+        }
+        if !uiState.offersBypass {
+            uiState.sheet.bypassRules = false
+            uiState.sheet.isConfirmingBypass = false
         }
     }
 
@@ -132,6 +151,9 @@ final class CodePullRequestMergeViewModel: CodePullRequestMergeViewModelProtocol
     func present() async {
         guard uiState.canShowMerge, !uiState.sheet.isPresented else { return }
         analytics.track(.buttonTap(.merge, on: .codePullRequestDetail))
+        // The bypass is never remembered: off each time the sheet opens.
+        uiState.sheet.bypassRules = false
+        uiState.sheet.isConfirmingBypass = false
         uiState.sheet.isPresented = true
         await loadWriteAccess()
     }
@@ -183,15 +205,49 @@ final class CodePullRequestMergeViewModel: CodePullRequestMergeViewModelProtocol
         analytics.track(.buttonTap(.deleteBranch, on: Self.screen, parameters: [AnalyticsParameterKey.enabled: .bool(delete)]))
     }
 
+    func setBypassRules(_ bypass: Bool) {
+        guard bypass != uiState.sheet.bypassRules, uiState.offersBypass || !bypass, !uiState.sheet.isMerging,
+              uiState.sheet.result == nil else { return }
+        uiState.sheet.bypassRules = bypass
+    }
+
+    func setBypassReason(_ reason: String) {
+        guard reason != uiState.sheet.bypassReason, !uiState.sheet.isMerging else { return }
+        uiState.sheet.bypassReason = reason
+    }
+
     // MARK: - Merge
 
     func merge() async {
         guard uiState.sheet.isPresented, uiState.canMerge else { return }
+        if uiState.isBypassing {
+            uiState.sheet.isConfirmingBypass = true
+            return
+        }
+        await performMerge()
+    }
+
+    /// Doesn't read `isConfirmingBypass`: the dialog may clear it (through
+    /// `cancelBypassConfirmation`) before its button's action runs.
+    func confirmBypassMerge() async {
+        uiState.sheet.isConfirmingBypass = false
+        guard uiState.sheet.isPresented, uiState.isBypassing, uiState.canMerge else { return }
+        await performMerge()
+    }
+
+    func cancelBypassConfirmation() {
+        uiState.sheet.isConfirmingBypass = false
+    }
+
+    private func performMerge() async {
         let options = uiState.options
         let methodValue = AnalyticsValue.string(options.method.analyticsValue)
-        analytics.track(.buttonTap(.confirmMerge, on: Self.screen, parameters: [AnalyticsParameterKey.method: methodValue]))
+        let bypassValue = AnalyticsValue.bool(options.bypassRules)
+        analytics.track(.buttonTap(.confirmMerge, on: Self.screen, parameters: [AnalyticsParameterKey.method: methodValue,
+                                                                                 AnalyticsParameterKey.bypass: bypassValue]))
         var parameters: [String: AnalyticsValue] = [AnalyticsParameterKey.kind: .string(uiState.host.providerType.rawValue)]
         parameters[AnalyticsParameterKey.method] = methodValue
+        parameters[AnalyticsParameterKey.bypass] = bypassValue
         if isKnownReadOnly {
             Log.print.info("[CodeMerge] Read-only token: sheet before the merge")
             track(failure: AnalyticsFailure(category: .forbidden, errorCode: "read_only"), parameters: parameters)
@@ -220,7 +276,7 @@ final class CodePullRequestMergeViewModel: CodePullRequestMergeViewModelProtocol
         uiState.sheet.result = CodeMergeResult(number: detail.number, host: repository.host, targetBranch: detail.targetBranch,
                                                sourceBranch: detail.sourceBranch, deletedSourceBranch: options.deleteSourceBranch)
         analytics.track(.action(.mergePullRequest, on: Self.screen, result: .success, parameters: parameters))
-        Log.print.info("[CodeMerge] Merged on \(repository.host.rawValue, privacy: .public)")
+        Log.print.info("[CodeMerge] Merged on \(repository.host.rawValue, privacy: .public) (bypass: \(options.bypassRules, privacy: .public))")
         notificationCenter.post(name: .codePullRequestMerged, object: CodePullRequestMergedEvent(
             accountId: uiState.account.id, repositoryId: repository.id, number: detail.number
         ))
@@ -247,6 +303,18 @@ final class CodePullRequestMergeViewModel: CodePullRequestMergeViewModelProtocol
             Log.print.error("[CodeMerge] Merge refused: \(writeError.category, privacy: .public)")
             uiState.sheet.errorMessage = CodeMergeCopy.message(for: writeError, host: host)
             uiState.sheet.offersReload = writeError == .headChanged
+            switch writeError {
+            case .bypassUnsupported:
+                bypassSupport.markUnsupported(accountId: uiState.account.id)
+                uiState.isBypassUnsupported = true
+                uiState.sheet.bypassRules = false
+            case .mergeStillProcessing, .mergeQueued:
+                // The host took it: the pull request is read again to show
+                // where it stands.
+                mergeRefresh = Task { [weak self] in await self?.onReloadPullRequest?() }
+            default:
+                break
+            }
             return
         }
         let codeHostError = CodeHostError.from(error)
@@ -313,5 +381,28 @@ final class CodePullRequestMergeViewModel: CodePullRequestMergeViewModelProtocol
         if let writer { return writer }
         writer = providers.makePullRequestWriter(for: uiState.account, keychain: keychain)
         return writer
+    }
+}
+
+// MARK: - Bypass support
+
+/// The accounts whose server can't merge bypassing the rules (a 404 on
+/// GitHub's asynchronous merge), for this session: the merge sheet stops
+/// offering the bypass for them.
+final class CodeMergeBypassSupport: @unchecked Sendable {
+
+    static let shared = CodeMergeBypassSupport()
+
+    private let lock = NSLock()
+    private var unsupported: Set<String> = []
+
+    init() {}
+
+    func markUnsupported(accountId: String) {
+        lock.withLock { _ = unsupported.insert(accountId) }
+    }
+
+    func isUnsupported(accountId: String) -> Bool {
+        lock.withLock { unsupported.contains(accountId) }
     }
 }

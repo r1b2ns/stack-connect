@@ -43,6 +43,9 @@ enum AnalyticsParameterKey {
     /// Pull request reviews: the merge method (`merge`, `squash`, `rebase`,
     /// `rebase_merge`, `fast_forward`).
     static let method = "method"
+    /// Pull request merges: the merge bypassed the branch rules / policies
+    /// (`true`) or not (`false`).
+    static let bypass = "bypass"
     /// Repository Settings: which setting changed (a fixed name, never a
     /// value).
     static let setting = "setting"

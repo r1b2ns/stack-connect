@@ -174,6 +174,39 @@ struct CodePullRequestMergeability: Codable, Hashable, Sendable {
     var isBlocked: Bool { !blocks.isEmpty }
     /// Known to be mergeable.
     var canMerge: Bool { !isUnknown && blocks.isEmpty }
+
+    /// Blocked, and every block is one a bypass of the branch rules skips
+    /// on `host` (`CodePullRequestMergeBlock.isBypassable(on:)`).
+    func isBypassable(on host: CodeHostKind) -> Bool {
+        isBlocked && blocks.allSatisfy { $0.isBypassable(on: host) }
+    }
+}
+
+extension CodePullRequestMergeBlock {
+
+    /// A requirement the branch rules set, which a viewer allowed to bypass
+    /// them can merge without: checks, approvals, change requests, an
+    /// out-of-date branch (GitHub rulesets / branch protection), policies
+    /// and comment requirements (Azure DevOps). Conflicts, a draft and a
+    /// closed pull request never are; GitLab has no bypass.
+    func isBypassable(on host: CodeHostKind) -> Bool {
+        switch (self, host) {
+        case (.notOpen, _), (.draft, _), (.conflicts, _), (_, .gitlab):
+            return false
+        case (.checksFailing, _), (.checksPending, _), (.approvalsMissing, _), (.changesRequested, _):
+            return true
+        case (.behindTarget, .github):
+            return true
+        case (.unresolvedThreads, .azureDevOps), (.policy, .azureDevOps):
+            return true
+        case (.other(let code), .github):
+            return code == "blocked"
+        case (.other(let code), .azureDevOps):
+            return code == "rejectedByPolicy"
+        default:
+            return false
+        }
+    }
 }
 
 /// One pull / merge request in full: what the detail screen's header,
@@ -230,8 +263,31 @@ struct CodePullRequestDetail: Codable, Identifiable, Hashable, Sendable {
     /// GitHub: the source branch lives in a fork (its branch is never
     /// deleted by the app).
     var isFromFork: Bool = false
+    /// GitHub: the viewer may merge without waiting for the branch rules
+    /// (`viewerCanMergeAsAdmin`, or a ruleset they can bypass). Worked out
+    /// only for a blocked pull request, best effort. Optional so a detail
+    /// cached before it existed still decodes; read
+    /// `viewerCanBypassMergeRules`.
+    var bypassesMergeRules: Bool? = nil
 
     var id: Int { number }
+
+    /// The viewer may bypass the branch rules (GitHub; `false` when unknown).
+    var viewerCanBypassMergeRules: Bool { bypassesMergeRules == true }
+
+    /// The merge sheet may offer "merge without waiting for requirements":
+    /// open, blocked only by requirements a bypass skips (never conflicts or
+    /// a draft) and the host lets the viewer try. GitHub: when the viewer
+    /// may bypass; Azure DevOps: always (the "Bypass policies" permission
+    /// can't be read up front, the host refuses without it); GitLab: never.
+    func offersMergeBypass(on host: CodeHostKind) -> Bool {
+        guard state == .open, mergeability.isBypassable(on: host) else { return false }
+        switch host {
+        case .github:      return viewerCanBypassMergeRules
+        case .azureDevOps: return true
+        case .gitlab:      return false
+        }
+    }
 
     var isDraft: Bool { state == .draft }
 
@@ -627,13 +683,27 @@ struct CodeMergeOptions: Hashable, Sendable {
     /// The head the user saw: the host refuses the merge when the branch
     /// moved since (`CodePullRequestWriteError.headChanged`).
     var expectedHeadSHA: String?
+    /// Merge without waiting for the branch rules (GitHub `bypass_rules`
+    /// through the asynchronous merge, Azure DevOps `bypassPolicy`). Only
+    /// sent when the sheet's switch is on.
+    var bypassRules: Bool
+    /// Azure DevOps `bypassReason` (required there when bypassing).
+    var bypassReason: String?
 
-    init(method: CodeMergeMethod, title: String? = nil, message: String? = nil, deleteSourceBranch: Bool, expectedHeadSHA: String?) {
+    init(method: CodeMergeMethod, title: String? = nil, message: String? = nil, deleteSourceBranch: Bool, expectedHeadSHA: String?,
+         bypassRules: Bool = false, bypassReason: String? = nil) {
         self.method = method
         self.title = title
         self.message = message
         self.deleteSourceBranch = deleteSourceBranch
         self.expectedHeadSHA = expectedHeadSHA
+        self.bypassRules = bypassRules
+        self.bypassReason = bypassReason
+    }
+
+    /// `bypassReason` without surrounding blanks; `nil` when blank.
+    var trimmedBypassReason: String? {
+        bypassReason.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// `title` without blanks; `nil` when blank.

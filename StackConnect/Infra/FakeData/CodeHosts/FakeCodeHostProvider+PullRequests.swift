@@ -101,8 +101,9 @@ extension FakeCodeHostProvider: CodePullRequestReading, CodePullRequestWriting {
                                                       viewer: Self.user(for: host)).comments[0]
     }
 
-    /// Refused like a host: a known block, a method the repository doesn't
-    /// allow, a head that moved. Else merged for the session.
+    /// Refused like a host: a known block (unless bypassed where the host
+    /// offers it), a method the repository doesn't allow, a head that
+    /// moved. Else merged for the session.
     func merge(_ pullRequest: CodePullRequestDetail, options: CodeMergeOptions, in repository: CodeRepository) async throws {
         try requireReviewWrite(repository)
         let detail = try await pullRequestDetail(number: pullRequest.number, in: repository, viewer: nil)
@@ -110,7 +111,14 @@ extension FakeCodeHostProvider: CodePullRequestReading, CodePullRequestWriting {
         guard detail.allowedMergeMethods.contains(options.method) else {
             throw CodePullRequestWriteError.actionRejected(hostMessage: "This merge method isn't allowed in this repository.")
         }
-        guard !detail.mergeability.isBlocked else {
+        if options.bypassRules {
+            guard detail.offersMergeBypass(on: host) else {
+                throw CodePullRequestWriteError.actionRejected(hostMessage: "You can't bypass the rules of this branch.")
+            }
+            if host == .azureDevOps && options.trimmedBypassReason == nil {
+                throw CodePullRequestWriteError.actionRejected(hostMessage: "A reason is required to bypass policies.")
+            }
+        } else if detail.mergeability.isBlocked {
             throw CodePullRequestWriteError.actionRejected(hostMessage: "This pull request can't be merged yet.")
         }
         await FakeReviewStore.shared.recordMerge(options, key: key(pullRequest.number, repository))

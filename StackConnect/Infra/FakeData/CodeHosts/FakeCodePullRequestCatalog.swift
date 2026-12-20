@@ -9,8 +9,8 @@ import Foundation
 ///
 /// - #48 "feat(code): select tags like branches" by ana-lima: your review
 ///   pending, diego-s approved, marina-k requested changes; UI Tests failed
-///   (merge blocked); 4 files (+35 −3) and a 2-comment thread on
-///   `CodeTagsView.swift` line 42;
+///   (merge blocked; on GitHub you may bypass the rules); 4 files (+35 −3)
+///   and a 2-comment thread on `CodeTagsView.swift` line 42;
 ///
 /// Every story pull request's checks are runs of its own head commit
 /// (`Check`, added to the repository's runs): the checks card opens them,
@@ -314,6 +314,12 @@ enum FakeCodePullRequestCatalog {
                 checkRuns: [Check(number: 481, name: "UI Tests", workflowId: "wf-ui", status: .failed, minutes: 14),
                             Check(number: 482, name: "Lint", workflowId: "wf-lint", status: .succeeded, minutes: 2)],
                 mergeability: .blocked([.checksFailing, .changesRequested]))
+            if host == .github {
+                // You may bypass this branch's rules: the merge sheet offers
+                // "merge without waiting for requirements" (Azure DevOps
+                // offers it on any policy-blocked pull request).
+                reviews[FakeCodePullRequestCatalog.tagsPullRequest]?.detail.bypassesMergeRules = true
+            }
 
             add(FakeCodePullRequestCatalog.ownApprovedPullRequest, title: "fix(today): pull request card opens the detail", author: me.login,
                 hoursAgo: 5, source: "fix/today-pr-card",

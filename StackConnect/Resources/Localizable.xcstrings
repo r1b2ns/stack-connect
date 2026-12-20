@@ -3499,6 +3499,1341 @@
         }
       }
     },
+    "code.merge.bypass.alert.message" : {
+      "comment" : "Pull request merge sheet, GitHub: confirmation before bypassing the branch rules. Arguments: the pull request's reference (e.g. #47), the target branch.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wird in %2$@ gemergt, obwohl die Anforderungen nicht erfüllt sind. GitHub protokolliert diese Umgehung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ will be merged into %2$@ although its requirements aren't met. GitHub records this bypass."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ se fusionará en %2$@ aunque no cumpla los requisitos. GitHub registra esta omisión."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ se fusionará en %2$@ aunque no cumpla los requisitos. GitHub registra esta omisión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sera fusionnée dans %2$@ bien que ses exigences ne soient pas remplies. GitHub consigne ce contournement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ verrà unita in %2$@ anche se i requisiti non sono soddisfatti. GitHub registra questo aggiramento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は要件を満たしていませんが %2$@ にマージされます。GitHub はこのバイパスを記録します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@은(는) 요구 사항을 충족하지 않았지만 %2$@에 병합됩니다. GitHub는 이 우회를 기록합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wordt in %2$@ gemergd, hoewel niet aan de vereisten is voldaan. GitHub legt dit omzeilen vast."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ vai entrar em %2$@ mesmo sem atender aos requisitos. O GitHub registra este bypass."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ será integrado em %2$@ mesmo sem cumprir os requisitos. O GitHub regista este bypass."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ будет слит в %2$@, хотя требования не выполнены. GitHub записывает этот обход."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ mergas till %2$@ trots att kraven inte är uppfyllda. GitHub loggar kringgåendet."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 雖未符合要求，仍會合併到 %2$@。GitHub 會記錄此次略過。"
+          }
+        }
+      }
+    },
+    "code.merge.bypass.alert.message.azure" : {
+      "comment" : "Pull request merge sheet, Azure DevOps: confirmation before bypassing the branch policies. Arguments: the pull request's reference (e.g. !47), the target branch.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wird in %2$@ abgeschlossen, obwohl die Richtlinien nicht erfüllt sind. Azure DevOps vermerkt diese Umgehung mit deiner Begründung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ will be completed into %2$@ although its policies aren't met. Azure DevOps records this bypass with your reason."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ se completará en %2$@ aunque no cumpla las directivas. Azure DevOps registra esta omisión con tu motivo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ se completará en %2$@ aunque no cumpla las directivas. Azure DevOps registra esta omisión con tu motivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sera terminée dans %2$@ bien que ses stratégies ne soient pas respectées. Azure DevOps consigne ce contournement avec votre motif."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ verrà completata in %2$@ anche se i criteri non sono soddisfatti. Azure DevOps registra questo aggiramento con il tuo motivo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ はポリシーを満たしていませんが %2$@ に完了されます。Azure DevOps はこのバイパスを理由とともに記録します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@은(는) 정책을 충족하지 않았지만 %2$@에 완료됩니다. Azure DevOps는 이 우회를 사유와 함께 기록합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wordt in %2$@ voltooid, hoewel niet aan het beleid is voldaan. Azure DevOps legt dit omzeilen met je reden vast."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ será concluído em %2$@ mesmo sem atender às políticas. O Azure DevOps registra este bypass com o seu motivo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ será concluído em %2$@ mesmo sem cumprir as políticas. O Azure DevOps regista este bypass com o seu motivo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ будет завершён в %2$@, хотя политики не выполнены. Azure DevOps записывает этот обход с вашей причиной."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ slutförs till %2$@ trots att policyerna inte är uppfyllda. Azure DevOps loggar kringgåendet med ditt skäl."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 雖未符合原則，仍會完成並併入 %2$@。Azure DevOps 會連同你的理由記錄此次略過。"
+          }
+        }
+      }
+    },
+    "code.merge.bypass.alert.title" : {
+      "comment" : "Pull request merge sheet, GitHub: title of the confirmation before merging while bypassing the branch rules.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regeln umgehen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bypass the rules?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Omitir las reglas?"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Omitir las reglas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contourner les règles ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorare le regole?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ルールをバイパスしますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "규칙을 우회할까요?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regels omzeilen?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorar as regras?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorar as regras?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обойти правила?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kringgå reglerna?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要略過規則嗎？"
+          }
+        }
+      }
+    },
+    "code.merge.bypass.alert.title.azure" : {
+      "comment" : "Pull request merge sheet, Azure DevOps: title of the confirmation before completing while bypassing the branch policies.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtlinien umgehen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bypass the policies?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Omitir las directivas?"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Omitir las directivas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contourner les stratégies ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorare i criteri?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポリシーをバイパスしますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정책을 우회할까요?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beleid omzeilen?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorar as políticas?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorar as políticas?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обойти политики?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kringgå policyerna?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要略過原則嗎？"
+          }
+        }
+      }
+    },
+    "code.merge.bypass.confirm" : {
+      "comment" : "Pull request merge sheet, GitHub: the merge button once the bypass switch is on.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mergen und Regeln umgehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge, Bypassing Rules"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionar omitiendo las reglas"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionar omitiendo las reglas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionner en contournant les règles"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unisci ignorando le regole"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ルールをバイパスしてマージ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "규칙을 우회하여 병합"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mergen en regels omzeilen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fazer merge ignorando regras"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fazer merge ignorando regras"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слить в обход правил"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merga och kringgå regler"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "略過規則並合併"
+          }
+        }
+      }
+    },
+    "code.merge.bypass.confirm.azure" : {
+      "comment" : "Pull request merge sheet, Azure DevOps: the confirm button once the bypass switch is on. Complete is Azure DevOps' word for merging.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abschließen und Richtlinien umgehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete, Bypassing Policies"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completar omitiendo las directivas"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completar omitiendo las directivas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminer en contournant les stratégies"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa ignorando i criteri"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポリシーをバイパスして完了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정책을 우회하여 완료"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voltooien en beleid omzeilen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir ignorando políticas"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir ignorando políticas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершить в обход политик"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slutför och kringgå policyer"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "略過原則並完成"
+          }
+        }
+      }
+    },
+    "code.merge.bypass.reason.header" : {
+      "comment" : "Pull request merge sheet, Azure DevOps: header of the field with the reason for bypassing the branch policies.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grund für die Umgehung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason for Bypassing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motivo de la omisión"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motivo de la omisión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motif du contournement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motivo dell’aggiramento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バイパスの理由"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "우회 사유"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reden om te omzeilen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motivo do bypass"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motivo do bypass"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Причина обхода"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skäl att kringgå"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "略過理由"
+          }
+        }
+      }
+    },
+    "code.merge.bypass.reason.placeholder" : {
+      "comment" : "Pull request merge sheet, Azure DevOps: placeholder of the required field with the reason for bypassing the branch policies.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Azure DevOps verlangt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Required by Azure DevOps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obligatorio en Azure DevOps"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obligatorio en Azure DevOps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exigé par Azure DevOps"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiesto da Azure DevOps"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps で必須"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps에서 필수"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verplicht in Azure DevOps"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrigatório no Azure DevOps"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrigatório no Azure DevOps"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обязательно в Azure DevOps"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krävs av Azure DevOps"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps 要求必填"
+          }
+        }
+      }
+    },
+    "code.merge.bypass.toggle" : {
+      "comment" : "Pull request merge sheet, GitHub: switch merging even though the branch rules (checks, approvals) aren't met. Shown in red: it overrides the repository's rules.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mergen, ohne auf erfüllte Anforderungen zu warten (Regeln umgehen)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge without waiting for requirements to be met (bypass rules)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionar sin esperar a que se cumplan los requisitos (omitir reglas)"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionar sin esperar a que se cumplan los requisitos (omitir reglas)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionner sans attendre que les exigences soient remplies (contourner les règles)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unisci senza attendere che i requisiti siano soddisfatti (ignora le regole)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要件を満たすのを待たずにマージ（ルールをバイパス）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요구 사항 충족을 기다리지 않고 병합(규칙 우회)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mergen zonder te wachten tot aan de vereisten is voldaan (regels omzeilen)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fazer merge sem esperar os requisitos serem atendidos (ignorar regras)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fazer merge sem esperar que os requisitos sejam cumpridos (ignorar regras)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слить, не дожидаясь выполнения требований (обойти правила)"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merga utan att vänta på att kraven uppfylls (kringgå regler)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不等待符合要求即合併（略過規則）"
+          }
+        }
+      }
+    },
+    "code.merge.bypass.toggle.azure" : {
+      "comment" : "Pull request merge sheet, Azure DevOps: switch completing the pull request even though its branch policies aren't met. Shown in red: it overrides the repository's rules.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abschließen, ohne auf erfüllte Richtlinien zu warten (Richtlinien umgehen)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete without waiting for policies to be met (bypass policies)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completar sin esperar a que se cumplan las directivas (omitir directivas)"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completar sin esperar a que se cumplan las directivas (omitir directivas)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminer sans attendre que les stratégies soient respectées (contourner les stratégies)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa senza attendere che i criteri siano soddisfatti (ignora i criteri)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポリシーを満たすのを待たずに完了（ポリシーをバイパス）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정책 충족을 기다리지 않고 완료(정책 우회)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voltooien zonder te wachten tot aan het beleid is voldaan (beleid omzeilen)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir sem esperar as políticas serem atendidas (ignorar políticas)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir sem esperar que as políticas sejam cumpridas (ignorar políticas)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершить, не дожидаясь выполнения политик (обойти политики)"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slutför utan att vänta på att policyerna uppfylls (kringgå policyer)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不等待符合原則即完成（略過原則）"
+          }
+        }
+      }
+    },
+    "code.merge.bypass.warning" : {
+      "comment" : "Pull request merge sheet, GitHub: warning once the bypass switch is on. The unmet requirements (checks, approvals) are listed above it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die oben markierten Anforderungen werden ignoriert. GitHub protokolliert die Umgehung im Audit-Log des Repositorys."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The requirements marked above will be ignored. GitHub records the bypass in the repository's audit log."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ignorarán los requisitos marcados arriba. GitHub registra la omisión en el registro de auditoría del repositorio."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ignorarán los requisitos marcados arriba. GitHub registra la omisión en el registro de auditoría del repositorio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les exigences signalées ci-dessus seront ignorées. GitHub consigne le contournement dans le journal d’audit du dépôt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I requisiti indicati sopra verranno ignorati. GitHub registra l’aggiramento nel registro di controllo del repository."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上に示した要件は無視されます。GitHub はこのバイパスをリポジトリの監査ログに記録します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위에 표시된 요구 사항은 무시됩니다. GitHub는 우회를 저장소의 감사 로그에 기록합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De hierboven gemarkeerde vereisten worden genegeerd. GitHub legt het omzeilen vast in het auditlogboek van de repository."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os requisitos marcados acima serão ignorados. O GitHub registra o bypass no log de auditoria do repositório."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os requisitos assinalados acima serão ignorados. O GitHub regista o bypass no registo de auditoria do repositório."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отмеченные выше требования будут проигнорированы. GitHub записывает обход в журнал аудита репозитория."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kraven som markerats ovan ignoreras. GitHub loggar kringgåendet i repots granskningslogg."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上方標示的要求將被忽略。GitHub 會將此次略過記錄在儲存庫的稽核記錄中。"
+          }
+        }
+      }
+    },
+    "code.merge.bypass.warning.azure" : {
+      "comment" : "Pull request merge sheet, Azure DevOps: warning once the bypass switch is on. The blocked policies are listed above it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die oben markierten Richtlinien werden ignoriert. Azure DevOps vermerkt die Umgehung und deine Begründung im Pull Request."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The policies marked above will be ignored. Azure DevOps records the bypass and your reason on the pull request."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ignorarán las directivas marcadas arriba. Azure DevOps registra la omisión y tu motivo en la pull request."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ignorarán las directivas marcadas arriba. Azure DevOps registra la omisión y tu motivo en la pull request."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les stratégies signalées ci-dessus seront ignorées. Azure DevOps consigne le contournement et votre motif dans la pull request."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I criteri indicati sopra verranno ignorati. Azure DevOps registra l’aggiramento e il tuo motivo nella pull request."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上に示したポリシーは無視されます。Azure DevOps はこのバイパスと理由をプルリクエストに記録します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위에 표시된 정책은 무시됩니다. Azure DevOps는 우회와 사유를 풀 리퀘스트에 기록합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het hierboven gemarkeerde beleid wordt genegeerd. Azure DevOps legt het omzeilen en je reden vast in de pull request."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As políticas marcadas acima serão ignoradas. O Azure DevOps registra o bypass e o seu motivo no pull request."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As políticas assinaladas acima serão ignoradas. O Azure DevOps regista o bypass e o seu motivo no pull request."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отмеченные выше политики будут проигнорированы. Azure DevOps записывает обход и вашу причину в пул-реквест."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Policyerna som markerats ovan ignoreras. Azure DevOps loggar kringgåendet och ditt skäl i pull-requesten."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上方標示的原則將被忽略。Azure DevOps 會將此次略過及你的理由記錄在提取要求中。"
+          }
+        }
+      }
+    },
+    "code.merge.error.bypassUnsupported" : {
+      "comment" : "Pull request merge sheet, GitHub Enterprise Server: the server has no merge that bypasses the branch rules; nothing was merged.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Server kann nicht mit Umgehung der Regeln mergen. Es wurde nichts gemergt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server can't merge while bypassing the rules. Nothing was merged."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servidor no puede fusionar omitiendo las reglas. No se fusionó nada."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servidor no puede fusionar omitiendo las reglas. No se fusionó nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce serveur ne peut pas fusionner en contournant les règles. Rien n’a été fusionné."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo server non può unire ignorando le regole. Non è stato unito nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーはルールをバイパスしたマージに対応していません。何もマージされていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버는 규칙을 우회하여 병합할 수 없습니다. 아무것도 병합되지 않았습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze server kan niet mergen met het omzeilen van regels. Er is niets gemergd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servidor não faz merge ignorando as regras. Nada foi mergeado."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servidor não faz merge ignorando as regras. Nada foi integrado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот сервер не умеет сливать в обход правил. Ничего не слито."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här servern kan inte merga och kringgå reglerna. Inget mergades."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此伺服器無法略過規則進行合併。未合併任何內容。"
+          }
+        }
+      }
+    },
+    "code.merge.error.queued" : {
+      "comment" : "Pull request merge sheet: the host put the pull request in its merge queue instead of merging it now. The placeholder is the host name, e.g. GitHub.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat den Pull Request zur Merge-Warteschlange hinzugefügt. Er wird gemergt, sobald er an der Reihe ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ added the pull request to the merge queue. It merges once the queue reaches it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ añadió la pull request a la cola de fusión. Se fusionará cuando le llegue el turno."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ agregó la pull request a la cola de fusión. Se fusionará cuando le llegue el turno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a ajouté la pull request à la file de fusion. Elle sera fusionnée à son tour."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ha aggiunto la pull request alla coda di unione. Verrà unita quando arriva il suo turno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ がプルリクエストをマージキューに追加しました。順番が来るとマージされます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 풀 리퀘스트를 병합 대기열에 추가했습니다. 차례가 되면 병합됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ heeft de pull request aan de merge-wachtrij toegevoegd. Die wordt gemergd zodra die aan de beurt is."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ colocou o pull request na fila de merge. O merge acontece quando chegar a vez dele."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ colocou o pull request na fila de merge. O merge acontece quando chegar a sua vez."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ добавил пул-реквест в очередь слияния. Он будет слит, когда подойдёт очередь."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lade till pull-requesten i merge-kön. Den mergas när det är dess tur."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已將提取要求加入合併佇列。輪到時就會合併。"
+          }
+        }
+      }
+    },
+    "code.merge.error.stillProcessing" : {
+      "comment" : "Pull request merge sheet: the host accepted the merge but hadn't finished it yet. The placeholder is the host name, e.g. GitHub.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ verarbeitet den Merge noch. Der Pull Request wird aktualisiert, sobald er fertig ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is still processing the merge. The pull request updates once it finishes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sigue procesando la fusión. La pull request se actualizará cuando termine."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sigue procesando la fusión. La pull request se actualizará cuando termine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ traite encore la fusion. La pull request se met à jour une fois terminée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sta ancora elaborando l’unione. La pull request si aggiorna al termine."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ はまだマージを処理中です。完了するとプルリクエストが更新されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 아직 병합을 처리하고 있습니다. 완료되면 풀 리퀘스트가 업데이트됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ verwerkt de merge nog. De pull request wordt bijgewerkt zodra die klaar is."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ ainda está processando o merge. O pull request atualiza quando terminar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ ainda está a processar o merge. O pull request atualiza quando terminar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ещё обрабатывает слияние. Пул-реквест обновится, когда оно завершится."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bearbetar fortfarande mergen. Pull-requesten uppdateras när den är klar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 仍在處理合併。完成後提取要求就會更新。"
+          }
+        }
+      }
+    },
     "pinItem.action.pin" : {
       "comment" : "Button (toolbar toggle, swipe action, menu item, row button) that pins an app, repository, project, flag or report to the top of its list, in the Pinned section.",
       "localizations" : {

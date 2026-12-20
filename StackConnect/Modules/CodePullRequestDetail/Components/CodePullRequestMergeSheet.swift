@@ -58,7 +58,8 @@ extension View {
 /// Conflicts, Up to date, and any other block), the merge method the
 /// repository allows with its help, the commit title / message where the
 /// host takes one, "Delete Branch", the reason Merge is off, and Merge
-/// (purple). A failure keeps everything; "This token only reads" opens over
+/// (purple). Where the host lets the viewer bypass the requirements, a red
+/// switch merges without them (red Merge, confirmed first). A failure keeps everything; "This token only reads" opens over
 /// it; once merged, "Pull Request #47 Merged" with "Back to Pull Requests".
 struct CodePullRequestMergeSheet<ViewModel: CodePullRequestMergeViewModelProtocol>: View {
 
@@ -127,6 +128,9 @@ struct CodePullRequestMergeSheet<ViewModel: CodePullRequestMergeViewModelProtoco
     private func buildForm() -> some View {
         Form {
             buildReadinessSection()
+            if state.offersBypass {
+                buildBypassSection()
+            }
             buildMethodSection()
             if state.takesMessage {
                 buildCommitSection()
@@ -150,6 +154,34 @@ struct CodePullRequestMergeSheet<ViewModel: CodePullRequestMergeViewModelProtoco
                 StackChecklistRow(title: copy.title, detail: copy.detail, mark: Self.mark(item.mark),
                                   markLabel: CodeMergeCopy.markLabel(item.mark))
                     .accessibilityIdentifier("codeMerge.sheet.ready.\(Self.identifier(of: item.kind))")
+            }
+        }
+    }
+
+    /// "Merge without waiting for requirements to be met" (red), its
+    /// warning once on and, on Azure DevOps, the required reason.
+    @ViewBuilder
+    private func buildBypassSection() -> some View {
+        Section {
+            StackToggleRow(icon: "exclamationmark.shield.fill", iconColor: .red, title: CodeMergeCopy.bypassToggle(host),
+                           isOn: Binding(get: { sheet.bypassRules }, set: { viewModel.setBypassRules($0) }))
+                .tint(.red)
+                .accessibilityIdentifier("codeMerge.sheet.bypass")
+            if state.isBypassing {
+                StackNoteBox(text: CodeMergeCopy.bypassWarning(host), systemImage: "exclamationmark.triangle.fill", tint: .red)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .accessibilityIdentifier("codeMerge.sheet.bypassWarning")
+            }
+        }
+        if state.requiresBypassReason {
+            Section {
+                TextField(CodeMergeCopy.bypassReasonPlaceholder, text: Binding(get: { sheet.bypassReason }, set: { viewModel.setBypassReason($0) }),
+                          axis: .vertical)
+                    .lineLimit(1...4)
+                    .focused($isEditing)
+                    .accessibilityIdentifier("codeMerge.sheet.bypassReason")
+            } header: {
+                Text(CodeMergeCopy.bypassReasonHeader)
             }
         }
     }
@@ -237,11 +269,17 @@ struct CodePullRequestMergeSheet<ViewModel: CodePullRequestMergeViewModelProtoco
         }
     }
 
-    /// The reason Merge is off (or that the token only reads), then Merge.
+    /// The reason Merge is off (or that the token only reads), then Merge
+    /// (red while bypassing the rules, behind a confirmation).
     private func buildMergeBar() -> some View {
-        StackActionBar {
+        let isBypassing = state.isBypassing
+        let color = isBypassing ? Color.red : CodeMergePalette.fill
+        let title = isBypassing ? CodeMergeCopy.bypassConfirmTitle(host) : CodeMergeCopy.confirmTitle(sheet.method, host: host)
+        return StackActionBar {
             VStack(spacing: 8) {
-                if let reason = CodeMergeCopy.blockedReason(state.blocks, host: host, source: detail.sourceBranch, target: detail.targetBranch) {
+                if isBypassing {
+                    EmptyView()
+                } else if let reason = CodeMergeCopy.blockedReason(state.blocks, host: host, source: detail.sourceBranch, target: detail.targetBranch) {
                     StackNoteBox(text: reason)
                         .accessibilityIdentifier("codeMerge.sheet.reason")
                 } else if state.isKnownReadOnly {
@@ -252,7 +290,7 @@ struct CodePullRequestMergeSheet<ViewModel: CodePullRequestMergeViewModelProtoco
                     isEditing = false
                     Task { await viewModel.merge() }
                 } label: {
-                    StackActionButtonLabel(title: CodeMergeCopy.confirmTitle(sheet.method, host: host), color: CodeMergePalette.fill,
+                    StackActionButtonLabel(title: title, color: color,
                                            style: state.canMerge || sheet.isMerging ? .filled : .disabled)
                         .opacity(sheet.isMerging ? 0 : 1)
                         .overlay {
@@ -261,11 +299,17 @@ struct CodePullRequestMergeSheet<ViewModel: CodePullRequestMergeViewModelProtoco
                                     .tint(.white)
                             }
                         }
-                        .background(sheet.isMerging ? CodeMergePalette.fill : .clear, in: RoundedRectangle(cornerRadius: 12))
+                        .background(sheet.isMerging ? color : .clear, in: RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(StackActionButtonStyle())
                 .disabled(!state.canMerge)
                 .accessibilityIdentifier("codeMerge.sheet.merge")
+                .stackConfirmationDialog(
+                    CodeMergeCopy.bypassConfirmation(state.reference, target: detail.targetBranch, host: host),
+                    isPresented: Binding(get: { sheet.isConfirmingBypass },
+                                         set: { if !$0 { viewModel.cancelBypassConfirmation() } }),
+                    onConfirm: { Task { await viewModel.confirmBypassMerge() } }
+                )
             }
         }
     }

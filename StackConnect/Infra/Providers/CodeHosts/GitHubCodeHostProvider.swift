@@ -15,6 +15,11 @@ struct GitHubCodeHostProvider: CodeHostProviding {
     /// Waits before each look for a dispatched run when the host didn't
     /// return its id (`findDispatchedRun`); tests shorten them.
     var dispatchLookupDelays: [Duration] = [.seconds(1), .seconds(2), .seconds(3)]
+    /// Waits before each read of an asynchronous merge (a merge bypassing
+    /// the rules, `+MergeBypass`), about 30 seconds in all; tests shorten
+    /// them.
+    var mergeStatusPollDelays: [Duration] = [.seconds(1), .seconds(1), .seconds(2), .seconds(2), .seconds(3), .seconds(3),
+                                             .seconds(3), .seconds(4), .seconds(4), .seconds(4), .seconds(4)]
     /// The feed's conditional reads (`ETag`, `X-Poll-Interval`): received
     /// events and notifications (`+Feed`); tests pass their own.
     var pollingCache: CodeHostPollingCache = .shared

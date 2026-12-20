@@ -175,8 +175,10 @@ extension GitLabCodeHostProvider: CodePullRequestReading, CodePullRequestWriting
     /// `PUT /merge` with `sha` (409: the head moved), `squash`,
     /// `should_remove_source_branch` and the commit message of the merge or
     /// the squash commit. 401 (no right to merge), 405 / 406 / 422 (can't be
-    /// merged) are refusals with GitLab's message.
+    /// merged) are refusals with GitLab's message. GitLab has no bypass of
+    /// its rules: asked for one, nothing is sent.
     func merge(_ pullRequest: CodePullRequestDetail, options: CodeMergeOptions, in repository: CodeRepository) async throws {
+        guard !options.bypassRules else { throw CodePullRequestWriteError.bypassUnsupported }
         let isSquash = options.method == .squash
         let message = options.method.takesCommitMessage ? options.trimmedMessage : nil
         let body = GitLabMergeBody(
