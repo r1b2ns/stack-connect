@@ -2,8 +2,10 @@ import SwiftUI
 
 /// A Firebase screen's `GoogleAccessPrompt` as a `StackPermissionRequestView`:
 /// "Grant access" for a missing sensitive permission (Remote Config,
-/// Analytics), or "Sign in again" for an expired or revoked Google login
-/// (the provider-neutral `StackSignInAgainPromptView`).
+/// Analytics), "needs a service account key" when that permission may not
+/// be requested (`GoogleSensitiveScopePolicy`, only "Go Back"), or "Sign in
+/// again" for an expired or revoked Google login (the provider-neutral
+/// `StackSignInAgainPromptView`).
 ///
 /// `onPrimary` runs the ViewModel's resolution (`GoogleAccessRecovery`),
 /// which tracks it; `onSecondary` is the path back (tracked as `back`).
@@ -28,6 +30,17 @@ struct StackGoogleAccessPromptView: View {
                 onPrimary: onPrimary,
                 secondaryTitle: String(localized: "Go Back"),
                 onSecondary: onSecondary
+            )
+        case .serviceAccountRequired(let feature):
+            // Nothing to grant: the only action is going back.
+            StackPermissionRequestView(
+                systemImage: feature.systemImage,
+                tint: .secondary,
+                title: GoogleSensitiveScopeFeature.serviceAccountRequiredTitle,
+                message: feature.serviceAccountRequiredMessage,
+                caption: prompt.email,
+                primaryTitle: String(localized: "Go Back"),
+                onPrimary: onSecondary
             )
         case .signInRequired:
             StackSignInAgainPromptView(
@@ -85,6 +98,14 @@ private struct GoogleAccessPromptModifier: ViewModifier {
 #Preview("Permission") {
     StackGoogleAccessPromptView(
         prompt: GoogleAccessPrompt(reason: .permissionNeeded(.analytics), email: "dev@example.com"),
+        onPrimary: {},
+        onSecondary: {}
+    )
+}
+
+#Preview("Service account required") {
+    StackGoogleAccessPromptView(
+        prompt: GoogleAccessPrompt(reason: .serviceAccountRequired(.remoteConfig), email: "dev@example.com"),
         onPrimary: {},
         onSecondary: {}
     )

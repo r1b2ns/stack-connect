@@ -37,13 +37,16 @@ protocol GoogleAuthServicing: AnyObject, GoogleAccessTokenProviding {
     /// Incremental authorization (plan G3): asks the user of `loginId` for
     /// `scopes` on top of what they granted (`include_granted_scopes=true`).
     /// Phase 3 calls this from Remote Config (`cloud-platform`) and Analytics
-    /// (`analytics.readonly`).
+    /// (`analytics.readonly`). Throws `GoogleAuthError.sensitiveScopeUnavailable`
+    /// without opening Google's page when `scopes` holds a sensitive scope the
+    /// app may not request (`GoogleSensitiveScopePolicy`).
     func requestAdditionalScopes(_ scopes: [String], for loginId: String) async throws -> GoogleSignInResult
 
     /// "Sign in again" for a login whose grant expired or was revoked
     /// (`GoogleAuthError.requiresSignIn`, plan R5): opens Google's page with the
     /// login's e-mail as `login_hint`, for the scopes it had (at least the
-    /// sign-in set), and replaces that login's grant only. Throws
+    /// sign-in set, minus the sensitive ones while `GoogleSensitiveScopePolicy`
+    /// forbids them), and replaces that login's grant only. Throws
     /// `GoogleAuthError.differentAccount` when another Google account is
     /// picked: nothing is stored then.
     func reauthenticate(loginId: String) async throws -> GoogleSignInResult
@@ -87,6 +90,8 @@ final class GoogleAuthService: GoogleAuthServicing {
     private let authenticator: GoogleWebAuthenticating
     /// Which logins Google stopped accepting (read by the Home banner).
     private let status: GoogleLoginStatusTracking
+    /// Which sensitive scopes may be asked of Google (flag `googleSensitiveScopes`).
+    private let sensitiveScopes: GoogleSensitiveScopePolicy
     private let now: () -> Date
 
     private struct CachedAccessToken {
@@ -104,6 +109,7 @@ final class GoogleAuthService: GoogleAuthServicing {
         store: GoogleLoginStoring? = nil,
         authenticator: GoogleWebAuthenticating? = nil,
         status: GoogleLoginStatusTracking = GoogleLoginStatusStore.shared,
+        sensitiveScopes: GoogleSensitiveScopePolicy = GoogleSensitiveScopePolicy(),
         now: @escaping () -> Date = Date.init
     ) {
         self.configuration = configuration
@@ -111,6 +117,7 @@ final class GoogleAuthService: GoogleAuthServicing {
         self.store = store ?? GoogleLoginKeychainStore(keychain: KeychainStorable.shared)
         self.authenticator = authenticator ?? GoogleWebAuthenticator()
         self.status = status
+        self.sensitiveScopes = sensitiveScopes
         self.now = now
     }
 
@@ -124,6 +131,10 @@ final class GoogleAuthService: GoogleAuthServicing {
 
     func requestAdditionalScopes(_ scopes: [String], for loginId: String) async throws -> GoogleSignInResult {
         guard store.load(loginId: loginId) != nil else { throw GoogleAuthError.loginNotFound }
+        guard sensitiveScopes.requestableScopes(scopes).count == scopes.count else {
+            Log.print.notice("[GoogleAuth] Incremental request for a sensitive scope refused (googleSensitiveScopes OFF)")
+            throw GoogleAuthError.sensitiveScopeUnavailable
+        }
         return try await authorize(scopes: scopes, expectedLoginId: loginId)
     }
 
@@ -140,7 +151,10 @@ final class GoogleAuthService: GoogleAuthServicing {
 
         let previous = expectedLoginId.flatMap { store.load(loginId: $0) }
         // The identity scopes are always asked, so every grant carries `sub`.
-        let requested = Self.uniqued(GoogleOAuthScope.identity + scopes)
+        // Sensitive scopes only while the policy allows them (a "Sign In
+        // Again" of a login that had one included): Google's page must not
+        // list them otherwise.
+        let requested = Self.uniqued(GoogleOAuthScope.identity + sensitiveScopes.requestableScopes(scopes))
         let request = GoogleOAuthAuthorizationRequest.make(
             scopes: requested,
             includeGrantedScopes: expectedLoginId != nil,

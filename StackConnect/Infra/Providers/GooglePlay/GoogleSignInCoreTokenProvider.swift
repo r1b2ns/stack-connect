@@ -128,7 +128,7 @@ final class GoogleSignInCoreTokenProvider: AccessTokenProvider {
         case .http(let status, _):
             return GoogleSignInCoreAuthMarker.authError(.tokenError, detail: "Google refused the token request (HTTP \(status))")
         case .cancelled, .webSessionFailedToStart, .accessDenied, .callback, .differentAccount,
-             .noRefreshToken, .missingIdentity, .invalidTokenResponse:
+             .noRefreshToken, .missingIdentity, .invalidTokenResponse, .sensitiveScopeUnavailable:
             return GoogleSignInCoreAuthMarker.authError(.tokenError, detail: "Google returned no usable access token")
         }
     }

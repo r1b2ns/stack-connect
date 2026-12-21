@@ -72,7 +72,8 @@ final class GrowthMetricsViewModel: GrowthMetricsViewModelProtocol {
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         googleAuth: (any GoogleAuthServicing)? = nil,
-        adapterFactory: (any GrowthAdapterMaking)? = nil
+        adapterFactory: (any GrowthAdapterMaking)? = nil,
+        featureFlags: FeatureFlags = .shared
     ) {
         let googleAuth = googleAuth ?? GoogleAuthService.shared
         let factory = adapterFactory ?? LiveGrowthAdapterFactory(keychain: keychain, googleAuth: googleAuth)
@@ -80,7 +81,7 @@ final class GrowthMetricsViewModel: GrowthMetricsViewModelProtocol {
         self.uiState = GrowthMetricsUiState(project: project, account: account)
         self.analytics = analytics
         self.repository = GrowthRepository(storage: storage ?? SwiftDataStorable.shared)
-        self.googleAccess = GoogleAccessRecovery(account: account, keychain: keychain, auth: googleAuth, analytics: analytics, screen: .growthMetrics)
+        self.googleAccess = GoogleAccessRecovery(account: account, keychain: keychain, auth: googleAuth, sensitiveScopes: GoogleSensitiveScopePolicy(featureFlags: featureFlags), analytics: analytics, screen: .growthMetrics)
         self.keychain = keychain
         self.googleAuth = googleAuth
     }

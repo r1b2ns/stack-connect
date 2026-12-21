@@ -115,14 +115,15 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
         account: AccountModel,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        googleAuth: (any GoogleAuthServicing)? = nil
+        googleAuth: (any GoogleAuthServicing)? = nil,
+        featureFlags: FeatureFlags = .shared
     ) {
         self.uiState = RemoteConfigUiState(project: project, account: account)
         self.keychain = keychain
         self.analytics = analytics
         let googleAuth = googleAuth ?? GoogleAuthService.shared
         self.googleAuth = googleAuth
-        self.googleAccess = GoogleAccessRecovery(account: account, keychain: keychain, auth: googleAuth, analytics: analytics, screen: .remoteConfig)
+        self.googleAccess = GoogleAccessRecovery(account: account, keychain: keychain, auth: googleAuth, sensitiveScopes: GoogleSensitiveScopePolicy(featureFlags: featureFlags), analytics: analytics, screen: .remoteConfig)
     }
 
     // MARK: - Load

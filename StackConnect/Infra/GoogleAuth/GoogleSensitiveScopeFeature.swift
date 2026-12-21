@@ -52,6 +52,24 @@ enum GoogleSensitiveScopeFeature: String, CaseIterable, Sendable {
         }
     }
 
+    /// Title shown instead of "Grant Access" while the app may not ask Google
+    /// for the scope (`GoogleSensitiveScopePolicy`).
+    static var serviceAccountRequiredTitle: String {
+        String(localized: "Service Account Key Required",
+               comment: "Title of a Firebase screen (Remote Config, Analytics) of an account added with Sign in with Google, when the screen only works with a service account key.")
+    }
+
+    /// Why this screen needs a service account key (an account added with
+    /// "Sign in with Google" can't open it while the scope may not be requested).
+    var serviceAccountRequiredMessage: String {
+        switch self {
+        case .remoteConfig:
+            return String(localized: "Remote Config needs a Firebase account connected with a service account key. Accounts added with Sign in with Google can't open it.")
+        case .analytics:
+            return String(localized: "Analytics needs a Firebase account connected with a service account key. Accounts added with Sign in with Google can't open it.")
+        }
+    }
+
     /// Every explanation ends with this: what Google may show on its page.
     static var unverifiedAppNotice: String {
         String(localized: "Google may warn that it hasn't verified StackConnect yet. To continue, tap Advanced, then Go to StackConnect, and keep the permission ticked.",

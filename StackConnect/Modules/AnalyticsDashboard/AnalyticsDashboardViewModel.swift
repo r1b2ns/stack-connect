@@ -87,7 +87,8 @@ final class AnalyticsDashboardViewModel: AnalyticsDashboardViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         googleAuth: (any GoogleAuthServicing)? = nil,
         service: (any AnalyticsDashboardServicing)? = nil,
-        widgetRecorder: FirebaseAnalyticsWidgetRecording? = nil
+        widgetRecorder: FirebaseAnalyticsWidgetRecording? = nil,
+        featureFlags: FeatureFlags = .shared
     ) {
         self.uiState = AnalyticsDashboardUiState(project: project, account: account)
         self.keychain = keychain
@@ -96,7 +97,7 @@ final class AnalyticsDashboardViewModel: AnalyticsDashboardViewModelProtocol {
         self.widgetRecorderOverride = widgetRecorder
         let googleAuth = googleAuth ?? GoogleAuthService.shared
         self.googleAuth = googleAuth
-        self.googleAccess = GoogleAccessRecovery(account: account, keychain: keychain, auth: googleAuth, analytics: analytics, screen: .analyticsDashboard)
+        self.googleAccess = GoogleAccessRecovery(account: account, keychain: keychain, auth: googleAuth, sensitiveScopes: GoogleSensitiveScopePolicy(featureFlags: featureFlags), analytics: analytics, screen: .analyticsDashboard)
     }
 
     // MARK: - Load

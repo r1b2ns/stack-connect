@@ -212,8 +212,9 @@ extension AnalyticsErrorCategory {
 
     private init(googleAuthError: GoogleAuthError) {
         switch googleAuthError {
-        case .accessDenied:
-            // Blocked app, not a test user, Workspace policy, consent refused.
+        case .accessDenied, .sensitiveScopeUnavailable:
+            // Blocked app, not a test user, Workspace policy, consent refused,
+            // or a sensitive scope the app may not request.
             self = .forbidden
         case .invalidGrant, .signInExpired, .loginNotFound, .differentAccount:
             self = .invalidCredentials
