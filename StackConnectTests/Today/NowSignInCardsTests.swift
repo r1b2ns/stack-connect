@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 @testable import StackConnect
 
@@ -207,6 +208,226 @@ final class NowSignInCardsTests: XCTestCase {
         await sut.appeared()
 
         XCTAssertEqual(signIn(attentionCards(sut).first)?.namesAppleId, false)
+    }
+
+    // MARK: Sign-in vs sync error (backup restore regression)
+
+    private func failedSync(_ storage: MockPersistentStorable, accountId: String = "acc") async throws {
+        try await storage.save(
+            SyncMetadata(accountId: accountId, lastSyncedAt: F.now, lastError: "No session", appsSynced: 0),
+            id: "sync.account.\(accountId)"
+        )
+    }
+
+    /// The statuses the app really resolves, over a Keychain that holds
+    /// nothing for the account (restored from a backup: no login in it).
+    private func restoredStatusService() -> AccountStatusService {
+        let keychain = MockKeyStorable()
+        return AccountStatusService(
+            storage: MockPersistentStorable(),
+            keychain: keychain,
+            resolver: AccountStatusResolver(
+                keychain: keychain,
+                signInExpiry: ExpiredSignInResolver(
+                    keychain: keychain, appleStatus: MockAppleSessionStatus(), googleStatus: MockGoogleLoginStatus()
+                )
+            ),
+            syncFinished: Empty().eraseToAnyPublisher()
+        )
+    }
+
+    private func makeFeedSUT(storage: MockPersistentStorable, status: AccountStatusProviding) -> TodayViewModel {
+        TodayViewModel(storage: storage, providers: [StubTodayProvider()], sync: MockTodaySync(),
+                       connectivity: MockConnectivityProviding(online: true), analytics: MockAnalyticsTracker(),
+                       accountStatus: status, namesAppleId: { true },
+                       now: { F.now }, syncChangeDebounce: .milliseconds(1))
+    }
+
+    func testRestoredAppleIdAccountWithoutSessionShowsOnlyTheSignInCard() async throws {
+        let storage = MockPersistentStorable()
+        try await storage.save(appleIdAccount, id: "acc")
+        try await failedSync(storage)
+        let sut = makeFeedSUT(storage: storage, status: restoredStatusService())
+
+        await sut.appeared()
+
+        XCTAssertTrue(sut.uiState.feed.failedAccounts.isEmpty, "Try again can't sign in: no \"Couldn't update\" row")
+        let cards = attentionCards(sut)
+        XCTAssertEqual(cards.count, 1)
+        XCTAssertEqual(signIn(cards.first)?.login, .appleId)
+        XCTAssertEqual(signIn(cards.first)?.reason, .missingLogin)
+        XCTAssertEqual(cards.first?.destination, .reconnectAccount(accountId: "acc"))
+    }
+
+    func testRestoredGoogleSignInAccountWithoutLoginShowsOnlyTheSignInCard() async throws {
+        let storage = MockPersistentStorable()
+        try await storage.save(account(), id: "acc")
+        try await failedSync(storage)
+        let sut = makeFeedSUT(storage: storage, status: restoredStatusService())
+
+        await sut.appeared()
+
+        XCTAssertTrue(sut.uiState.feed.failedAccounts.isEmpty)
+        let cards = attentionCards(sut)
+        XCTAssertEqual(cards.count, 1)
+        XCTAssertEqual(signIn(cards.first)?.login, .google)
+        XCTAssertEqual(cards.first?.destination, .reconnectAccount(accountId: "acc"))
+    }
+
+    func testExpiredSignInShowsNoSyncFailureRow() async throws {
+        for (stored, issue) in [(appleIdAccount, AccountStatusIssue.signInExpired), (account(), .signInExpired)] {
+            let storage = MockPersistentStorable()
+            try await storage.save(stored, id: "acc")
+            try await failedSync(storage)
+            let status = MockAccountStatusProvider()
+            status.statusesById = ["acc": .of(issue)]
+            let sut = makeFeedSUT(storage: storage, status: status)
+
+            await sut.appeared()
+
+            XCTAssertTrue(sut.uiState.feed.failedAccounts.isEmpty)
+            XCTAssertEqual(attentionCards(sut).count, 1)
+        }
+    }
+
+    func testNoSyncFailureRowWhileTheAppSignsInAgainOnItsOwn() async throws {
+        let storage = MockPersistentStorable()
+        try await storage.save(appleIdAccount, id: "acc")
+        try await failedSync(storage)
+        let status = MockAccountStatusProvider()
+        status.statusesById = ["acc": .of(.signInReconnecting)]
+        let sut = makeFeedSUT(storage: storage, status: status)
+
+        await sut.appeared()
+
+        XCTAssertTrue(sut.uiState.feed.failedAccounts.isEmpty)
+        XCTAssertTrue(attentionCards(sut).isEmpty)
+    }
+
+    func testRealSyncErrorOnAWorkingSignInAccountKeepsTheRetryRow() async throws {
+        for stored in [appleIdAccount, account()] {
+            let storage = MockPersistentStorable()
+            try await storage.save(stored, id: "acc")
+            try await failedSync(storage)
+            let sut = makeFeedSUT(storage: storage, status: MockAccountStatusProvider())
+
+            await sut.appeared()
+
+            XCTAssertEqual(sut.uiState.feed.failedAccounts.map(\.id), ["acc"], "\(stored.authMethod): a network or server error")
+            XCTAssertTrue(attentionCards(sut).isEmpty)
+        }
+    }
+
+    func testMissingKeyFileKeepsTheRetryRow() async throws {
+        let storage = MockPersistentStorable()
+        try await storage.save(account(provider: .apple, authMethod: .keyFile), id: "acc")
+        try await failedSync(storage)
+        let status = MockAccountStatusProvider()
+        status.statusesById = ["acc": .of(.missingCredentials)]
+        let sut = makeFeedSUT(storage: storage, status: status)
+
+        await sut.appeared()
+
+        XCTAssertEqual(sut.uiState.feed.failedAccounts.map(\.id), ["acc"], "No sign-in card for a key file: the row stays")
+    }
+
+    // MARK: Top "Sign in again" row
+
+    func testRestoredAppleIdAccountGetsOneTopSignInRowAndNoFailedRow() async throws {
+        let storage = MockPersistentStorable()
+        try await storage.save(appleIdAccount, id: "acc")
+        try await failedSync(storage)
+        let sut = makeFeedSUT(storage: storage, status: restoredStatusService())
+
+        await sut.appeared()
+
+        XCTAssertEqual(sut.uiState.feed.signInAccounts.map(\.id), ["acc"])
+        XCTAssertEqual(sut.uiState.feed.signInAccounts.first?.name, "Contoso")
+        XCTAssertTrue(sut.uiState.feed.failedAccounts.isEmpty)
+    }
+
+    func testRestoredGoogleSignInAccountGetsOneTopSignInRowAndNoFailedRow() async throws {
+        let storage = MockPersistentStorable()
+        try await storage.save(account(), id: "acc")
+        try await failedSync(storage)
+        let sut = makeFeedSUT(storage: storage, status: restoredStatusService())
+
+        await sut.appeared()
+
+        XCTAssertEqual(sut.uiState.feed.signInAccounts.map(\.id), ["acc"])
+        XCTAssertEqual(sut.uiState.feed.signInAccounts.first?.provider, .firebase)
+        XCTAssertTrue(sut.uiState.feed.failedAccounts.isEmpty)
+    }
+
+    func testRestoredAccountWithoutAnySyncYetStillGetsTheTopSignInRow() async throws {
+        let storage = MockPersistentStorable()
+        try await storage.save(appleIdAccount, id: "acc")
+        let sut = makeFeedSUT(storage: storage, status: restoredStatusService())
+
+        await sut.appeared()
+
+        XCTAssertEqual(sut.uiState.feed.signInAccounts.map(\.id), ["acc"])
+    }
+
+    func testNoTopSignInRowWhileTheAppSignsInAgainOnItsOwn() async throws {
+        let storage = MockPersistentStorable()
+        try await storage.save(appleIdAccount, id: "acc")
+        try await failedSync(storage)
+        let status = MockAccountStatusProvider()
+        status.statusesById = ["acc": .of(.signInReconnecting)]
+        let sut = makeFeedSUT(storage: storage, status: status)
+
+        await sut.appeared()
+
+        XCTAssertTrue(sut.uiState.feed.signInAccounts.isEmpty)
+        XCTAssertTrue(sut.uiState.feed.failedAccounts.isEmpty)
+    }
+
+    func testRealSyncErrorOnAWorkingAccountGetsNoTopSignInRow() async throws {
+        let storage = MockPersistentStorable()
+        try await storage.save(account(), id: "acc")
+        try await failedSync(storage)
+        let sut = makeFeedSUT(storage: storage, status: MockAccountStatusProvider())
+
+        await sut.appeared()
+
+        XCTAssertTrue(sut.uiState.feed.signInAccounts.isEmpty)
+        XCTAssertEqual(sut.uiState.feed.failedAccounts.map(\.id), ["acc"])
+    }
+
+    func testTopSignInRowOpensTheReconnectWizardFromNow() async throws {
+        let storage = MockPersistentStorable()
+        try await storage.save(account(), id: "acc")
+        try await failedSync(storage)
+        let sut = makeFeedSUT(storage: storage, status: restoredStatusService())
+        await sut.appeared()
+        let row = try XCTUnwrap(sut.uiState.feed.signInAccounts.first)
+
+        let destination = sut.signIn(row)
+
+        XCTAssertEqual(destination, .reconnectAccount(accountId: "acc"))
+        let coordinator = HomeCoordinator()
+        coordinator.open(destination, storage: storage)
+        for _ in 0..<200 where coordinator.addAccountEntry == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        guard case .reconnect(let reconnected)? = coordinator.addAccountEntry else {
+            return XCTFail("Expected the reconnect wizard, got \(String(describing: coordinator.addAccountEntry))")
+        }
+        XCTAssertEqual(reconnected.id, "acc")
+        XCTAssertEqual(coordinator.addAccountSource, .now)
+    }
+
+    func testSignInRequiredIdsSkipReconnectingAndKeyFiles() {
+        let accounts = [
+            account("expired"), account("reconnecting", provider: .apple, authMethod: .appleIdSignIn),
+            account("key", provider: .apple, authMethod: .keyFile)
+        ]
+        let statuses: [String: AccountStatus] = [
+            "expired": .of(.signInExpired), "reconnecting": .of(.signInReconnecting), "key": .of(.missingCredentials)
+        ]
+
+        XCTAssertEqual(TodaySignInCards.signInRequiredAccountIds(accounts: accounts, statuses: statuses), ["expired"])
     }
 
     // MARK: Tap

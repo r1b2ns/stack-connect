@@ -316,6 +316,22 @@ final class TodayAccountStateResolverTests: XCTestCase {
 
         XCTAssertEqual(states.first?.status, .ready, "Accounts the sync doesn't cover never show a skeleton forever")
     }
+
+    func testAnAccountThatMustSignInAgainIsSignInRequiredNotFailedNorLoading() {
+        let accounts = [F.account("restored", daysAgo: 1), F.account("expired", daysAgo: 0)]
+        let metadata = ["expired": SyncMetadata(accountId: "expired", lastSyncedAt: F.now, lastError: "401", appsSynced: 0)]
+
+        let states = TodayAccountStateResolver.states(
+            accounts: accounts, metadata: metadata, inProgress: ["restored"],
+            signInAccountIds: ["restored", "expired"], signInRequiredIds: ["restored", "expired"]
+        )
+
+        XCTAssertEqual(states.map(\.status), [.signInRequired, .signInRequired])
+        let feed = TodayFeedBuilder.build(.init(cards: [], readState: TodayReadState(), accounts: states, now: F.now))
+        XCTAssertEqual(feed.signInAccounts.map(\.id), ["restored", "expired"])
+        XCTAssertTrue(feed.failedAccounts.isEmpty)
+        XCTAssertTrue(feed.loadingAccounts.isEmpty)
+    }
 }
 
 /// `TodayReadState` and its store.

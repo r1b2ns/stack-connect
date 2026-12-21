@@ -38,6 +38,10 @@ protocol TodayViewModelProtocol: ObservableObject, NowWidgetLayoutEditing {
     func refresh() async
     /// "Try again" of a failed account: a manual sync (all accounts).
     func retry()
+    /// The "Sign in again" row at the top of Now: the reconnect wizard of
+    /// the account (`.none` in edit mode). Navigating is the View's job.
+    @discardableResult
+    func signIn(_ account: TodayAccountState) -> TodayDestination
     /// A card was opened: tracked and marked seen. Returns where it leads;
     /// navigating is the View's job.
     @discardableResult
@@ -410,10 +414,9 @@ final class TodayViewModel: TodayViewModelProtocol {
             }
         }
         let context = TodayContext(now: date, accounts: accounts)
-        let signInCards = TodaySignInCards.cards(
-            accounts: Array(accounts.values), statuses: accountStatus.statuses(for: Array(accounts.values)),
-            namesAppleId: namesAppleId()
-        )
+        let accountList = Array(accounts.values)
+        let statuses = accountStatus.statuses(for: accountList)
+        let signInCards = TodaySignInCards.cards(accounts: accountList, statuses: statuses, namesAppleId: namesAppleId())
         let cards = signInCards + (await TodayProviders.cards(from: providers, context: context))
         let widgetData = await widgetDataReader.read(context: context, kinds: widgetKindsToRead)
         let state = sync.syncState
@@ -421,7 +424,9 @@ final class TodayViewModel: TodayViewModelProtocol {
             cards: cards,
             readState: readState,
             accounts: TodayAccountStateResolver.states(
-                accounts: Array(accounts.values), metadata: metadata, inProgress: state.accountsInProgress
+                accounts: accountList, metadata: metadata, inProgress: state.accountsInProgress,
+                signInAccountIds: TodaySignInCards.signInAccountIds(accounts: accountList, statuses: statuses),
+                signInRequiredIds: TodaySignInCards.signInRequiredAccountIds(accounts: accountList, statuses: statuses)
             ),
             hasLoadedAccounts: true,
             isOffline: !connectivity.isCurrentlyOnline(),
@@ -512,6 +517,13 @@ final class TodayViewModel: TodayViewModelProtocol {
         // Nothing reacts to taps in edit mode.
         guard !uiState.isEditing else { return }
         sync.syncAll(mode: .full, trigger: .manual, screen: .today)
+    }
+
+    @discardableResult
+    func signIn(_ account: TodayAccountState) -> TodayDestination {
+        // Nothing reacts to taps in edit mode.
+        guard !uiState.isEditing else { return .none }
+        return .reconnectAccount(accountId: account.id)
     }
 
     // MARK: Interaction

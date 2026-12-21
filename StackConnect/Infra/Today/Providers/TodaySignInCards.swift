@@ -83,6 +83,29 @@ enum TodaySignInCards {
         }
     }
 
+    /// The accounts whose sync failure is a sign-in to do again, not an
+    /// error "Try again" can fix: a personal login (Apple ID, Google) that
+    /// expired, is missing on this device (restored from a backup) or is
+    /// being renewed on its own. Now shows them the "Sign in again" card (or
+    /// nothing while reconnecting), never the "Couldn't update" row.
+    static func signInAccountIds(accounts: [AccountModel], statuses: [String: AccountStatus]) -> Set<String> {
+        Set(accounts.compactMap { account in
+            guard login(of: account) != nil, let status = statuses[account.id] else { return nil }
+            let needsSignIn = reason(in: status) != nil || status.issues.contains(.signInReconnecting)
+            return needsSignIn ? account.id : nil
+        })
+    }
+
+    /// The accounts whose personal sign-in must be entered again now
+    /// (expired or missing on this device); not while the app re-signs on
+    /// its own. The top of Now shows a "Sign in again" row for each.
+    static func signInRequiredAccountIds(accounts: [AccountModel], statuses: [String: AccountStatus]) -> Set<String> {
+        Set(accounts.compactMap { account in
+            guard login(of: account) != nil, let status = statuses[account.id], reason(in: status) != nil else { return nil }
+            return account.id
+        })
+    }
+
     /// Why the sign-in must be done again; `nil` while it works or while the
     /// app re-signs on its own (`signInReconnecting`).
     static func reason(in status: AccountStatus) -> TodaySignInRequired.Reason? {

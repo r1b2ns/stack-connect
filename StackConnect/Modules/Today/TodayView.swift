@@ -241,6 +241,10 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             TodayNoAccountsCard { coordinator.presentAddAccount() }
                 .disabled(isEditing)
         } else if viewModel.uiState.hasLoaded {
+            ForEach(feed.signInAccounts) { account in
+                TodaySignInAccountRow(account: account) { navigate(viewModel.signIn(account)) }
+                    .disabled(isEditing)
+            }
             ForEach(feed.failedAccounts) { account in
                 // Nothing reacts to taps in edit mode.
                 TodayFailedAccountRow(account: account) { viewModel.retry() }
