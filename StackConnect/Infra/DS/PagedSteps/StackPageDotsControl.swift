@@ -5,7 +5,7 @@ import SwiftUI
 /// "Page N" (the current one selected).
 ///
 /// Unlike `StackPageIndicator` and `StackPageDots` (read-only), the dots are
-/// controls. Used by the projects intro sheet (`ProjectsIntroSheet`).
+/// controls. Used by the intro sheets (`StackIntroSheet`).
 struct StackPageDotsControl: View {
 
     let pageCount: Int

@@ -346,6 +346,836 @@
         }
       }
     },
+    "Add First Code" : {
+      "comment" : "Authenticator intro sheet: last page's button when there is no code yet. Closes the intro and opens Add Code.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersten Code hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir primer código"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agregar primer código"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter le premier code"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi il primo codice"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初のコードを追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첫 코드 추가"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eerste code toevoegen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar primeiro código"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar primeiro código"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить первый код"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lägg till första koden"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入第一個代碼"
+          }
+        }
+      }
+    },
+    "Add a code in seconds" : {
+      "comment" : "Authenticator intro sheet, page 2 title: adding a two-factor code is quick.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code in Sekunden hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade un código en segundos"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega un código en segundos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez un code en quelques secondes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi un codice in pochi secondi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数秒でコードを追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "몇 초 만에 코드 추가"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg in een paar seconden een code toe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione um código em segundos"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione um código em segundos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте код за несколько секунд"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lägg till en kod på några sekunder"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "幾秒鐘就能加入代碼"
+          }
+        }
+      }
+    },
+    "Bring the codes you already have" : {
+      "comment" : "Authenticator intro sheet, page 3 title: codes can be imported from other authenticator apps.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring deine vorhandenen Codes mit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trae los códigos que ya tienes"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trae los códigos que ya tienes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importez les codes que vous avez déjà"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta i codici che hai già"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今あるコードをそのまま移行"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 있는 코드 가져오기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neem je bestaande codes mee"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traga os códigos que você já tem"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traga os códigos que já tem"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перенесите уже имеющиеся коды"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta med koderna du redan har"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帶入你現有的代碼"
+          }
+        }
+      }
+    },
+    "Import from Google Authenticator by scanning the Transfer Accounts QR codes, or from a Bitwarden .json or .csv export. Then link each code to its account." : {
+      "comment" : "Authenticator intro sheet, page 3 message: the imports. \"Transfer Accounts\" is the name of Google Authenticator's export screen; use the name that app shows in the language. Google Authenticator and Bitwarden are app names, not translated.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importiere aus Google Authenticator, indem du die QR-Codes von „Konten übertragen“ scannst, oder aus einem .json- oder .csv-Export von Bitwarden. Verknüpfe dann jeden Code mit seinem Account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa desde Google Authenticator escaneando los códigos QR de Transferir cuentas, o desde una exportación .json o .csv de Bitwarden. Luego vincula cada código a su cuenta."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa desde Google Authenticator escaneando los códigos QR de Transferir cuentas, o desde una exportación .json o .csv de Bitwarden. Luego vincula cada código a su cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importez depuis Google Authenticator en scannant les codes QR de Transférer des comptes, ou depuis un export .json ou .csv de Bitwarden. Associez ensuite chaque code à son compte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa da Google Authenticator scansionando i codici QR di Trasferisci account, oppure da un’esportazione .json o .csv di Bitwarden. Poi collega ogni codice al suo account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Authenticator の「アカウントを移行」の QR コードをスキャンするか、Bitwarden の .json または .csv エクスポートから読み込みます。その後、各コードをアカウントにリンクします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Authenticator의 계정 이전 QR 코드를 스캔하거나 Bitwarden의 .json 또는 .csv 내보내기 파일에서 가져오세요. 그런 다음 각 코드를 해당 계정에 연결하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importeer uit Google Authenticator door de QR-codes van Accounts overzetten te scannen, of uit een .json- of .csv-export van Bitwarden. Koppel daarna elke code aan zijn account."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importe do Google Authenticator escaneando os QR codes de Transferir contas, ou de um export .json ou .csv do Bitwarden. Depois ligue cada código à sua conta."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importe do Google Authenticator lendo os códigos QR de Transferir contas, ou de uma exportação .json ou .csv do Bitwarden. Depois associe cada código à sua conta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортируйте из Google Authenticator, отсканировав QR-коды из «Перенести аккаунты», или из экспорта Bitwarden в .json или .csv. Затем свяжите каждый код с его аккаунтом."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importera från Google Authenticator genom att skanna QR-koderna från Överför konton, eller från en .json- eller .csv-export från Bitwarden. Länka sedan varje kod till sitt konto."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "掃描 Google Authenticator「轉移帳戶」的 QR 碼，或從 Bitwarden 的 .json 或 .csv 匯出檔匯入。然後將每個代碼連結到它的帳號。"
+          }
+        }
+      }
+    },
+    "Point the camera at the QR code the service shows, pick a screenshot with the code, or type the setup key." : {
+      "comment" : "Authenticator intro sheet, page 2 message: the three ways to add a code (scan a QR code, choose a photo, enter the setup key).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richte die Kamera auf den QR-Code, den der Dienst anzeigt, wähle einen Screenshot mit dem Code oder gib den Einrichtungsschlüssel ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apunta la cámara al código QR que muestra el servicio, elige una captura de pantalla con el código o escribe la clave de configuración."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apunta la cámara al código QR que muestra el servicio, elige una captura de pantalla con el código o escribe la clave de configuración."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pointez l’appareil photo vers le code QR affiché par le service, choisissez une capture d’écran du code ou saisissez la clé de configuration."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inquadra il codice QR mostrato dal servizio, scegli uno screenshot con il codice o digita la chiave di configurazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サービスに表示された QR コードにカメラを向けるか、コードのスクリーンショットを選ぶか、セットアップキーを入力します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서비스에 표시된 QR 코드에 카메라를 대거나, 코드가 담긴 스크린샷을 고르거나, 설정 키를 입력하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richt de camera op de QR-code die de dienst toont, kies een schermafbeelding met de code of typ de instelsleutel."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aponte a câmera para o QR code que o serviço mostra, escolha uma captura de tela com o código ou digite a chave de configuração."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aponte a câmara para o código QR que o serviço mostra, escolha uma captura de ecrã com o código ou escreva a chave de configuração."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Наведите камеру на QR-код, который показывает сервис, выберите снимок экрана с кодом или введите ключ настройки."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rikta kameran mot QR-koden som tjänsten visar, välj en skärmbild med koden eller skriv in konfigurationsnyckeln."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將相機對準服務顯示的 QR 碼、選擇含有代碼的螢幕截圖，或輸入設定金鑰。"
+          }
+        }
+      }
+    },
+    "Stored in the Keychain · protected by the app lock" : {
+      "comment" : "Authenticator intro sheet, page 4 animation: caption next to a lock; the secrets are kept in the device's Keychain and the app lock protects them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Schlüsselbund gespeichert · durch die App-Sperre geschützt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardados en el llavero · protegidos por el bloqueo de la app"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardados en el llavero · protegidos por el bloqueo de la app"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stockés dans le trousseau · protégés par le verrouillage de l’app"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvati nel portachiavi · protetti dal blocco dell’app"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーチェーンに保存 · アプリロックで保護"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키체인에 저장 · 앱 잠금으로 보호"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaard in de sleutelhanger · beschermd door de app-vergrendeling"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardados nas Chaves · protegidos pelo bloqueio do app"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardados no porta-chaves · protegidos pelo bloqueio da app"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранятся в связке ключей · защищены блокировкой приложения"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sparas i nyckelringen · skyddas av applåset"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存在鑰匙圈中 · 受 App 鎖定保護"
+          }
+        }
+      }
+    },
+    "Tap a code to copy it. The secrets stay in this device's Keychain, and the app lock in Settings › Security protects your codes. In Authenticator Settings you can hide codes until tapped." : {
+      "comment" : "Authenticator intro sheet, page 4 message: tap to copy, where the secrets are kept and what protects them. \"Settings › Security\" and \"Authenticator Settings\" are screens of the app; use their translated names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf einen Code, um ihn zu kopieren. Die Geheimnisse bleiben im Schlüsselbund dieses Geräts, und die App-Sperre unter Einstellungen › Sicherheit schützt deine Codes. In den Authenticator-Einstellungen kannst du Codes bis zum Tippen ausblenden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca un código para copiarlo. Los secretos se quedan en el llavero de este dispositivo y el bloqueo de la app en Ajustes › Seguridad protege tus códigos. En Ajustes del autenticador puedes ocultar los códigos hasta tocarlos."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca un código para copiarlo. Los secretos se quedan en el llavero de este dispositivo y el bloqueo de la app en Configuración › Seguridad protege tus códigos. En Ajustes del autenticador puedes ocultar los códigos hasta tocarlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez un code pour le copier. Les secrets restent dans le trousseau de cet appareil, et le verrouillage de l’app dans Réglages › Sécurité protège vos codes. Dans Réglages de l’authentificateur, vous pouvez masquer les codes jusqu’au toucher."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca un codice per copiarlo. I segreti restano nel portachiavi di questo dispositivo e il blocco dell’app in Impostazioni › Sicurezza protegge i tuoi codici. In Impostazioni autenticatore puoi nascondere i codici fino al tocco."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードをタップするとコピーされます。シークレットはこのデバイスのキーチェーンに保存され、設定 › セキュリティのアプリロックがコードを保護します。認証コードの設定では、タップするまでコードを隠せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드를 탭하면 복사됩니다. 비밀 키는 이 기기의 키체인에 보관되며, 설정 › 보안의 앱 잠금이 코드를 보호합니다. 인증기 설정에서 탭할 때까지 코드를 숨길 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik op een code om hem te kopiëren. De geheimen blijven in de sleutelhanger van dit apparaat, en de app-vergrendeling in Instellingen › Beveiliging beschermt je codes. In Authenticator-instellingen kun je codes verbergen tot je tikt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque num código para copiá-lo. Os segredos ficam nas Chaves deste aparelho, e o bloqueio do app em Ajustes › Segurança protege seus códigos. Em Ajustes do autenticador você pode ocultar os códigos até tocar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque num código para o copiar. Os segredos ficam no porta-chaves deste dispositivo, e o bloqueio da app em Definições › Segurança protege os seus códigos. Em Definições do autenticador pode ocultar os códigos até tocar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на код, чтобы скопировать его. Секреты хранятся в связке ключей этого устройства, а блокировка приложения в разделе Настройки › Безопасность защищает ваши коды. В настройках аутентификатора можно скрывать коды до нажатия."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck på en kod för att kopiera den. Hemligheterna stannar i den här enhetens nyckelring, och applåset i Inställningar › Säkerhet skyddar dina koder. I Inställningar för autentiserare kan du dölja koder tills du trycker."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下代碼即可拷貝。密鑰會保留在此裝置的鑰匙圈中，「設定」›「安全性」中的 App 鎖定會保護你的代碼。在「驗證器設定」中，你可以在點一下前隱藏代碼。"
+          }
+        }
+      }
+    },
+    "Tap to copy, only on this device" : {
+      "comment" : "Authenticator intro sheet, page 4 title: a tap copies a code; the codes stay on this device.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Kopieren tippen, nur auf diesem Gerät"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca para copiar, solo en este dispositivo"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca para copiar, solo en este dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez pour copier, uniquement sur cet appareil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca per copiare, solo su questo dispositivo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タップしてコピー、このデバイスだけに保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭하여 복사, 이 기기에만 저장"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik om te kopiëren, alleen op dit apparaat"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque para copiar, só neste aparelho"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque para copiar, só neste dispositivo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите, чтобы скопировать, только на этом устройстве"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck för att kopiera, bara på den här enheten"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下即可拷貝，只存在此裝置"
+          }
+        }
+      }
+    },
+    "The 6-digit codes you use to sign in to App Store Connect, Google, GitHub and other services, always at hand in the same app." : {
+      "comment" : "Authenticator intro sheet, page 1 message: what the tab keeps. App Store Connect, Google and GitHub are service names, not translated.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die 6-stelligen Codes, mit denen du dich bei App Store Connect, Google, GitHub und anderen Diensten anmeldest, immer griffbereit in derselben App."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los códigos de 6 dígitos que usas para iniciar sesión en App Store Connect, Google, GitHub y otros servicios, siempre a mano en la misma app."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los códigos de 6 dígitos que usas para iniciar sesión en App Store Connect, Google, GitHub y otros servicios, siempre a la mano en la misma app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les codes à 6 chiffres que vous utilisez pour vous connecter à App Store Connect, Google, GitHub et d’autres services, toujours à portée de main dans la même app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I codici a 6 cifre che usi per accedere ad App Store Connect, Google, GitHub e altri servizi, sempre a portata di mano nella stessa app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect、Google、GitHub などへのサインインに使う6桁のコードを、同じアプリでいつでも確認できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect, Google, GitHub 등에 로그인할 때 쓰는 6자리 코드를 같은 앱에서 언제든 확인하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De 6-cijferige codes waarmee je inlogt bij App Store Connect, Google, GitHub en andere diensten, altijd bij de hand in dezelfde app."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os códigos de 6 dígitos que você usa para entrar no App Store Connect, no Google, no GitHub e em outros serviços, sempre à mão no mesmo app."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os códigos de 6 dígitos que utiliza para iniciar sessão no App Store Connect, na Google, no GitHub e noutros serviços, sempre à mão na mesma app."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6-значные коды для входа в App Store Connect, Google, GitHub и другие сервисы всегда под рукой в том же приложении."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De 6-siffriga koderna du loggar in med på App Store Connect, Google, GitHub och andra tjänster, alltid nära till hands i samma app."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入 App Store Connect、Google、GitHub 和其他服務時使用的 6 位數代碼，隨時都在同一個 App 裡。"
+          }
+        }
+      }
+    },
+    "Your two-factor codes, next to your accounts" : {
+      "comment" : "Authenticator intro sheet, page 1 title: the tab keeps two-factor (2FA) codes in the same app as the accounts.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Zwei-Faktor-Codes, direkt neben deinen Accounts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus códigos de dos factores, junto a tus cuentas"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus códigos de dos factores, junto a tus cuentas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos codes à deux facteurs, à côté de vos comptes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi codici a due fattori, accanto ai tuoi account"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2ファクタコードをアカウントのすぐそばに"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정 바로 옆에 있는 2단계 인증 코드"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je tweestapscodes, naast je accounts"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus códigos de dois fatores, ao lado das suas contas"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os seus códigos de dois fatores, junto das suas contas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коды двухфакторной защиты рядом с вашими аккаунтами"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dina tvåfaktorskoder, bredvid dina konton"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雙重認證代碼，就在你的帳號旁邊"
+          }
+        }
+      }
+    },
     "accountDetail.fromBackup" : {
       "comment" : "Account detail: badge on an account restored from a StackConnect backup in the last 7 days.",
       "localizations" : {

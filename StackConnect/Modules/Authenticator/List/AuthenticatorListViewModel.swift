@@ -30,6 +30,60 @@ protocol AuthenticatorListViewModelProtocol: ObservableObject {
     func didImport(count: Int)
     /// Whether the code of `account` is shown as dots at `date`.
     func isMasked(_ account: AuthenticatorAccount, at date: Date) -> Bool
+
+    // MARK: Intro
+
+    /// The first visit of the tab (once per install): presents the intro
+    /// sheet. Run by the view's `.task` after `load()`, so the last page
+    /// knows whether codes exist.
+    func presentIntroIfNeeded()
+    /// A page dot: moves to `page`.
+    func showIntroPage(_ page: Int)
+    /// The prominent button: "Continue" moves to the next page; on the last
+    /// page "Add First Code" (no code yet) closes the sheet and opens Add,
+    /// "Get Started" just closes it.
+    func introPrimaryAction()
+    /// "Skip": closes the sheet.
+    func skipIntro()
+    /// The sheet's binding was reset (swipe down).
+    func closeIntro()
+    /// The sheet is gone, however it was closed: marks the intro seen and
+    /// says whether to open Add now.
+    func introDidDismiss() -> AuthenticatorIntroOutcome
+}
+
+// MARK: - Intro state
+
+/// The Authenticator intro sheet: four pages, each an animation, a title
+/// and a message.
+struct AuthenticatorIntroState: Equatable {
+    static let pageCount = 4
+    static let lastPage = pageCount - 1
+
+    var isPresented = false
+    /// The page on screen, `0..<pageCount`.
+    var page = 0
+    /// "Add First Code" closed the sheet: Add opens once it is gone.
+    var startsAddCode = false
+
+    var isLastPage: Bool { page >= Self.lastPage }
+}
+
+/// The prominent button of the intro sheet.
+enum AuthenticatorIntroPrimaryButton: Equatable {
+    /// Every page but the last: the next page.
+    case `continue`
+    /// The last page, no code yet: the Add flow.
+    case addFirstCode
+    /// The last page, codes exist: closes the sheet.
+    case getStarted
+}
+
+/// What follows the intro sheet's dismissal.
+enum AuthenticatorIntroOutcome: Equatable {
+    case none
+    /// "Add First Code": present the Add sheet (the toolbar's "Add Code").
+    case addCode
 }
 
 // MARK: - UiState
@@ -93,6 +147,15 @@ struct AuthenticatorListUiState {
     /// Codes revealed by a tap while "Hide codes until tapped" is on, until
     /// the code changes.
     var revealedUntil: [UUID: Date] = [:]
+    /// The intro sheet shown on the first visit.
+    var intro = AuthenticatorIntroState()
+
+    /// The intro's prominent button: "Continue" before the last page, then
+    /// "Add First Code" without any code, "Get Started" otherwise.
+    var introPrimaryButton: AuthenticatorIntroPrimaryButton {
+        guard intro.isLastPage else { return .continue }
+        return accounts.isEmpty ? .addFirstCode : .getStarted
+    }
 
     var isSearching: Bool { StackSearch.isActive(searchText) }
 
@@ -165,6 +228,10 @@ final class AuthenticatorListViewModel: AuthenticatorListViewModelProtocol {
     private let pasteboard: AuthenticatorPasteboardWriting
     private let linkableAccounts: AuthenticatorLinkableAccountsProviding
     private let now: () -> Date
+    private let introStore: AuthenticatorIntroStoring
+    /// The intro was considered for this list: later `.task` runs (coming
+    /// back from a code's detail) don't present it again.
+    private var didEvaluateIntro = false
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -174,6 +241,7 @@ final class AuthenticatorListViewModel: AuthenticatorListViewModelProtocol {
         pasteboard: AuthenticatorPasteboardWriting = SystemAuthenticatorPasteboard(),
         linkableAccounts: AuthenticatorLinkableAccountsProviding? = nil,
         notificationCenter: NotificationCenter = .default,
+        introStore: AuthenticatorIntroStoring? = nil,
         now: @escaping () -> Date = Date.init
     ) {
         self.store = store
@@ -182,6 +250,7 @@ final class AuthenticatorListViewModel: AuthenticatorListViewModelProtocol {
         self.pasteboard = pasteboard
         self.linkableAccounts = linkableAccounts ?? StorageAuthenticatorLinkableAccounts()
         self.now = now
+        self.introStore = introStore ?? AuthenticatorIntroStoreFactory.make()
         applyPreferences()
 
         self.lock.lockStatePublisher
@@ -322,6 +391,58 @@ final class AuthenticatorListViewModel: AuthenticatorListViewModelProtocol {
         guard uiState.hidesCodes else { return false }
         guard let until = uiState.revealedUntil[account.id] else { return true }
         return date >= until
+    }
+
+    // MARK: - Intro
+
+    func presentIntroIfNeeded() {
+        guard !didEvaluateIntro else { return }
+        didEvaluateIntro = true
+        guard !introStore.hasSeen else { return }
+        Log.print.info("[Authenticator] Presenting the Authenticator intro")
+        uiState.intro = AuthenticatorIntroState(isPresented: true)
+    }
+
+    func showIntroPage(_ page: Int) {
+        let target = min(max(page, 0), AuthenticatorIntroState.lastPage)
+        guard target != uiState.intro.page else { return }
+        uiState.intro.page = target
+    }
+
+    func introPrimaryAction() {
+        switch uiState.introPrimaryButton {
+        case .continue:
+            showIntroPage(uiState.intro.page + 1)
+        case .addFirstCode:
+            uiState.intro.startsAddCode = true
+            finishIntro()
+        case .getStarted:
+            finishIntro()
+        }
+    }
+
+    func skipIntro() {
+        finishIntro()
+    }
+
+    func closeIntro() {
+        guard uiState.intro.isPresented else { return }
+        uiState.intro.isPresented = false
+    }
+
+    func introDidDismiss() -> AuthenticatorIntroOutcome {
+        introStore.markSeen()
+        let startsAdd = uiState.intro.startsAddCode
+        uiState.intro.isPresented = false
+        uiState.intro.startsAddCode = false
+        return startsAdd ? .addCode : .none
+    }
+
+    /// Skip or the last page's button: seen at once (the dismissal marks
+    /// it again), then the sheet closes.
+    private func finishIntro() {
+        introStore.markSeen()
+        uiState.intro.isPresented = false
     }
 
     private func applyPreferences() {

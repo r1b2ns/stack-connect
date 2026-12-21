@@ -75,13 +75,7 @@ enum ProjectsIntroStoreFactory {
     /// `-StackFakeProjectsIntro YES` (also `true` / `1`); the last
     /// occurrence wins.
     static func forcesIntro(arguments: [String]) -> Bool {
-        var result = false
-        for (index, argument) in arguments.enumerated() where argument == "-\(fakeArgumentKey)" {
-            let next = arguments.index(after: index)
-            guard next < arguments.endIndex else { continue }
-            result = ["YES", "TRUE", "1"].contains(arguments[next].uppercased())
-        }
-        return result
+        StackIntroLaunchArgument.isOn(fakeArgumentKey, in: arguments)
     }
     #endif
 }

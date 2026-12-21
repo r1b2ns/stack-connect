@@ -1,66 +1,6 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Stage
-
-/// The animation area of an intro page: a rounded 200pt panel that loops its
-/// animation while `isActive` (the page on screen). `content` gets
-/// `isShown` (the animated-in state; always `true` with Reduce Motion, which
-/// shows the final state and never loops) and `isLooping`.
-///
-/// Decorative: hidden from VoiceOver, the page's title and message say it.
-struct ProjectsIntroStage<Content: View>: View {
-
-    let isActive: Bool
-    @ViewBuilder let content: (_ isShown: Bool, _ isLooping: Bool) -> Content
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isShown = false
-
-    /// How long the animated-in state holds, then how long it stays out,
-    /// before the next run.
-    private static var holdDuration: Duration { .seconds(3.4) }
-    private static var restDuration: Duration { .seconds(0.9) }
-
-    private var isLooping: Bool { isActive && !reduceMotion }
-
-    var body: some View {
-        content(reduceMotion || isShown, isLooping)
-            .frame(maxWidth: .infinity)
-            .frame(height: 200)
-            .background(ProjectsIntroPalette.stage, in: .rect(cornerRadius: 24, style: .continuous))
-            .clipShape(.rect(cornerRadius: 24, style: .continuous))
-            .accessibilityHidden(true)
-            .task(id: isLooping) { await loop() }
-    }
-
-    /// In, hold, out, rest, again, until the page leaves the screen (the
-    /// task is cancelled) or Reduce Motion turns on.
-    private func loop() async {
-        guard isLooping else {
-            isShown = false
-            return
-        }
-        while !Task.isCancelled {
-            isShown = true
-            do { try await Task.sleep(for: Self.holdDuration) } catch { return }
-            isShown = false
-            do { try await Task.sleep(for: Self.restDuration) } catch { return }
-        }
-    }
-}
-
-/// Colors of the stages, adaptive (dark and light).
-enum ProjectsIntroPalette {
-    /// The stage panel.
-    static let stage = Color(uiColor: .systemGray5)
-    /// Tiles and chips on the stage: opaque, so the stage's lines never
-    /// show through.
-    static let tile = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? .systemGray4 : .systemBackground
-    })
-}
-
 // MARK: - Page 1: group
 
 /// Three items (iOS app, Firebase, repository) slide, one after the other,
@@ -72,7 +12,7 @@ struct ProjectsIntroGroupStage: View {
     private var items: [ProjectsIntroItem] { [.iOSApp, .firebase, .repository] }
 
     var body: some View {
-        ProjectsIntroStage(isActive: isActive) { isShown, _ in
+        StackIntroStage(isActive: isActive) { isShown, _ in
             HStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Array(items.enumerated()), id: \.offset) { index, item in
@@ -119,7 +59,7 @@ struct ProjectsIntroProjectScreenStage: View {
     let isActive: Bool
 
     var body: some View {
-        ProjectsIntroStage(isActive: isActive) { isShown, _ in
+        StackIntroStage(isActive: isActive) { isShown, _ in
             VStack(alignment: .leading, spacing: 6) {
                 ProjectsIntroSectionHeader(title: ProjectsIntroCopy.favorites)
                     .modifier(SlideIn(isShown: isShown, delay: 0))
@@ -192,7 +132,7 @@ struct ProjectsIntroLinksStage: View {
     private static let dashCycle: TimeInterval = 1.2
 
     var body: some View {
-        ProjectsIntroStage(isActive: isActive) { isShown, isLooping in
+        StackIntroStage(isActive: isActive) { isShown, isLooping in
             GeometryReader { proxy in
                 let size = proxy.size
                 let chipWidth = min(size.width * 0.36, 124)
@@ -261,7 +201,7 @@ struct ProjectsIntroLinksStage: View {
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 8)
             .frame(width: width, height: 40)
-            .background(ProjectsIntroPalette.tile, in: .rect(cornerRadius: 12, style: .continuous))
+            .background(StackIntroPalette.tile, in: .rect(cornerRadius: 12, style: .continuous))
             .scaleEffect(isShown ? 1 : 0.6)
             .opacity(isShown ? 1 : 0)
             .animation(.spring(duration: 0.5, bounce: 0.3).delay(isShown ? delay : 0), value: isShown)
@@ -292,7 +232,7 @@ struct ProjectsIntroProjectGroupsStage: View {
     let isActive: Bool
 
     var body: some View {
-        ProjectsIntroStage(isActive: isActive) { isShown, isLooping in
+        StackIntroStage(isActive: isActive) { isShown, isLooping in
             ProjectsIntroProjectGroupsScene(isShown: isShown, isLooping: isLooping)
         }
     }
@@ -482,6 +422,6 @@ struct ProjectsIntroMiniRow<Icon: View, Trailing: View>: View {
         .padding(.horizontal, 8)
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
-        .background(ProjectsIntroPalette.tile, in: .rect(cornerRadius: 8, style: .continuous))
+        .background(StackIntroPalette.tile, in: .rect(cornerRadius: 8, style: .continuous))
     }
 }

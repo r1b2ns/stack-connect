@@ -70,6 +70,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case authenticatorImportScanner = "authenticator_import_scanner"
     /// The codes found by an import (Google Authenticator or Bitwarden).
     case authenticatorImportPreview = "authenticator_import_preview"
+    /// The intro sheet of the Authenticator tab's first visit (how codes
+    /// work, four pages).
+    case authenticatorIntro = "authenticator_intro"
 
     // MARK: Projects
     /// The projects list (Home's Projects card, the split view's Projects item).
