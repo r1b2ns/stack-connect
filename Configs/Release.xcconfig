@@ -24,11 +24,13 @@ NOTIFICATION_SERVICE_PROVISIONING_PROFILE_SPECIFIER = match AppStore zeroSixteen
 // as the Info.plist key AppGroupIdentifier, read by StackCore's AppGroup.
 APP_GROUP_IDENTIFIER = group.zeroSixteen.stackconnect
 
-// Sign in with Google (plan google-sign-in.md G1, G8): the iOS OAuth client ID
-// (public; iOS clients have no secret). Exposed to the app as the Info.plist
-// key GoogleOAuthClientID (project.yml) and read by GoogleOAuthConfiguration.
-// Spike Cloud project for now: swap here once the production project exists.
-GOOGLE_OAUTH_CLIENT_ID = 825216743615-s98fqhfl3l70uilpobd5joa8f4k26790.apps.googleusercontent.com
+// Sign in with Google: the iOS OAuth client ID, from the git-ignored
+// Configs/GoogleOAuth.xcconfig (template: Configs/GoogleOAuth.xcconfig.example).
+// Exposed to the app as the Info.plist key GoogleOAuthClientID (project.yml)
+// and read by GoogleOAuthConfiguration. Empty or missing: the build offers no
+// Google sign-in (service account keys only).
+GOOGLE_OAUTH_CLIENT_ID =
+#include? "GoogleOAuth.xcconfig"
 
 // App Attest environment (entitlement
 // com.apple.developer.devicecheck.appattest-environment in

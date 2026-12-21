@@ -1,0 +1,7 @@
+// The iOS OAuth client ID for "Sign in with Google" (Google Cloud console ›
+// Google Auth Platform › Clients › your iOS client), for example
+// 123456789012-abcdef.apps.googleusercontent.com. Copy this file to
+// Configs/GoogleOAuth.xcconfig (git-ignored) and fill it in; Debug.xcconfig and
+// Release.xcconfig include it. Left empty, or without the file, the build offers
+// no Google sign-in: Firebase and Google Play accounts use a service account key.
+GOOGLE_OAUTH_CLIENT_ID =
