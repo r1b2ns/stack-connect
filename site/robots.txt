@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://r1b2ns.github.io/stack-connect/sitemap.xml
+Sitemap: https://stackconnect.016.one/sitemap.xml
