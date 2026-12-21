@@ -32,6 +32,7 @@
     .card ul { padding-left: 18px; }
     footer { padding: 40px 0 56px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
     footer nav { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 12px; font-size: 15px; }
+    footer .limited-use { margin: 12px 0 0; }
     @media (max-width: 820px) {
       .grid { grid-template-columns: 1fr; }
       .shots { grid-template-columns: repeat(2, 1fr); }

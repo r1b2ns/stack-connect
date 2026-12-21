@@ -95,6 +95,26 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: ON in Debug builds, OFF in Release.
     case googlePlaySignIn = "featureFlag.googlePlaySignIn"
 
+    /// Gates asking Google for the two SENSITIVE OAuth scopes
+    /// (`GoogleSensitiveScopeFeature`): `cloud-platform` (Remote Config) and
+    /// `analytics.readonly` (Analytics), requested incrementally for accounts
+    /// added with "Sign in with Google". While OFF, the app never asks Google
+    /// for them, so Google's OAuth verification only covers the brand and the
+    /// non-sensitive sign-in set: the Remote Config and Analytics screens of a
+    /// Google sign-in account explain that they need a service account key
+    /// instead of offering "Grant Access", and no sign-in, "Sign In Again" or
+    /// incremental request includes them. A login that already granted a
+    /// scope keeps using it; service-account accounts are never affected.
+    /// The single policy is `GoogleSensitiveScopePolicy`.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `google_sensitive_scopes_enabled` (see `remoteConfigKey`), live, so it
+    /// can be turned on once Google has verified the sensitive scopes. A
+    /// stored value (e.g. the launch argument
+    /// `-featureFlag.googleSensitiveScopes YES` / `NO`) wins over it.
+    /// Default: ON in Debug builds, OFF in Release.
+    case googleSensitiveScopes = "featureFlag.googleSensitiveScopes"
+
     /// Gates "Sign in with Apple ID" in Add Account for App Store Connect
     /// (plan `apple-id-sign-in.md` D6): the option next to the API key form
     /// and its three screens (Apple ID and password, two-factor code, team
@@ -214,7 +234,7 @@ enum FeatureFlag: String, CaseIterable {
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .codeFeed,
              .supportSheets, .fullBackup:
             return false
-        case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
+        case .googleSignIn, .googlePlaySignIn, .googleSensitiveScopes, .appleIdSignIn:
             #if DEBUG
             return true
             #else
@@ -237,6 +257,8 @@ enum FeatureFlag: String, CaseIterable {
             return "apple_id_sign_in_enabled"
         case .googlePlaySignIn:
             return "google_play_sign_in_enabled"
+        case .googleSensitiveScopes:
+            return "google_sensitive_scopes_enabled"
         case .accountCategories:
             return "account_categories_enabled"
         case .codeFeed:

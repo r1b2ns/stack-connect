@@ -35,6 +35,10 @@ enum GoogleAuthError: LocalizedError, Equatable, Sendable {
     /// The request never reached Google.
     case network(URLError.Code)
     case invalidTokenResponse
+    /// An incremental request for a sensitive scope (`cloud-platform`,
+    /// `analytics.readonly`) while the app may not ask Google for it
+    /// (`GoogleSensitiveScopePolicy`): nothing was opened.
+    case sensitiveScopeUnavailable
 
     // MARK: - Classification
 
@@ -111,6 +115,8 @@ enum GoogleAuthError: LocalizedError, Equatable, Sendable {
             return String(localized: "Google couldn't complete the request right now. Try again later.")
         case .network:
             return String(localized: "No connection to Google. Check your internet connection and try again.")
+        case .sensitiveScopeUnavailable:
+            return GoogleSensitiveScopeFeature.serviceAccountRequiredTitle
         }
     }
 }

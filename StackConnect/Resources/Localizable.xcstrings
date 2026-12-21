@@ -445157,6 +445157,253 @@
           }
         }
       }
+    },
+    "Service Account Key Required" : {
+      "comment" : "Title of a Firebase screen (Remote Config, Analytics) of an account added with Sign in with Google, when the screen only works with a service account key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dienstkontoschlüssel erforderlich"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se requiere una clave de cuenta de servicio"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se requiere una clave de cuenta de servicio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé de compte de service requise"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave dell’account di servizio richiesta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サービスアカウントキーが必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서비스 계정 키 필요"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serviceaccountsleutel vereist"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave de conta de serviço necessária"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave de conta de serviço necessária"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужен ключ сервисного аккаунта"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tjänstekontonyckel krävs"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要服務帳號金鑰"
+          }
+        }
+      }
+    },
+    "Remote Config needs a Firebase account connected with a service account key. Accounts added with Sign in with Google can't open it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote Config benötigt ein Firebase-Konto, das mit einem Dienstkontoschlüssel verbunden ist. Mit „Mit Google anmelden“ hinzugefügte Konten können es nicht öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote Config necesita una cuenta de Firebase conectada con una clave de cuenta de servicio. Las cuentas añadidas con Iniciar sesión con Google no pueden abrirlo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote Config necesita una cuenta de Firebase conectada con una clave de cuenta de servicio. Las cuentas agregadas con Iniciar sesión con Google no pueden abrirlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote Config nécessite un compte Firebase connecté avec une clé de compte de service. Les comptes ajoutés avec Se connecter avec Google ne peuvent pas l’ouvrir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote Config richiede un account Firebase collegato con una chiave dell’account di servizio. Gli account aggiunti con Accedi con Google non possono aprirlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote Config を使うには、サービスアカウントキーで接続した Firebase アカウントが必要です。Google でログインして追加したアカウントでは開けません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote Config를 사용하려면 서비스 계정 키로 연결된 Firebase 계정이 필요합니다. Google로 로그인하여 추가한 계정에서는 열 수 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote Config vereist een Firebase-account dat is verbonden met een serviceaccountsleutel. Accounts die zijn toegevoegd met Inloggen met Google kunnen het niet openen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Remote Config precisa de uma conta do Firebase conectada com uma chave de conta de serviço. Contas adicionadas com Fazer login com o Google não podem abri-lo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Remote Config precisa de uma conta do Firebase ligada com uma chave de conta de serviço. As contas adicionadas com Iniciar sessão com o Google não o podem abrir."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для Remote Config нужен аккаунт Firebase, подключённый с ключом сервисного аккаунта. Аккаунты, добавленные через «Войти с Google», не могут его открыть."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote Config kräver ett Firebase-konto som är anslutet med en tjänstekontonyckel. Konton som lagts till med Logga in med Google kan inte öppna det."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote Config 需要以服務帳號金鑰連接的 Firebase 帳號。以「使用 Google 登入」加入的帳號無法開啟。"
+          }
+        }
+      }
+    },
+    "Analytics needs a Firebase account connected with a service account key. Accounts added with Sign in with Google can't open it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics benötigt ein Firebase-Konto, das mit einem Dienstkontoschlüssel verbunden ist. Mit „Mit Google anmelden“ hinzugefügte Konten können es nicht öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics necesita una cuenta de Firebase conectada con una clave de cuenta de servicio. Las cuentas añadidas con Iniciar sesión con Google no pueden abrirlo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics necesita una cuenta de Firebase conectada con una clave de cuenta de servicio. Las cuentas agregadas con Iniciar sesión con Google no pueden abrirlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics nécessite un compte Firebase connecté avec une clé de compte de service. Les comptes ajoutés avec Se connecter avec Google ne peuvent pas l’ouvrir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics richiede un account Firebase collegato con una chiave dell’account di servizio. Gli account aggiunti con Accedi con Google non possono aprirlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics を使うには、サービスアカウントキーで接続した Firebase アカウントが必要です。Google でログインして追加したアカウントでは開けません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics를 사용하려면 서비스 계정 키로 연결된 Firebase 계정이 필요합니다. Google로 로그인하여 추가한 계정에서는 열 수 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics vereist een Firebase-account dat is verbonden met een serviceaccountsleutel. Accounts die zijn toegevoegd met Inloggen met Google kunnen het niet openen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Analytics precisa de uma conta do Firebase conectada com uma chave de conta de serviço. Contas adicionadas com Fazer login com o Google não podem abri-lo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Analytics precisa de uma conta do Firebase ligada com uma chave de conta de serviço. As contas adicionadas com Iniciar sessão com o Google não o podem abrir."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для Analytics нужен аккаунт Firebase, подключённый с ключом сервисного аккаунта. Аккаунты, добавленные через «Войти с Google», не могут его открыть."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics kräver ett Firebase-konto som är anslutet med en tjänstekontonyckel. Konton som lagts till med Logga in med Google kan inte öppna det."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics 需要以服務帳號金鑰連接的 Firebase 帳號。以「使用 Google 登入」加入的帳號無法開啟。"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

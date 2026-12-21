@@ -14,6 +14,11 @@ struct GoogleAccessPrompt: Equatable, Sendable {
         /// The login hasn't granted the screen's sensitive scope (or Google
         /// says the token lacks it although it was recorded as granted).
         case permissionNeeded(GoogleSensitiveScopeFeature)
+        /// The login hasn't granted the screen's sensitive scope and the app
+        /// may not ask Google for it (`GoogleSensitiveScopePolicy`, flag
+        /// `googleSensitiveScopes` OFF): the screen needs a service account
+        /// key. Informational only, there is nothing to resolve.
+        case serviceAccountRequired(GoogleSensitiveScopeFeature)
         /// The login's grant expired, was revoked or is missing on the device.
         case signInRequired
     }
@@ -44,6 +49,8 @@ final class GoogleAccessRecovery {
     let loginId: String?
 
     private let auth: any GoogleAuthServicing
+    /// Whether a missing sensitive scope may be requested from Google.
+    private let sensitiveScopes: GoogleSensitiveScopePolicy
     private let analytics: AnalyticsTracking
     private let screen: AnalyticsScreen
     /// The `kind` parameter of the sign-in events (the account's provider).
@@ -55,6 +62,7 @@ final class GoogleAccessRecovery {
         account: AccountModel,
         keychain: KeyStorable,
         auth: (any GoogleAuthServicing)? = nil,
+        sensitiveScopes: GoogleSensitiveScopePolicy = GoogleSensitiveScopePolicy(),
         analytics: AnalyticsTracking,
         screen: AnalyticsScreen
     ) {
@@ -64,6 +72,7 @@ final class GoogleAccessRecovery {
                 : nil,
             providerType: .firebase,
             auth: auth,
+            sensitiveScopes: sensitiveScopes,
             analytics: analytics,
             screen: screen
         )
@@ -75,12 +84,14 @@ final class GoogleAccessRecovery {
         loginId: String?,
         providerType: ProviderType,
         auth: (any GoogleAuthServicing)? = nil,
+        sensitiveScopes: GoogleSensitiveScopePolicy = GoogleSensitiveScopePolicy(),
         analytics: AnalyticsTracking,
         screen: AnalyticsScreen
     ) {
         self.loginId = loginId
         self.providerType = providerType
         self.auth = auth ?? GoogleAuthService.shared
+        self.sensitiveScopes = sensitiveScopes
         self.analytics = analytics
         self.screen = screen
     }
@@ -88,11 +99,19 @@ final class GoogleAccessRecovery {
     // MARK: - When to prompt
 
     /// The prompt to show instead of calling the API: the login hasn't
-    /// granted `feature`'s scope. `nil` for a service account, or when granted.
+    /// granted `feature`'s scope. "Grant Access" while the scope may be
+    /// requested, the service account explanation otherwise
+    /// (`GoogleSensitiveScopePolicy`). `nil` for a service account, or when
+    /// granted (an existing grant is always used).
     func promptBeforeLoading(_ feature: GoogleSensitiveScopeFeature) -> GoogleAccessPrompt? {
         guard let loginId, !auth.hasGranted([feature.scope], for: loginId) else { return nil }
-        Log.print.info("[GoogleAccess] \(feature.rawValue, privacy: .public) needs a scope the Google login hasn't granted; asking first")
-        return makePrompt(.permissionNeeded(feature))
+        let reason = sensitiveScopes.missingScopeReason(for: feature)
+        if case .serviceAccountRequired = reason {
+            Log.print.info("[GoogleAccess] \(feature.rawValue, privacy: .public) needs a sensitive scope the app may not request; service account key required")
+        } else {
+            Log.print.info("[GoogleAccess] \(feature.rawValue, privacy: .public) needs a scope the Google login hasn't granted; asking first")
+        }
+        return makePrompt(reason)
     }
 
     /// The prompt for a failed Firebase call, or `nil` when `error` isn't
@@ -108,7 +127,7 @@ final class GoogleAccessRecovery {
         }
         if let feature, Self.isScopeInsufficient(error) {
             Log.print.notice("[GoogleAccess] Google says the token lacks the \(feature.rawValue, privacy: .public) scope")
-            return makePrompt(.permissionNeeded(feature))
+            return makePrompt(sensitiveScopes.missingScopeReason(for: feature))
         }
         return nil
     }
@@ -150,6 +169,10 @@ final class GoogleAccessRecovery {
     /// to "Sign in again"). - Returns: `true` when the screen should reload.
     func resolve(_ prompt: GoogleAccessPrompt, update: (GoogleAccessPrompt) -> Void) async -> Bool {
         guard let loginId else { return false }
+        if case .serviceAccountRequired = prompt.reason {
+            // Nothing to request from Google: the screen only explains.
+            return false
+        }
         var working = prompt
         working.isWorking = true
         working.feedback = nil
@@ -160,6 +183,8 @@ final class GoogleAccessRecovery {
             return await grant(feature, loginId: loginId, prompt: prompt, update: update)
         case .signInRequired:
             return await signInAgain(loginId: loginId, prompt: prompt, update: update)
+        case .serviceAccountRequired:
+            return false
         }
     }
 
@@ -171,6 +196,16 @@ final class GoogleAccessRecovery {
         prompt: GoogleAccessPrompt,
         update: (GoogleAccessPrompt) -> Void
     ) async -> Bool {
+        guard sensitiveScopes.allowsSensitiveScopes else {
+            // The flag went OFF while "Grant Access" was on screen: never ask.
+            Log.print.notice("[GoogleAccess] \(feature.rawValue, privacy: .public) scope may not be requested; service account key required")
+            var next = prompt
+            next.reason = .serviceAccountRequired(feature)
+            next.isWorking = false
+            next.feedback = nil
+            update(next)
+            return false
+        }
         analytics.track(.buttonTap(.grantGoogleAccess, on: screen))
         let kind = [AnalyticsParameterKey.kind: AnalyticsValue.string(feature.analyticsValue)]
         analytics.track(.action(.googleScopeGrantStarted, on: screen, parameters: kind))
