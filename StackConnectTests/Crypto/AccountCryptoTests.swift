@@ -13,6 +13,48 @@ final class AccountCryptoTests: XCTestCase {
         XCTAssertEqual(decrypted, samplePayload)
     }
 
+    // MARK: - Empty password (full backup without a password, plan D1)
+
+    func test_emptyPassword_roundTrip_returnsOriginalJSON() throws {
+        let encrypted = try AccountCrypto.encrypt(json: samplePayload, password: "")
+        XCTAssertEqual(try AccountCrypto.decrypt(data: encrypted, password: ""), samplePayload)
+    }
+
+    func test_protectedFile_failsWithEmptyPassword_andOpensWithItsPassword() throws {
+        let encrypted = try AccountCrypto.encrypt(json: samplePayload, password: password)
+        XCTAssertThrowsError(try AccountCrypto.decrypt(data: encrypted, password: "")) { error in
+            XCTAssertEqual(error as? AccountCryptoError, .invalidPassword)
+        }
+        XCTAssertEqual(try AccountCrypto.decrypt(data: encrypted, password: password), samplePayload)
+    }
+
+    func test_emptyPasswordFile_failsWithAnyOtherPassword() throws {
+        let encrypted = try AccountCrypto.encrypt(json: samplePayload, password: "")
+        XCTAssertThrowsError(try AccountCrypto.decrypt(data: encrypted, password: password))
+    }
+
+    // MARK: - Debug payload dump
+
+    func test_decrypt_withoutPayloadLogging_neverDumpsThePayload() throws {
+        let dumps = LockedDumps()
+        let previousEnabled = AccountCrypto.debugPayloadLoggingEnabled
+        let previousSink = AccountCrypto.debugPayloadSink
+        AccountCrypto.debugPayloadLoggingEnabled = { true }
+        AccountCrypto.debugPayloadSink = { dumps.append($0) }
+        defer {
+            AccountCrypto.debugPayloadLoggingEnabled = previousEnabled
+            AccountCrypto.debugPayloadSink = previousSink
+        }
+        let encrypted = try AccountCrypto.encrypt(json: samplePayload, password: "")
+
+        XCTAssertEqual(try AccountCrypto.decrypt(data: encrypted, password: "", logsPayload: false), samplePayload)
+        XCTAssertTrue(dumps.values.isEmpty, "A backup payload must never be printed")
+
+        // The per-account import keeps its Debug dump (default true).
+        _ = try AccountCrypto.decrypt(data: encrypted, password: "")
+        XCTAssertEqual(dumps.values.count, 1)
+    }
+
     func test_encrypt_writesCurrentVersionByte() throws {
         let encrypted = try AccountCrypto.encrypt(json: samplePayload, password: password)
         XCTAssertEqual(encrypted[4], 0x03, "Encryption must always produce v3 files")
@@ -114,5 +156,19 @@ final class AccountCryptoTests: XCTestCase {
         output.append(sealed.ciphertext)
         output.append(sealed.tag)
         return output
+    }
+}
+
+/// Collects the Debug dumps of `AccountCrypto.decrypt` (test seam).
+private final class LockedDumps: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: [String] = []
+
+    func append(_ value: String) {
+        lock.withLock { stored.append(value) }
+    }
+
+    var values: [String] {
+        lock.withLock { stored }
     }
 }

@@ -138,6 +138,24 @@ enum AnalyticsParameterKey {
     /// How an automatic Apple ID sign-in ended:
     /// `AppleSessionAutoReauthOutcome` raw value.
     static let outcome = "outcome"
+    /// `export_backup`: whether the file is protected with a password
+    /// (`yes` / `no`).
+    static let password = "password"
+    /// `export_backup`: the backup section keys exported, comma separated
+    /// (`BackupSection` raw values, display order). Never their content.
+    static let sections = "sections"
+    /// `export_backup`: how many accounts went in, bucketed
+    /// (`AnalyticsCountBucket` raw value).
+    static let accountsBucket = "accounts_bucket"
+    /// `import_backup_result`: how many items were imported, bucketed
+    /// (`AnalyticsCountBucket` raw value).
+    static let importedBucket = "imported_bucket"
+    /// `import_backup_result`: how many items failed, bucketed.
+    static let failedBucket = "failed_bucket"
+    /// `import_backup_result`: the conflict choice used for the accounts
+    /// already on the device (`replace`, `keep_both`, `skip`, `mixed`,
+    /// `none`). `backup_conflict_choice`: the choice tapped.
+    static let conflictChoice = "conflict_choice"
     /// The Today section of a card (`TodaySection.analyticsValue`); the
     /// onboarding Link Items section of a toggled row (suggested / manual / provider).
     static let section = "section"

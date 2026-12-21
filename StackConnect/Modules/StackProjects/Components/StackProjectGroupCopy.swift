@@ -103,16 +103,17 @@ enum StackProjectGroupCopy {
         String(localized: "Search projects", comment: "Projects list: placeholder of the search field.")
     }
 
-    /// The row's swipe action that moves a project to another group.
+    /// The row's swipe action and press-and-hold menu item that moves a
+    /// project to another group.
     static var move: String {
         String(localized: "projects.groups.move", defaultValue: "Move",
-               comment: "Projects list: swipe action that moves a project to another group.")
+               comment: "Projects list: swipe action and press-and-hold menu item that move a project to another group.")
     }
 
-    /// The row's context submenu and the move dialog's title.
+    /// The move sheet's title.
     static var moveToGroup: String {
         String(localized: "projects.groups.moveTo", defaultValue: "Move to Group",
-               comment: "Projects list: context submenu and dialog title listing the groups a project can be moved to.")
+               comment: "Projects list: title of the sheet listing the groups a project can be moved to.")
     }
 
     /// VoiceOver label of a group header's "…" menu.

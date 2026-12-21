@@ -1,6 +1,6 @@
 # StackConnect Privacy Policy
 
-_Last updated: December 20, 2026_
+_Last updated: December 21, 2026_
 
 StackConnect is an open-source iOS app for managing App Store Connect, Firebase and Google Play accounts from your iPhone or iPad. This policy explains what data the app handles, where it goes, and the choices you have.
 
@@ -36,6 +36,22 @@ StackConnect talks **directly** from your device to the official APIs of the ser
 
 - **Apple:** the App Store Connect API (`api.appstoreconnect.apple.com`) and the public iTunes Lookup API (`itunes.apple.com`), used for rating summaries. Accounts added with "Sign in with email and password" use Apple's sign-in service (`idmsa.apple.com`), App Store Connect (`appstoreconnect.apple.com`) and the Apple Developer website (`developer.apple.com`) instead of the API.
 - **Google:** Google OAuth, the Firebase Management, Remote Config, Cloud Messaging and Analytics Data APIs, the Google Play Developer API, and Google Play image servers for app icons.
+
+### Data from your Google account (Sign in with Google)
+
+If you add a Firebase or Google Play account with "Sign in with Google", Google asks you to allow StackConnect to access parts of your Google account. You can untick any permission on Google's consent screen; the features that need it then stay off.
+
+- **What the app accesses:**
+  - your Google account's email address and account identifier, only to tell your Google logins apart in the app;
+  - your Firebase projects and apps, and Firebase Cloud Messaging, to list your projects and send the notifications you write;
+  - your Google Play developer account: the apps, releases, tracks, store listings, reviews, users and reports you can see in Play Console, to show them and to carry out the actions you choose (for example replying to a review or changing a release);
+  - only if you allow it later, when you open those screens: your Firebase Remote Config (Google Cloud access) and your Google Analytics reports (read-only).
+- **How it is used:** only to show this data to you in the app and to perform the actions you ask for. It is not used for advertising, it is not sold, and it is not used to build user profiles or to train artificial intelligence or machine learning models. No person reads it.
+- **Where it is stored:** the sign-in token Google returns is kept in the iOS Keychain on this device only, and the data loaded from Google in the app's on-device database (section 1). The access token used for each request is kept in memory only.
+- **Who receives it:** only Google, in the requests your device makes to Google's APIs. It is never sent to the developer, to the StackConnect Push service or to any other third party, and it is never included in analytics or crash reports or in exported account files (section 5).
+- **Removing access:** deleting the account in the app removes the token from the device and revokes StackConnect's access with Google. You can also remove access at any time in your Google account at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+
+StackConnect's use and transfer of information received from Google APIs to any other app will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 
 What these services do with your requests is governed by their own policies:
 
@@ -133,7 +149,7 @@ Because analytics data is anonymous and cannot be linked to you, the developer c
 
 ## 10. Changes to this policy
 
-Changes to this policy are published in this file, and the date at the top is updated. Its full history is in this repository's commit log.
+This policy is published at [stackconnect.016.one/privacy](https://stackconnect.016.one/privacy/) and in this repository's `PRIVACY.md`. Changes are published in both places, and the date at the top is updated. Its full history is in this repository's commit log.
 
 ## 11. Contact
 

@@ -18,7 +18,9 @@ private struct OnboardingFlowEntry: View {
     @StateObject private var coordinator: OnboardingFlowCoordinator
     @StateObject private var viewModel = OnboardingFlowViewModel(
         firebaseProjects: LiveStackProjectFirebaseLoader(),
-        firebaseApps: LiveProjectSuggestionFirebaseAppsLoader()
+        firebaseApps: LiveProjectSuggestionFirebaseAppsLoader(),
+        backupImport: BackupImportPresenter.shared,
+        flagChanges: FeatureFlagsStore.shared.changes
     )
 
     init(onFinish: @escaping () -> Void) {
@@ -28,6 +30,10 @@ private struct OnboardingFlowEntry: View {
     var body: some View {
         OnboardingFlowView(viewModel: viewModel)
             .environmentObject(coordinator)
+            // "Restore from a backup", and backups received meanwhile.
+            .backupImportOnboardingHost { report in
+                Task { await viewModel.backupImportDidClose(report) }
+            }
     }
 }
 
@@ -179,7 +185,8 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
             OnboardingConnectStepView(
                 category: category,
                 eyebrow: connectEyebrow(category),
-                accounts: state.accountRows(for: category),
+                importedAccounts: state.importedAccountRows(for: category),
+                accounts: state.connectedAccountRows(for: category),
                 providers: state.providers(for: category),
                 onConnect: { provider in
                     guard !state.isBusy else { return }
@@ -188,7 +195,11 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
                 onRetry: { viewModel.retrySync(accountId: $0) }
             )
         case .projectsIntro:
-            OnboardingProjectsIntroView(hasAccounts: !state.accounts.isEmpty, hasGooglePlay: state.isGooglePlayEnabled)
+            if state.showsImportedProjects {
+                OnboardingRestoredProjectsView(projects: state.importedProjects)
+            } else {
+                OnboardingProjectsIntroView(hasAccounts: !state.accounts.isEmpty, hasGooglePlay: state.isGooglePlayEnabled)
+            }
         case .projectSuggestions:
             OnboardingProjectSuggestionsView(suggestions: state.suggestions,
                                              showsTitle: state.showsSuggestionsTitle) { suggestion in

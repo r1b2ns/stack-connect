@@ -196,6 +196,35 @@ enum OnboardingFlowCopy {
         String(localized: "Choose a provider", comment: "Onboarding connect loop: header of the providers list.")
     }
 
+    // MARK: Restore from a backup
+
+    /// Welcome page 1's secondary button (flag `fullBackup`).
+    static var restoreFromBackup: String {
+        String(localized: "onboarding.welcome.restoreBackup", defaultValue: "Already a user: restore from a backup",
+               comment: "Onboarding welcome page 1: secondary button that imports a StackConnect backup from another iPhone.")
+    }
+
+    /// The header of a connect loop's accounts that came from a backup.
+    static func fromBackup(count: Int) -> String {
+        String(localized: "onboarding.fromBackup.count", defaultValue: "From backup · \(count)",
+               comment: "Onboarding: header of the accounts or projects restored from a backup; the argument is how many.")
+    }
+
+    static var connectFromBackupMessage: String {
+        String(localized: "onboarding.connect.fromBackupMessage", defaultValue: "These came from your backup and are already syncing. Add others or continue.",
+               comment: "Onboarding connect loop: message when accounts of this category came from a backup.")
+    }
+
+    static var projectsBackTitle: String {
+        String(localized: "onboarding.projects.backTitle", defaultValue: "Your projects are back",
+               comment: "Onboarding Projects step: title when projects came from a backup.")
+    }
+
+    static var projectsBackMessage: String {
+        String(localized: "onboarding.projects.backMessage", defaultValue: "Each one has its dashboard. Items of accounts still syncing show up once they finish.",
+               comment: "Onboarding Projects step: message when projects came from a backup.")
+    }
+
     static var addAnother: String {
         String(localized: "onboarding.connect.addAnother", defaultValue: "Add another", comment: "Onboarding connect loop: header of the providers list once an account was connected.")
     }

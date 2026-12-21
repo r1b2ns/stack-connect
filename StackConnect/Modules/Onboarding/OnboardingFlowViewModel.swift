@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackProtocols
 
@@ -42,6 +43,9 @@ protocol OnboardingFlowViewModelProtocol: ObservableObject {
     func selectColor(_ color: StackProjectColor)
     /// The StackConnect Push pages ended: on to the app lock, or the Home.
     func pushDidFinish(_ result: PushOnboardingResult)
+    /// The backup import flow closed; `report` is what it wrote (`nil` when
+    /// nothing was imported).
+    func backupImportDidClose(_ report: BackupImportReport?) async
 }
 
 // MARK: - UiState
@@ -62,6 +66,18 @@ struct OnboardingFlowUiState {
     var syncingAccountIds: Set<String> = []
     /// Accounts connected here whose first sync failed.
     var failedSyncAccountIds: Set<String> = []
+    /// Accounts restored from a backup whose first sync is running: shown
+    /// "Syncing", but Continue and Skip don't wait for them (they "are
+    /// already syncing", prototype `OnbConnect`).
+    var backgroundSyncingAccountIds: Set<String> = []
+
+    /// Welcome page 1 offers "Already a user: restore from a backup" (flag
+    /// `fullBackup`, live).
+    var offersBackupRestore = false
+    /// What a backup restored here brought; `nil` without one.
+    var importedBackup: OnboardingImportedBackup?
+    /// The projects the backup brought ("Your projects are back").
+    var importedProjects: [OnboardingCreatedProject] = []
     /// The running first sync took longer than the lock allows: Continue
     /// and Skip work again (the rows still say "Syncing"), so a sync that
     /// never ends can't keep the user in the onboarding.
@@ -203,11 +219,27 @@ struct OnboardingFlowUiState {
                 return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
             }
             .map { account in
-                let status: StackSyncStatusLabel.Status = syncingAccountIds.contains(account.id)
+                let isSyncing = syncingAccountIds.contains(account.id) || backgroundSyncingAccountIds.contains(account.id)
+                let status: StackSyncStatusLabel.Status = isSyncing
                     ? .syncing : (failedSyncAccountIds.contains(account.id) ? .failed : .synced)
                 return OnboardingAccountRow(id: account.id, name: account.name, provider: account.providerType, syncStatus: status)
             }
     }
+
+    /// The accounts of `category` that came from a backup ("From backup · N").
+    func importedAccountRows(for category: AccountCategory) -> [OnboardingAccountRow] {
+        let ids = Set(importedBackup?.accountIds ?? [])
+        return accountRows(for: category).filter { ids.contains($0.id) }
+    }
+
+    /// The accounts of `category` connected here (not from the backup).
+    func connectedAccountRows(for category: AccountCategory) -> [OnboardingAccountRow] {
+        let ids = Set(importedBackup?.accountIds ?? [])
+        return accountRows(for: category).filter { !ids.contains($0.id) }
+    }
+
+    /// Projects shows "Your projects are back".
+    var showsImportedProjects: Bool { !importedProjects.isEmpty }
 
     var primaryTitle: String {
         switch step {
@@ -218,6 +250,7 @@ struct OnboardingFlowUiState {
         case .connect(let category):
             return accountRows(for: category).isEmpty ? OnboardingFlowCopy.notNow : OnboardingFlowCopy.continueTitle
         case .projectsIntro:
+            if showsImportedProjects { return OnboardingFlowCopy.continueTitle }
             if accounts.isEmpty { return OnboardingFlowCopy.goToHome }
             return isSyncingAccounts ? OnboardingFlowCopy.syncingAccounts : OnboardingFlowCopy.createAProject
         case .projectSuggestions:
@@ -246,7 +279,7 @@ struct OnboardingFlowUiState {
         case .profile:           return profile != nil
         case .projectName:       return !draft.trimmedName.isEmpty
         case .projectItems:      return !draft.items.isEmpty
-        case .projectsIntro:     return !isLoadingProjects && (accounts.isEmpty || !isSyncingAccounts)
+        case .projectsIntro:     return !isLoadingProjects && (showsImportedProjects || accounts.isEmpty || !isSyncingAccounts)
         case .projectReview:     return !isCreatingProject && !draft.trimmedName.isEmpty
         case .projectCreated:    return !isLoadingProjects
         case .appLock:           return !isEnablingAppLock && !didEnableAppLock
@@ -267,6 +300,10 @@ struct OnboardingFlowUiState {
 
     var secondaryTitle: String? {
         switch step {
+        case .welcome(1) where offersBackupRestore:
+            return OnboardingFlowCopy.restoreFromBackup
+        case .projectsIntro where showsImportedProjects:
+            return OnboardingFlowCopy.createAnotherProject
         case .projectsIntro:  return accounts.isEmpty ? OnboardingFlowCopy.connectAnAccount : OnboardingFlowCopy.maybeLater
         case .projectCreated: return OnboardingFlowCopy.createAnotherProject
         case .appLock:        return OnboardingFlowCopy.notNow
@@ -450,6 +487,12 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
     private var syncLockTask: Task<Void, Never>?
     /// The running onboarding's trace for `onboarding_abandoned`.
     private let sessionStore: OnboardingSessionStore
+    /// What a backup restored here brought, kept across relaunches.
+    private let importedBackupStore: OnboardingImportedBackupStore
+    /// Opens the backup import flow ("restore from a backup").
+    private let backupImport: BackupImportRequesting?
+    private let featureFlags: FeatureFlags
+    private var flagCancellable: AnyCancellable?
     /// Settings › Delete All Accounts ran in this process (`entry=reset`).
     private let isAfterReset: () -> Bool
     /// The step shown: its visit order and when it was entered.
@@ -492,6 +535,8 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         appLockConfirmationDelay: Duration = .milliseconds(1200),
         syncLockTimeout: Duration = .seconds(90),
         isAfterReset: @escaping () -> Bool = { AppResetSession.shared.generation > 0 },
+        backupImport: BackupImportRequesting? = nil,
+        flagChanges: AnyPublisher<Void, Never>? = nil,
         now: @escaping () -> Date = Date.init
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -511,6 +556,9 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         self.appLockConfirmationDelay = appLockConfirmationDelay
         self.syncLockTimeout = syncLockTimeout
         self.sessionStore = OnboardingSessionStore(preferences: preferences)
+        self.importedBackupStore = OnboardingImportedBackupStore(preferences: preferences)
+        self.backupImport = backupImport
+        self.featureFlags = featureFlags
         self.isAfterReset = isAfterReset
 
         var providers: [AccountCategory: [ProviderType]] = [:]
@@ -525,6 +573,12 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         uiState.offersAppLock = !appLock.isEnabled && appLock.isAvailable
         uiState.appLockBiometry = appLock.biometry
         uiState.offersPush = isPushOnboardingSupported
+        uiState.offersBackupRestore = backupImport != nil && featureFlags.isEnabled(.fullBackup)
+        // Remote Config applies flags live: the restore button follows.
+        flagCancellable = flagChanges?.sink { [weak self] in
+            guard let self else { return }
+            self.uiState.offersBackupRestore = self.backupImport != nil && self.featureFlags.isEnabled(.fullBackup)
+        }
     }
 
     // MARK: Start
@@ -541,6 +595,10 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             Log.print.notice("[Onboarding] The previous onboarding was abandoned on \(abandoned.step, privacy: .public)")
         }
         await reloadAccounts()
+        // A backup restored before the app was killed mid-onboarding.
+        if let stored = importedBackupStore.load(), !stored.isEmpty {
+            await apply(stored)
+        }
         // An existing layout or existing accounts (an interrupted onboarding,
         // an install whose `hasSeenWelcome` was lost) keep the user's Home.
         // Delete All Accounts wipes both, so a reset still gets the preset.
@@ -582,7 +640,13 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             leaveConnect(category, exit: .next)
 
         case .projectsIntro:
-            if uiState.accounts.isEmpty {
+            if uiState.showsImportedProjects {
+                tap(.onboardingContinue, [
+                    AnalyticsParameterKey.step: .string("projects_restored"),
+                    AnalyticsParameterKey.count: .int(uiState.importedProjects.count)
+                ])
+                finish(.finished, exit: .next)
+            } else if uiState.accounts.isEmpty {
                 tap(.onboardingGoHome)
                 finish(.noAccounts, exit: .next)
             } else {
@@ -638,6 +702,13 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
     func secondary() async {
         guard uiState.isSecondaryEnabled else { return }
         switch uiState.step {
+        case .welcome(1) where uiState.offersBackupRestore:
+            tap(.onboardingRestoreBackup)
+            Log.print.info("[Onboarding] Restore from a backup")
+            backupImport?.present(source: .onboarding)
+        case .projectsIntro where uiState.showsImportedProjects:
+            tap(.onboardingCreateProject, [AnalyticsParameterKey.count: .int(uiState.createdProjects.count)])
+            await startProjectCreation()
         case .projectsIntro:
             if uiState.accounts.isEmpty {
                 tap(.onboardingConnectFirst)
@@ -806,14 +877,21 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             AnalyticsParameterKey.kind: .string(account.providerType.onboardingAnalyticsValue),
             AnalyticsParameterKey.attempts: .string(AnalyticsSmallCountBucket.value(for: attempts))
         ])
-        startFirstSync(of: [account])
+        let isImported = uiState.importedBackup?.accountIds.contains(accountId) == true
+        startFirstSync(of: [account], locksSteps: !isImported)
     }
 
-    private func startFirstSync(of accounts: [AccountModel]) {
+    /// `locksSteps`: Continue and Skip wait for it (an account connected
+    /// here); a restored account syncs in the background.
+    private func startFirstSync(of accounts: [AccountModel], locksSteps: Bool = true) {
         let ids = accounts.map(\.id)
-        uiState.syncingAccountIds.formUnion(ids)
+        if locksSteps {
+            uiState.syncingAccountIds.formUnion(ids)
+            startSyncLock()
+        } else {
+            uiState.backgroundSyncingAccountIds.formUnion(ids)
+        }
         uiState.failedSyncAccountIds.subtract(ids)
-        startSyncLock()
         let started = now()
         let task = Task { [weak self] in
             guard let self else { return }
@@ -824,6 +902,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             self.firebaseIdentifiersCache = nil
             for account in accounts {
                 self.uiState.syncingAccountIds.remove(account.id)
+                self.uiState.backgroundSyncingAccountIds.remove(account.id)
                 if !succeeded { self.uiState.failedSyncAccountIds.insert(account.id) }
                 // Nothing is reported once the onboarding ended.
                 guard self.uiState.completion == nil else { continue }
@@ -1111,6 +1190,57 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         finish(uiState.pendingCompletion ?? .finished, exit: .next)
     }
 
+    // MARK: Backup
+
+    func backupImportDidClose(_ report: BackupImportReport?) async {
+        guard let report, uiState.completion == nil else { return }
+        let added = OnboardingImportedBackup(report: report)
+        guard !added.isEmpty else { return }
+        let backup = (uiState.importedBackup ?? OnboardingImportedBackup()).merged(with: added)
+        importedBackupStore.save(backup)
+        Log.print.info("[Onboarding] A backup was restored: \(added.accountIds.count) account(s), \(added.projectIds.count) project(s)")
+        await apply(backup)
+        // The restored accounts sync in the background ("Syncing").
+        let restored = uiState.accounts.filter { added.accountIds.contains($0.id) }
+        if !restored.isEmpty {
+            firebaseIdentifiersCache = nil
+            startFirstSync(of: restored, locksSteps: false)
+        }
+        // From the welcome pages, on to the profile (already picked from
+        // the backup); anywhere else the onboarding stays where it was.
+        if uiState.step.isWelcome {
+            go(.profile, exit: .next)
+        } else {
+            trackScreen(uiState.step, returning: true)
+        }
+    }
+
+    /// Shows what `backup` brought: its accounts, its projects, its profile,
+    /// and no app lock step when it turned the lock on.
+    private func apply(_ backup: OnboardingImportedBackup) async {
+        uiState.importedBackup = backup
+        await reloadAccounts()
+        if uiState.profile == nil, let profile = backup.profile.flatMap(OnboardingProfile.init(rawValue:)) {
+            uiState.profile = profile
+        }
+        if backup.turnedOnAppLock {
+            uiState.offersAppLock = false
+        }
+        // The Home came with the backup (or accounts exist now): the
+        // profile's preset no longer replaces it.
+        canApplyPreset = uiState.accounts.isEmpty && preferences.data(forKey: HomeViewModel.widgetsStorageKey) == nil
+        if !backup.projectIds.isEmpty {
+            do {
+                let ids = Set(backup.projectIds)
+                uiState.importedProjects = try await projectStore.projects()
+                    .filter { ids.contains($0.id) }
+                    .map { OnboardingCreatedProject(id: $0.id, name: $0.name, color: $0.color ?? .blue, itemCount: $0.items.count) }
+            } catch {
+                Log.print.error("[Onboarding] Failed to read the restored projects: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
     // MARK: Finish
 
     /// Ends the onboarding, through the push pages, then the app lock step,
@@ -1130,6 +1260,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         }
         trackStepExit(.completed)
         sessionStore.clear()
+        importedBackupStore.clear()
         analytics.track(.action(.onboardingCompleted, on: nil, parameters: [
             AnalyticsParameterKey.result: .string(result.rawValue),
             AnalyticsParameterKey.profile: .string(uiState.profile?.rawValue ?? "none"),

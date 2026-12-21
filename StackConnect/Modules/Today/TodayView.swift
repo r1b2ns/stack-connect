@@ -241,6 +241,10 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             TodayNoAccountsCard { coordinator.presentAddAccount() }
                 .disabled(isEditing)
         } else if viewModel.uiState.hasLoaded {
+            ForEach(feed.signInAccounts) { account in
+                TodaySignInAccountRow(account: account) { navigate(viewModel.signIn(account)) }
+                    .disabled(isEditing)
+            }
             ForEach(feed.failedAccounts) { account in
                 // Nothing reacts to taps in edit mode.
                 TodayFailedAccountRow(account: account) { viewModel.retry() }
@@ -409,6 +413,16 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             // Until the stored layout was read, an edit could overwrite it.
             .disabled(!viewModel.uiState.canEditLayout)
             .accessibilityIdentifier("today.toolbar.widgets")
+        }
+        if viewModel.uiState.showsAddAccountButton {
+            ToolbarItem(placement: .primaryAction) {
+                StackTrackedButton(.addAccount, on: .today) {
+                    coordinator.presentAddAccount(source: .now)
+                } label: {
+                    Label(String(localized: "Add Account"), systemImage: "plus")
+                }
+                .accessibilityIdentifier("today.toolbar.addAccount")
+            }
         }
     }
 

@@ -191,6 +191,19 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF in every build.
     case supportSheets = "featureFlag.supportSheets"
 
+    /// Gates the full backup (plan `full-backup.md`): one encrypted
+    /// `.scbackup` file with the accounts (credentials included), projects,
+    /// Home layout and settings, exported on one iPhone and imported on
+    /// another. Gates the Settings › Backup section (Export and Import), the
+    /// onboarding's "restore from a backup" button and the `.scbackup` open
+    /// handler (see `docs/FEATURE_FLAGS.md` for every read).
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `full_backup_enabled` (see `remoteConfigKey`), live. A stored value
+    /// (e.g. the launch argument `-featureFlag.fullBackup YES`) wins over it.
+    /// Default: OFF in every build.
+    case fullBackup = "featureFlag.fullBackup"
+
     /// The compiled-in default used when no value is stored in `UserDefaults`.
     /// New flags ship OFF by default — the safe, fully-reversible value —
     /// except kill switches (`accountConnectionGuide`), which ship ON so the
@@ -199,7 +212,7 @@ enum FeatureFlag: String, CaseIterable {
     var defaultValue: Bool {
         switch self {
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .codeFeed,
-             .supportSheets:
+             .supportSheets, .fullBackup:
             return false
         case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
             #if DEBUG
@@ -230,6 +243,8 @@ enum FeatureFlag: String, CaseIterable {
             return "code_feed_enabled"
         case .supportSheets:
             return "support_sheets_enabled"
+        case .fullBackup:
+            return "full_backup_enabled"
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
             return nil
         }

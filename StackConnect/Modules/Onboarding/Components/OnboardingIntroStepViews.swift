@@ -105,12 +105,16 @@ struct OnboardingProfileStepView: View {
 
 // MARK: - Connect
 
-/// A connect loop: the accounts connected so far (Syncing → Synced), then
-/// the providers, each opening the account wizard preset to it.
+/// A connect loop: the accounts restored from a backup ("From backup · N")
+/// and those connected so far (Syncing → Synced), then the providers, each
+/// opening the account wizard preset to it.
 struct OnboardingConnectStepView: View {
 
     let category: AccountCategory
     let eyebrow: String
+    /// Restored from a backup during the onboarding.
+    var importedAccounts: [OnboardingAccountRow] = []
+    /// Connected here.
     let accounts: [OnboardingAccountRow]
     let providers: [ProviderType]
     let onConnect: (ProviderType) -> Void
@@ -119,13 +123,17 @@ struct OnboardingConnectStepView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            StackStepHeader(
-                eyebrow: eyebrow,
-                title: accounts.isEmpty ? OnboardingFlowCopy.connectTitle(category) : OnboardingFlowCopy.addAnotherTitle,
-                message: accounts.isEmpty
-                    ? OnboardingFlowCopy.connectMessage(category)
-                    : OnboardingFlowCopy.addAnotherMessage(count: accounts.count)
-            )
+            StackStepHeader(eyebrow: eyebrow, title: title, message: message)
+
+            if !importedAccounts.isEmpty {
+                StackCardSection(title: OnboardingFlowCopy.fromBackup(count: importedAccounts.count)) {
+                    ForEach(Array(importedAccounts.enumerated()), id: \.element.id) { index, account in
+                        if index > 0 { StackCardDivider() }
+                        buildAccountRow(account)
+                    }
+                }
+                .accessibilityIdentifier("onboarding.connect.fromBackup")
+            }
 
             if !accounts.isEmpty {
                 StackCardSection {
@@ -136,13 +144,26 @@ struct OnboardingConnectStepView: View {
                 }
             }
 
-            StackCardSection(title: accounts.isEmpty ? OnboardingFlowCopy.chooseProvider : OnboardingFlowCopy.addAnother) {
+            StackCardSection(title: hasAccounts ? OnboardingFlowCopy.addAnother : OnboardingFlowCopy.chooseProvider) {
                 ForEach(Array(providers.enumerated()), id: \.element) { index, provider in
                     if index > 0 { StackCardDivider() }
                     buildProviderRow(provider)
                 }
             }
         }
+    }
+
+    private var hasAccounts: Bool { !accounts.isEmpty || !importedAccounts.isEmpty }
+
+    private var title: String {
+        // With restored accounts the loop keeps its title (prototype `OnbConnect`).
+        if !importedAccounts.isEmpty || accounts.isEmpty { return OnboardingFlowCopy.connectTitle(category) }
+        return OnboardingFlowCopy.addAnotherTitle
+    }
+
+    private var message: String {
+        if !importedAccounts.isEmpty { return OnboardingFlowCopy.connectFromBackupMessage }
+        return accounts.isEmpty ? OnboardingFlowCopy.connectMessage(category) : OnboardingFlowCopy.addAnotherMessage(count: accounts.count)
     }
 
     private func buildAccountRow(_ account: OnboardingAccountRow) -> some View {
@@ -226,6 +247,45 @@ struct OnboardingProjectsIntroView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+        }
+        .padding(.top, 8)
+    }
+}
+
+// MARK: - Restored projects
+
+/// Projects after a backup restore: "Your projects are back", with them.
+struct OnboardingRestoredProjectsView: View {
+
+    let projects: [OnboardingCreatedProject]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            StackIconTile(systemName: "folder.fill", color: .orange, size: 72, font: .system(size: 36, weight: .medium))
+                .accessibilityHidden(true)
+            StackStepHeader(title: OnboardingFlowCopy.projectsBackTitle, message: OnboardingFlowCopy.projectsBackMessage)
+            StackCardSection(title: OnboardingFlowCopy.fromBackup(count: projects.count)) {
+                ForEach(Array(projects.enumerated()), id: \.element.id) { index, project in
+                    if index > 0 { StackCardDivider() }
+                    HStack(spacing: 12) {
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(project.color.color)
+                            .frame(width: 30, height: 30)
+                            .accessibilityHidden(true)
+                        Text(project.name)
+                            .font(.body)
+                            .lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(StackProjectCopy.itemCount(project.itemCount))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .accessibilityIdentifier("onboarding.projects.restored")
         }
         .padding(.top, 8)
     }

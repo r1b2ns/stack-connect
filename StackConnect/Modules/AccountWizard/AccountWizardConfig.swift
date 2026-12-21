@@ -104,6 +104,8 @@ enum AccountWizardSource: String, CaseIterable, Sendable {
     case settings = "settings"
     /// The Home's no-accounts call to action.
     case home = "home"
+    /// The Now tab's toolbar "+" (Add Account).
+    case now = "now"
     /// An app's detail ("Add an API Key", reconnect).
     case appDetail = "app_detail"
     /// A code host action that needs a new token (Code, CI).

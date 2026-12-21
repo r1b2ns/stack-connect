@@ -38,6 +38,10 @@ protocol TodayViewModelProtocol: ObservableObject, NowWidgetLayoutEditing {
     func refresh() async
     /// "Try again" of a failed account: a manual sync (all accounts).
     func retry()
+    /// The "Sign in again" row at the top of Now: the reconnect wizard of
+    /// the account (`.none` in edit mode). Navigating is the View's job.
+    @discardableResult
+    func signIn(_ account: TodayAccountState) -> TodayDestination
     /// A card was opened: tracked and marked seen. Returns where it leads;
     /// navigating is the View's job.
     @discardableResult
@@ -165,6 +169,14 @@ struct TodayUiState {
     /// Edit mode and the Widgets gallery can open.
     var canEditLayout: Bool { isLayoutLoaded }
 
+    /// The toolbar's "+" (Add Account), browsing only. Like the accounts
+    /// list's "Add Account" row, hidden while the no-accounts card shows (it
+    /// already connects one), and until the feed was read so it doesn't
+    /// flash in before that card.
+    var showsAddAccountButton: Bool {
+        !isEditing && hasLoaded && !feed.showsNoAccountsCard
+    }
+
     /// Accounts exist but the user removed every widget (or, browsing, only
     /// widgets that can't show anything now are left): the "Add widgets"
     /// empty state.
@@ -219,6 +231,11 @@ final class TodayViewModel: TodayViewModelProtocol {
     private let serviceSnapshots: TodayServiceSnapshotRefreshing
     private let widgetDataReader: NowWidgetDataReading
     private let firebaseRefresher: () -> FirebaseAnalyticsWidgetRefreshing
+    /// The account statuses the lists' badges show: Needs attention's
+    /// "Sign in again" cards (`TodaySignInCards`).
+    private let accountStatus: AccountStatusProviding
+    /// Flag `appleIdSignIn`: the sign-in cards may name the Apple ID.
+    private let namesAppleId: () -> Bool
     private var firebaseRefresherInstance: FirebaseAnalyticsWidgetRefreshing?
     private let now: () -> Date
     private var cancellables = Set<AnyCancellable>()
@@ -259,6 +276,8 @@ final class TodayViewModel: TodayViewModelProtocol {
         serviceSnapshots: TodayServiceSnapshotRefreshing? = nil,
         widgetDataReader: NowWidgetDataReading? = nil,
         firebaseRefresher: (() -> FirebaseAnalyticsWidgetRefreshing)? = nil,
+        accountStatus: AccountStatusProviding? = nil,
+        namesAppleId: @escaping () -> Bool = { FeatureFlags.shared.isEnabled(.appleIdSignIn) },
         now: @escaping () -> Date = Date.init,
         syncChangeDebounce: DispatchQueue.SchedulerTimeType.Stride = TodayViewModel.syncChangeDebounce
     ) {
@@ -275,6 +294,8 @@ final class TodayViewModel: TodayViewModelProtocol {
         self.serviceSnapshots = serviceSnapshots ?? TodayServiceSnapshotRefresher(storage: storage)
         self.widgetDataReader = widgetDataReader ?? NowWidgetDataReader(storage: storage)
         self.firebaseRefresher = firebaseRefresher ?? { FirebaseAnalyticsWidgetRefresher(storage: storage) }
+        self.accountStatus = accountStatus ?? AccountStatusService(storage: storage, keychain: KeychainStorable.shared)
+        self.namesAppleId = namesAppleId
         self.now = now
         uiState.date = now()
 
@@ -286,6 +307,13 @@ final class TodayViewModel: TodayViewModelProtocol {
             .removeDuplicates()
             .dropFirst()
             .debounce(for: syncChangeDebounce, scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in
+                Task { await self?.load() }
+            }
+            .store(in: &cancellables)
+
+        // A sign-in expired or works again: the "Sign in again" cards follow.
+        self.accountStatus.changes
             .sink { [weak self] _ in
                 Task { await self?.load() }
             }
@@ -386,14 +414,19 @@ final class TodayViewModel: TodayViewModelProtocol {
             }
         }
         let context = TodayContext(now: date, accounts: accounts)
-        let cards = await TodayProviders.cards(from: providers, context: context)
+        let accountList = Array(accounts.values)
+        let statuses = accountStatus.statuses(for: accountList)
+        let signInCards = TodaySignInCards.cards(accounts: accountList, statuses: statuses, namesAppleId: namesAppleId())
+        let cards = signInCards + (await TodayProviders.cards(from: providers, context: context))
         let widgetData = await widgetDataReader.read(context: context, kinds: widgetKindsToRead)
         let state = sync.syncState
         let input = TodayFeedBuilder.Input(
             cards: cards,
             readState: readState,
             accounts: TodayAccountStateResolver.states(
-                accounts: Array(accounts.values), metadata: metadata, inProgress: state.accountsInProgress
+                accounts: accountList, metadata: metadata, inProgress: state.accountsInProgress,
+                signInAccountIds: TodaySignInCards.signInAccountIds(accounts: accountList, statuses: statuses),
+                signInRequiredIds: TodaySignInCards.signInRequiredAccountIds(accounts: accountList, statuses: statuses)
             ),
             hasLoadedAccounts: true,
             isOffline: !connectivity.isCurrentlyOnline(),
@@ -486,6 +519,13 @@ final class TodayViewModel: TodayViewModelProtocol {
         sync.syncAll(mode: .full, trigger: .manual, screen: .today)
     }
 
+    @discardableResult
+    func signIn(_ account: TodayAccountState) -> TodayDestination {
+        // Nothing reacts to taps in edit mode.
+        guard !uiState.isEditing else { return .none }
+        return .reconnectAccount(accountId: account.id)
+    }
+
     // MARK: Interaction
 
     @discardableResult
@@ -567,7 +607,7 @@ final class TodayViewModel: TodayViewModelProtocol {
     }
 
     func dismiss(_ card: TodayFeedCard, method: NowDismissMethod) {
-        guard !uiState.isEditing, card.card.section.isDismissible, !readState.isDismissed(card.id) else { return }
+        guard !uiState.isEditing, card.card.isDismissible, !readState.isDismissed(card.id) else { return }
         analytics.track(NowCardDismissal.event(card.card, method: method, on: .today))
         readState.dismiss(card.id)
         saveDismissal(card.id, dismissed: true)

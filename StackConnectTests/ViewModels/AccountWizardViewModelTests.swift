@@ -90,6 +90,7 @@ final class AccountWizardViewModelTests: XCTestCase {
             analytics: analytics,
             featureFlags: featureFlags,
             googleAuth: auth,
+            googleResources: resources,
             connectionGuide: guideStore,
             makeConnection: { [unowned self] provider, mode in
                 AddAccountViewModel(
@@ -454,6 +455,8 @@ final class AccountWizardViewModelTests: XCTestCase {
         sut.appleSignIn?.uiState.password = "secret"
         await sut.primaryAction()
         XCTAssertEqual(sut.uiState.step, .code)
+        XCTAssertEqual(sut.toolbarPrimaryTitle, String(localized: "Verify"), "Code: the bottom button's title")
+        XCTAssertTrue(sut.showsBottomPrimaryButton, "Code keeps its bottom button")
 
         await sut.appleSignIn?.updateCode("123456")
         XCTAssertEqual(sut.uiState.step, .items, "A complete code is submitted on its own")
@@ -575,6 +578,127 @@ final class AccountWizardViewModelTests: XCTestCase {
         sut.showConnectionGuide()
 
         XCTAssertNil(sut.uiState.guide)
+    }
+
+    // MARK: - Toolbar primary button
+
+    func testToolbarPrimaryIsAbsentWhereThereIsNoPrimaryButton() {
+        let sut = makeSUT()
+
+        XCTAssertEqual(sut.uiState.step, .type)
+        XCTAssertNil(sut.toolbarPrimaryTitle)
+        XCTAssertFalse(sut.showsBottomPrimaryButton)
+    }
+
+    func testToolbarPrimaryIsContinueOnEveryCredentialsStepWithoutABottomButton() {
+        let apiKey = makeSUT(signIn: false)
+        apiKey.chooseKind(.provider(.apple))
+        apiKey.chooseMethod(.teamApiKey)
+        let google = makeSUT(.kind(.provider(.googlePlay)))
+        google.chooseMethod(.googleSignIn)
+        let importFile = makeSUT(.kind(.importFile))
+
+        for sut in [apiKey, google, importFile] {
+            XCTAssertEqual(sut.uiState.step, .credentials)
+            XCTAssertEqual(sut.toolbarPrimaryTitle, String(localized: "Continue"))
+            XCTAssertFalse(sut.showsBottomPrimaryButton, "Credentials: only the toolbar button")
+        }
+        XCTAssertEqual(google.primaryTitle, String(localized: "Continue with Google", comment: "Account wizard: opens Google's sign-in page."),
+                       "The longer title stays on the primary title")
+    }
+
+    func testToolbarPrimaryIsAddOnReviewWithoutABottomButton() async {
+        let sut = makeSUT(.kind(.provider(.googlePlay)), signIn: false)
+        sut.connection?.uiState.googlePlayJSON = GooglePlayTestFixtures.serviceAccountJSON()
+        await sut.primaryAction()
+
+        XCTAssertEqual(sut.uiState.step, .review)
+        XCTAssertEqual(sut.toolbarPrimaryTitle, String(localized: "Add"))
+        XCTAssertFalse(sut.showsBottomPrimaryButton, "Review: only the toolbar button")
+    }
+
+    func testToolbarPrimaryIsImportOnTheReviewOfAnImport() async throws {
+        let url = try makeImportFile()
+        let sut = makeSUT(.kind(.importFile))
+        sut.selectImportFile(url)
+        sut.uiState.importFile.password = password
+        await sut.primaryAction()
+
+        XCTAssertEqual(sut.uiState.step, .review)
+        XCTAssertEqual(sut.toolbarPrimaryTitle, String(localized: "Import"))
+        XCTAssertFalse(sut.showsBottomPrimaryButton)
+    }
+
+    func testToolbarPrimaryIsContinueOnItemsWithoutABottomButton() async {
+        auth.signInResult = .success(MockGoogleAuthService.result())
+        resources.playAppsResult = .success([
+            GoogleAccessibleResource(id: "com.a", title: "Alpha", subtitle: "com.a")
+        ])
+        let sut = makeSUT(.kind(.provider(.googlePlay)))
+        sut.chooseMethod(.googleSignIn)
+        await sut.primaryAction()
+
+        XCTAssertEqual(sut.uiState.step, .items)
+        XCTAssertEqual(sut.toolbarPrimaryTitle, sut.primaryTitle)
+        XCTAssertEqual(sut.toolbarPrimaryTitle, String(localized: "Continue"))
+        XCTAssertFalse(sut.showsBottomPrimaryButton, "Items: only the toolbar button")
+    }
+
+    func testToolbarPrimaryIsGoneOnceFinished() async {
+        let sut = makeSUT(.kind(.provider(.googlePlay)), signIn: false)
+        sut.connection?.uiState.googlePlayJSON = GooglePlayTestFixtures.serviceAccountJSON()
+        await sut.primaryAction()
+        sut.connection?.uiState.accountName = "Play Team"
+        await sut.primaryAction()
+
+        XCTAssertTrue(sut.uiState.isFinished)
+        XCTAssertNil(sut.toolbarPrimaryTitle)
+        XCTAssertFalse(sut.showsBottomPrimaryButton)
+    }
+
+    // MARK: - Cancel beside Back
+
+    func testCancelShowsBesideBackOnTheApiKeyCredentialsStep() {
+        for signIn in [true, false] {
+            let sut = makeSUT(signIn: signIn)
+            sut.chooseKind(.provider(.apple))
+            sut.chooseMethod(.teamApiKey)
+
+            XCTAssertEqual(sut.uiState.step, .credentials)
+            XCTAssertTrue(sut.canGoBack)
+            XCTAssertTrue(sut.showsCancelBesideBack, "API key form keeps Cancel next to Back (signIn: \(signIn))")
+            XCTAssertEqual(sut.canSwitchToEmailAndPassword, signIn, "The offer itself still follows the flag")
+        }
+    }
+
+    func testCancelDoesNotShowBesideBackOnOtherSteps() async {
+        let first = makeSUT()
+        XCTAssertFalse(first.showsCancelBesideBack, "The Type step has no Back: Cancel alone")
+
+        let method = makeSUT()
+        method.chooseKind(.provider(.apple))
+        XCTAssertEqual(method.uiState.step, .method)
+        XCTAssertFalse(method.showsCancelBesideBack)
+
+        let emailAndPassword = makeSUT()
+        emailAndPassword.chooseKind(.provider(.apple))
+        emailAndPassword.chooseMethod(.appleIdSignIn)
+        XCTAssertEqual(emailAndPassword.uiState.step, .credentials)
+        XCTAssertFalse(emailAndPassword.showsCancelBesideBack, "Email and password: Back only")
+
+        let firebase = makeSUT(signIn: false)
+        firebase.chooseKind(.provider(.firebase))
+        XCTAssertEqual(firebase.uiState.step, .credentials)
+        XCTAssertFalse(firebase.showsCancelBesideBack, "A service account: Back only")
+
+        let apiKeyReview = makeSUT(signIn: false)
+        apiKeyReview.chooseKind(.provider(.apple))
+        apiKeyReview.chooseMethod(.individualApiKey)
+        apiKeyReview.connection?.uiState.privateKeyID = "ABC1234567"
+        apiKeyReview.connection?.uiState.privateKey = P256.Signing.PrivateKey().pemRepresentation
+        await apiKeyReview.primaryAction()
+        XCTAssertEqual(apiKeyReview.uiState.step, .review)
+        XCTAssertFalse(apiKeyReview.showsCancelBesideBack, "Review: Back only")
     }
 
     // MARK: - Import
@@ -931,6 +1055,74 @@ final class AccountWizardViewModelTests: XCTestCase {
     }
 
     // MARK: - Reconnect
+
+    // MARK: Google account restored from a backup (no login on the device)
+
+    private func restoredFirebaseAccount() async throws -> AccountModel {
+        let account = AccountModel(name: "Demo Project", providerType: .firebase,
+                                   appsBundles: ["demo-project"], authMethod: .googleSignIn)
+        try await storage.save(account, id: account.id)
+        return account
+    }
+
+    func testReconnectingARestoredGoogleAccountSignsInAndLinksTheLoginToTheSameAccount() async throws {
+        let account = try await restoredFirebaseAccount()
+        auth.signInResult = .success(MockGoogleAuthService.result(loginId: "user-9", email: "owner@example.com"))
+        resources.firebaseProjectsResult = .success([
+            GoogleAccessibleResource(id: "other-project", title: "Other", subtitle: nil),
+            GoogleAccessibleResource(id: "demo-project", title: "Demo Project", subtitle: nil)
+        ])
+        let sut = makeSUT(.reconnect(account))
+
+        await sut.primaryAction()
+
+        XCTAssertEqual(auth.signInCalls.count, 1, "a fresh sign-in, not a re-authentication")
+        XCTAssertTrue(auth.reauthenticateCalls.isEmpty)
+        XCTAssertEqual(GoogleLoginReferences.loginId(of: account, keychain: keychain), "user-9")
+        XCTAssertNil(sut.uiState.errorMessage)
+        XCTAssertEqual(sut.uiState.result, AccountWizardResult(provider: .firebase, names: ["Demo Project"], isReconnect: true))
+        XCTAssertEqual(syncRequests, 1)
+        let saved = try await storage.fetchAll(AccountModel.self)
+        XCTAssertEqual(saved.map(\.id), [account.id], "no duplicate account")
+        XCTAssertEqual(saved.first?.appsBundles, ["demo-project"], "same Firebase project")
+        XCTAssertTrue(auth.signOutCalls.isEmpty)
+    }
+
+    func testCancellingTheSignInOfARestoredGoogleAccountChangesNothingAndShowsNoDeadEnd() async throws {
+        let account = try await restoredFirebaseAccount()
+        auth.signInResult = .failure(GoogleAuthError.cancelled)
+        let sut = makeSUT(.reconnect(account))
+
+        await sut.primaryAction()
+
+        XCTAssertNil(sut.uiState.errorMessage, "closing Google's page is not an error")
+        XCTAssertNil(sut.uiState.result)
+        XCTAssertFalse(sut.uiState.isWorking)
+        XCTAssertNil(GoogleLoginReferences.loginId(of: account, keychain: keychain))
+        XCTAssertEqual(syncRequests, 0)
+    }
+
+    func testAGoogleAccountWithoutAccessToTheRestoredProjectShowsAnErrorAndLeavesTheAccountAlone() async throws {
+        let account = try await restoredFirebaseAccount()
+        auth.signInResult = .success(MockGoogleAuthService.result(loginId: "stranger", email: "stranger@example.com"))
+        resources.firebaseProjectsResult = .success([GoogleAccessibleResource(id: "other-project", title: "Other", subtitle: nil)])
+        let sut = makeSUT(.reconnect(account))
+
+        await sut.primaryAction()
+
+        XCTAssertEqual(sut.uiState.errorMessage, String(
+            localized: "This Google account can't open this account's Firebase project. Sign in with the Google account that has access to it.",
+            comment: "Account wizard: linking a Google sign-in to a Firebase account restored from a backup, but the Google account picked has no access to its project."
+        ))
+        XCTAssertNil(sut.uiState.result)
+        XCTAssertNil(GoogleLoginReferences.loginId(of: account, keychain: keychain), "nothing linked")
+        XCTAssertEqual(auth.signOutCalls, ["stranger"], "the unused new login is signed out again")
+        XCTAssertEqual(syncRequests, 0)
+        let saved = try await storage.fetchAll(AccountModel.self)
+        XCTAssertEqual(saved.map(\.id), [account.id])
+        XCTAssertEqual(saved.first?.appsBundles, ["demo-project"])
+    }
+
 
     func testReconnectingAnAppleIdAccountSignsInAgainWithTheSameAppleId() async {
         let account = AccountModel(name: "Personal", providerType: .apple, authMethod: .appleIdSignIn)

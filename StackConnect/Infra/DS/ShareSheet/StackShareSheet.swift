@@ -25,12 +25,16 @@ extension View {
     ///   - item: The share request. `nil` hides the share sheet.
     ///   - activityItems: Maps the item to the activity items handed to
     ///     `UIActivityViewController` (strings, URLs, `UIActivityItemSource`s, …).
+    ///   - onCompletion: told once the share sheet goes away: `true` when an
+    ///     activity completed (the item was saved or sent somewhere), `false`
+    ///     when it was closed without one.
     func stackShareSheet<Item: Identifiable>(
         item: Binding<Item?>,
-        activityItems: @escaping (Item) -> [Any]
+        activityItems: @escaping (Item) -> [Any],
+        onCompletion: ((Bool) -> Void)? = nil
     ) -> some View {
         background(
-            StackShareSheetPresenter(item: item, activityItems: activityItems)
+            StackShareSheetPresenter(item: item, activityItems: activityItems, onCompletion: onCompletion)
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
         )
@@ -45,6 +49,7 @@ private struct StackShareSheetPresenter<Item: Identifiable>: UIViewControllerRep
 
     @Binding var item: Item?
     let activityItems: (Item) -> [Any]
+    let onCompletion: ((Bool) -> Void)?
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -59,11 +64,15 @@ private struct StackShareSheetPresenter<Item: Identifiable>: UIViewControllerRep
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {
         let binding = $item
+        let onCompletion = onCompletion
         context.coordinator.sync(
             item: item,
             anchor: uiViewController,
             makeActivityItems: activityItems,
-            onDismiss: { binding.wrappedValue = nil }
+            onDismiss: { completed in
+                binding.wrappedValue = nil
+                onCompletion?(completed)
+            }
         )
     }
 
@@ -83,7 +92,7 @@ private struct StackShareSheetPresenter<Item: Identifiable>: UIViewControllerRep
             item: Item?,
             anchor: UIViewController,
             makeActivityItems: @escaping (Item) -> [Any],
-            onDismiss: @escaping () -> Void
+            onDismiss: @escaping (Bool) -> Void
         ) {
             guard let item else {
                 dismissPresented()
@@ -100,7 +109,7 @@ private struct StackShareSheetPresenter<Item: Identifiable>: UIViewControllerRep
                     // Not on screen any more: drop the request instead of leaving it stuck.
                     Log.print.error("[ShareSheet] Anchor is not in a window; discarding the share request")
                     self.reset()
-                    onDismiss()
+                    onDismiss(false)
                     return
                 }
                 self.present(
@@ -126,7 +135,7 @@ private struct StackShareSheetPresenter<Item: Identifiable>: UIViewControllerRep
             activityItems: [Any],
             itemID: Item.ID,
             from presenter: UIViewController,
-            onDismiss: @escaping () -> Void
+            onDismiss: @escaping (Bool) -> Void
         ) {
             // Replace a share sheet that is still showing for a previous item.
             if let previous = presentedController, previous.presentingViewController != nil {
@@ -144,7 +153,7 @@ private struct StackShareSheetPresenter<Item: Identifiable>: UIViewControllerRep
                 }
                 guard let self, self.presentedItemID == itemID else { return }
                 self.reset()
-                onDismiss()
+                onDismiss(activityType != nil && completed)
             }
 
             if let popover = controller.popoverPresentationController {

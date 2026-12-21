@@ -57,69 +57,30 @@ struct AccountDeletionView<ViewModel: AccountDeletionViewModelProtocol>: View {
             StackBlockingTaskProgress(progress: uiState.progress, counterText: uiState.stepCounterText,
                                       percentText: uiState.percentText, accessibilityIdentifier: "accountDeletion.progress")
         } content: {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        if uiState.scope == .all, !uiState.accounts.isEmpty {
-                            buildAccounts()
-                        }
-                        buildSteps()
-                    }
+            StackBlockingTaskScroll(scrollTarget: runningAccountId) {
+                if uiState.scope == .all, !uiState.accounts.isEmpty {
+                    StackBlockingTaskAccountsCard(rows: uiState.accounts.map(Self.row))
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .onChange(of: runningAccountId) { _, id in
-                    guard let id else { return }
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-                        proxy.scrollTo(id)
-                    }
-                }
+                StackBlockingTaskStepsCard(
+                    steps: uiState.steps.map { StackBlockingTaskStep(id: $0.id, title: $0.title, detail: $0.detail, state: $0.state) },
+                    showsPendingDetail: uiState.scope == .one,
+                    accessibilityIdentifier: "accountDeletion.steps"
+                )
             }
         } footer: {
             StackBlockingTaskFooter(text: AccountDeletionCopy.lockedFooter)
         }
     }
 
-    private func buildAccounts() -> some View {
-        StackBlockingTaskCard {
-            ForEach(uiState.accounts) { account in
-                HStack(spacing: 10) {
-                    StackIconTile(systemName: account.providerType.iconName, color: account.providerType.color, size: 24, font: .caption)
-                        .accessibilityHidden(true)
-                    Text(account.name)
-                        .fontWeight(isRunning(account) ? .semibold : .regular)
-                        .lineLimit(1)
-                    Spacer()
-                    Text(account.statusText)
-                        .font(.footnote)
-                        .foregroundStyle(statusColor(account.status))
-                }
-                .frame(minHeight: 40)
-                .accessibilityElement(children: .combine)
-                .id(account.id)
-                if account.id != uiState.accounts.last?.id {
-                    Divider()
-                }
-            }
+    private static func row(_ account: AccountDeletionUiState.AccountRow) -> StackBlockingTaskAccountRow {
+        let tone: StackBlockingTaskAccountRow.Tone
+        switch account.status {
+        case .deleted: tone = .success
+        case .running: tone = .running
+        case .waiting: tone = .waiting
         }
-    }
-
-    private func buildSteps() -> some View {
-        StackBlockingTaskCard {
-            ForEach(uiState.steps) { step in
-                StackProgressStepRow(
-                    title: step.title,
-                    detail: step.detail,
-                    state: step.state,
-                    stateDescription: AccountDeletionCopy.stateDescription(step.state),
-                    showsPendingDetail: uiState.scope == .one
-                )
-                if step.id != uiState.steps.last?.id {
-                    Divider()
-                        .padding(.leading, 34)
-                }
-            }
-        }
-        .accessibilityIdentifier("accountDeletion.steps")
+        return StackBlockingTaskAccountRow(id: account.id, name: account.name, iconName: account.providerType.iconName,
+                                           iconColor: account.providerType.color, statusText: account.statusText, tone: tone)
     }
 
     // MARK: - Result
@@ -159,20 +120,10 @@ struct AccountDeletionView<ViewModel: AccountDeletionViewModelProtocol>: View {
 
     /// The account being deleted right now (Delete All Accounts), kept in
     /// view while the list scrolls.
-    private var runningAccountId: AccountDeletionUiState.AccountRow.ID? {
-        uiState.accounts.first(where: isRunning)?.id
-    }
-
-    private func isRunning(_ account: AccountDeletionUiState.AccountRow) -> Bool {
-        if case .running = account.status { return true }
-        return false
-    }
-
-    private func statusColor(_ status: AccountDeletionUiState.AccountRow.Status) -> Color {
-        switch status {
-        case .deleted: return .green
-        case .running: return .accentColor
-        case .waiting: return .secondary
-        }
+    private var runningAccountId: String? {
+        uiState.accounts.first { account in
+            if case .running = account.status { return true }
+            return false
+        }?.id
     }
 }

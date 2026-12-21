@@ -15,8 +15,9 @@ enum ProjectLinks {
     /// The open-source repository on GitHub.
     static let repository = URL(string: "https://github.com/r1b2ns/stack-connect")!
 
-    /// `PRIVACY.md` on GitHub: the privacy policy linked from the App Store.
-    static let privacyPolicy = URL(string: "https://github.com/r1b2ns/stack-connect/blob/master/PRIVACY.md")!
+    /// The privacy policy page on the project website: the privacy policy
+    /// linked from the App Store.
+    static let privacyPolicy = URL(string: "https://stackconnect.016.one/privacy/")!
 
     /// `CONTRIBUTING.md` on GitHub: how to report bugs and send pull
     /// requests (the `openSource` support sheet).
@@ -46,7 +47,7 @@ extension StackExternalLinkItem {
         )
     }
 
-    /// StackConnect's privacy policy (`PRIVACY.md`).
+    /// StackConnect's privacy policy, on the project website.
     static var privacyPolicy: StackExternalLinkItem {
         StackExternalLinkItem(
             title: String(localized: "Privacy Policy"),

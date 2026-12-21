@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StackConnect Privacy Policy</title>
+  <meta name="description" content="How StackConnect handles your data: what stays on your device, what is sent to Apple and Google, Google user data, analytics and StackConnect Push.">
+  <link rel="canonical" href="https://stackconnect.016.one/privacy/">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#0a6cff">
+  <link rel="icon" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .policy { max-width: 760px; }
+    .policy h2 { font-size: 24px; margin: 36px 0 12px; }
+    .policy h3 { font-size: 19px; margin: 28px 0 8px; }
+    .policy p, .policy li { color: var(--text); }
+    .policy ul { padding-left: 22px; margin: 0 0 14px; }
+    .policy li { margin: 0 0 6px; }
+    .policy code { font-size: 0.9em; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 0 4px; }
+    .policy .table { overflow-x: auto; margin: 0 0 16px; }
+    .policy table { border-collapse: collapse; font-size: 15px; width: 100%; }
+    .policy th, .policy td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+    .policy th { background: var(--surface); }
+  </style>
+</head>
+<body>
+  <!-- Generated from PRIVACY.md by scripts/build-privacy-page.py. Edit PRIVACY.md, then run the script. -->
+  <nav class="topnav"><a href="../">StackConnect</a></nav>
+  <header class="wrap page">
+    <p class="crumbs"><a href="../">StackConnect</a> › Privacy policy</p>
+    <h1>StackConnect Privacy Policy</h1>
+  </header>
+  <main class="wrap policy prose">
+<p><em>Last updated: December 21, 2026</em></p>
+<p>StackConnect is an open-source iOS app for managing App Store Connect, Firebase and Google Play accounts from your iPhone or iPad. This policy explains what data the app handles, where it goes, and the choices you have.</p>
+<p><strong>In short:</strong> your credentials and your app data stay on your device and are sent only to Apple and Google, the services you connected. StackConnect has no user accounts. Only if you use StackConnect Push (optional push alerts, see section 6) does its push service keep the little it needs to deliver your alerts, tied to an anonymous identifier and never to your credentials. Otherwise, the only data that reaches the developer is anonymous usage analytics and crash reports, and you can turn both off in Settings.</p>
+<h2>1. Data that stays on your device</h2>
+<div class="table"><table>
+<thead><tr><th>Data</th><th>Where it is stored</th><th>Leaves the device?</th></tr></thead>
+<tbody>
+<tr><td>API keys, <code>.p8</code> private keys, service-account JSON files and access tokens (including Google sign-in tokens)</td><td>iOS Keychain, on this device only (not synced, not backed up to other devices); readable after the first unlock since the device started, so background refresh works</td><td>Only to authenticate with Apple or Google (see section 2). Private keys only sign short-lived tokens on the device and are never sent themselves. An account you export yourself is included in its encrypted file (see section 5)</td></tr>
+<tr><td>The App Store Connect session of an account added with "Sign in with email and password" (the session cookies Apple returns)</td><td>iOS Keychain, one item per Apple ID, on this device only (not synced, not backed up to other devices); readable after the first unlock since the device started, so background refresh works</td><td>Only to Apple, with each request of that account</td></tr>
+<tr><td>The Apple ID password of an account added with "Sign in with email and password", only if you turn on "Save password on this device" (saved after a successful sign-in)</td><td>iOS Keychain, one item per Apple ID, on this device only (not synced, not backed up to other devices); readable only while the device is unlocked</td><td>Only to Apple, when the app signs you in again with that Apple ID (on its own once its session expires, or when you sign in again)</td></tr>
+<tr><td>Account names, apps, versions, builds, reviews, testers, users and other data loaded from the services you connect</td><td>On-device database (SwiftData), in the app's App Group container</td><td>No</td></tr>
+<tr><td>Widget data (app names, icons, recent reviews)</td><td>The same App Group container, shared only with the StackConnect widget</td><td>No</td></tr>
+<tr><td>Settings and preferences</td><td>On-device storage (UserDefaults)</td><td>No</td></tr>
+<tr><td>Spotlight index of your apps (app name and bundle ID), so searching an app name in Spotlight opens it in StackConnect</td><td>The system Spotlight index on this device; rebuilt after each sync and cleared for an account when you delete it</td><td>No</td></tr>
+</tbody></table></div>
+<p>Credentials and sessions written while the device is locked are kept in the app's memory and saved to the Keychain as soon as the device is unlocked; they are never written anywhere else.</p>
+<p>Deleting an account in the app removes its credentials from the Keychain and its data from the database. The session and the saved password of an Apple ID are removed with the last account that uses them. Deleting the app removes all of it.</p>
+<h3>Signing in with email and password (App Store Connect)</h3>
+<p>If you add an App Store Connect account with "Sign in with email and password" (the email and password of your Apple ID) instead of an API key:</p>
+<ul>
+<li>Your Apple ID password and your two-factor code are processed on your device and sent only to Apple, to sign in. They are never logged, sent to the developer or included in analytics or crash reports. The two-factor code is never stored.
+</li>
+<li>What is kept is the session Apple returns (its cookies) and, only if you turn on "Save password on this device" on the password screen (off by default; it starts on only when a password is already saved for that Apple ID), your Apple ID password once Apple accepted it. Both are stored in the iOS Keychain on this device only: they are not synced through iCloud Keychain and are never exported. The session can be read after the first unlock since the device started (so the background refresh can use it while the device is locked); the password can only be read while the device is unlocked. The session is used only for requests to Apple's App Store Connect and Apple Developer websites; the password only to sign in to Apple again.
+</li>
+<li>When the session expires and a password is saved, the app signs in again with it on its own, once per expiry and only while the app is open on screen (never from the background refresh). If Apple accepts it without a two-factor code, the session is renewed and nothing else is asked. If Apple sends a code, the Home screen asks you to enter it; the password is not asked again. If that attempt fails, or no password is saved, the app asks you to sign in again. If you turn "Save password on this device" off, the password is not saved, and a password saved earlier for that Apple ID is deleted once you're signed in. If a password is saved, the app signs in with it and you only type the two-factor code; you can choose "Use a Different Password" instead. If Apple refuses the saved password (for example because you changed it), the app deletes it and asks you for the current one.
+</li>
+</ul>
+<h2>2. Services the app connects to on your behalf</h2>
+<p>StackConnect talks <strong>directly</strong> from your device to the official APIs of the services you choose to connect, using the credentials you provide. No proxy or StackConnect server sits in between, and your credentials are never sent to StackConnect. The optional StackConnect Push service (section 6) only receives the events the services you connect send to it; it never calls them with your credentials.</p>
+<ul>
+<li><strong>Apple:</strong> the App Store Connect API (<code>api.appstoreconnect.apple.com</code>) and the public iTunes Lookup API (<code>itunes.apple.com</code>), used for rating summaries. Accounts added with "Sign in with email and password" use Apple's sign-in service (<code>idmsa.apple.com</code>), App Store Connect (<code>appstoreconnect.apple.com</code>) and the Apple Developer website (<code>developer.apple.com</code>) instead of the API.
+</li>
+<li><strong>Google:</strong> Google OAuth, the Firebase Management, Remote Config, Cloud Messaging and Analytics Data APIs, the Google Play Developer API, and Google Play image servers for app icons.
+</li>
+</ul>
+<h3>Data from your Google account (Sign in with Google)</h3>
+<p>If you add a Firebase or Google Play account with "Sign in with Google", Google asks you to allow StackConnect to access parts of your Google account. You can untick any permission on Google's consent screen; the features that need it then stay off.</p>
+<ul>
+<li><strong>What the app accesses:</strong>
+<ul>
+<li>your Google account's email address and account identifier, only to tell your Google logins apart in the app;</li>
+<li>your Firebase projects and apps, and Firebase Cloud Messaging, to list your projects and send the notifications you write;</li>
+<li>your Google Play developer account: the apps, releases, tracks, store listings, reviews, users and reports you can see in Play Console, to show them and to carry out the actions you choose (for example replying to a review or changing a release);</li>
+<li>only if you allow it later, when you open those screens: your Firebase Remote Config (Google Cloud access) and your Google Analytics reports (read-only).</li>
+</ul>
+</li>
+<li><strong>How it is used:</strong> only to show this data to you in the app and to perform the actions you ask for. It is not used for advertising, it is not sold, and it is not used to build user profiles or to train artificial intelligence or machine learning models. No person reads it.
+</li>
+<li><strong>Where it is stored:</strong> the sign-in token Google returns is kept in the iOS Keychain on this device only, and the data loaded from Google in the app's on-device database (section 1). The access token used for each request is kept in memory only.
+</li>
+<li><strong>Who receives it:</strong> only Google, in the requests your device makes to Google's APIs. It is never sent to the developer, to the StackConnect Push service or to any other third party, and it is never included in analytics or crash reports or in exported account files (section 5).
+</li>
+<li><strong>Removing access:</strong> deleting the account in the app removes the token from the device and revokes StackConnect's access with Google. You can also remove access at any time in your Google account at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.
+</li>
+</ul>
+<p>StackConnect's use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+<p>What these services do with your requests is governed by their own policies:</p>
+<ul>
+<li><a href="https://www.apple.com/legal/privacy/">Apple Privacy Policy</a>
+</li>
+<li><a href="https://policies.google.com/privacy">Google Privacy Policy</a>
+</li>
+</ul>
+<h2>3. Usage analytics and crash reports</h2>
+<p>To learn which features are used and where the app fails, StackConnect sends <strong>anonymous</strong> usage events through Google Analytics for Firebase, and crash reports through Firebase Crashlytics.</p>
+<h3>What is collected</h3>
+<ul>
+<li><strong>Screens and buttons:</strong> fixed screen and button names, for example <code>home</code> or <code>submit_for_review</code>.
+</li>
+<li><strong>Action outcomes:</strong> a fixed action name, its result (<code>success</code>, <code>failure</code>, <code>cancelled</code>) and, on failure, an error *category* such as <code>network</code>, <code>server</code> or <code>invalid_credentials</code>. Error messages are never sent.
+</li>
+<li><strong>Coarse, bucketed values:</strong>
+<ul>
+<li>how many items an action affected;</li>
+<li>how long a sync took (for example <code>5_15s</code>);</li>
+<li>how many search results were found (for example <code>2_5</code>);</li>
+<li>the kind of release track;</li>
+<li>whether the app was opened from a notification, a widget, a link, a Shortcut or Siri, or a Spotlight result, and the kind of screen it opened (never which app or account).</li>
+<li>on iPad and Mac, the kind of sidebar section opened (for example <code>recent_reviews</code> or <code>account_apps</code>, never which account) and whether it was opened from the sidebar, a menu command or a dashboard tile.</li>
+</ul>
+</li>
+<li><strong>Segment properties:</strong>
+<ul>
+<li>the number of connected accounts, in buckets (<code>0</code>, <code>1</code>, <code>2</code>, <code>3+</code>);</li>
+<li>which kinds of store are connected (Apple, Firebase, Google Play);</li>
+<li>whether notifications are allowed.</li>
+<li>whether the compact (iPhone) or the regular (iPad and Mac split view) layout is on screen.</li>
+</ul>
+</li>
+<li><strong>Standard device information:</strong> app version and build, iOS version, device model, language, approximate country (from the IP address, which Google does not store), and the automatic Firebase events <code>first_open</code>, <code>session_start</code> and <code>user_engagement</code>.
+</li>
+<li><strong>Crash reports:</strong> the stack trace and device and OS state at the time of a crash. A few handled errors are also recorded, keeping only their error domain, code and category. Messages, URLs and response bodies are removed.
+</li>
+</ul>
+<h3>What is never collected</h3>
+<ul>
+<li>Account names, API keys, private keys, tokens, Apple ID passwords, two-factor codes, session cookies or any other credential.
+</li>
+<li>App names, bundle identifiers, review text, tester or user names, email addresses, or any other content from your App Store Connect, Firebase or Google Play accounts.
+</li>
+<li>Anything you type, including search queries.
+</li>
+<li>The advertising identifier (IDFA) or the identifier for vendor (IDFV). StackConnect does not use App Tracking Transparency and does not track you across apps or websites.
+</li>
+</ul>
+<p>Firebase gives each installation a random identifier to tell installations apart. StackConnect never links it to you, your accounts or any other identifier. Analytics data is not used for advertising and is not sold or shared with third parties for their own purposes.</p>
+<p>See <a href="https://firebase.google.com/support/privacy">Firebase privacy and security</a> for how Google processes this data.</p>
+<h3>Turning it off</h3>
+<p>Analytics and crash reports are on by default and can be turned off at any time in <strong>Settings → Privacy → Share usage analytics</strong>.</p>
+<ul>
+<li>Collection starts disabled at every launch and is switched on only while that setting is on, so an opted-out device sends nothing, not even a first-open event or a crash report.
+</li>
+<li>When you turn it off, one final <code>analytics_disabled</code> event is sent so the developer can count opt-outs. Nothing is sent after that.
+</li>
+</ul>
+<p>Builds of the open-source code without a Firebase configuration file send no analytics or crash data at all.</p>
+<h2>4. Purchases</h2>
+<p>The optional tip jar and the StackConnect Push subscription use Apple's In-App Purchase. Payment is handled entirely by Apple: StackConnect never sees your payment details, your name or your Apple ID. Only the outcome and the fixed product identifier of a purchase are recorded in analytics, never the price, the receipt or a transaction identifier.</p>
+<p>For the StackConnect Push subscription only, the push service needs to know whether the subscription is active. It receives the subscription's status from your device and from Apple (App Store Server Notifications) and keeps:</p>
+<ul>
+<li>a one-way hash (SHA-256) of the subscription's original transaction identifier, never the identifier itself;
+</li>
+<li>the product, the App Store environment (production or sandbox), the status (active, in a billing grace period, expired or refunded), the expiry date and whether it renews;
+</li>
+<li>the anonymous identifier of the devices it belongs to (see section 6).
+</li>
+</ul>
+<h2>5. Exported account files</h2>
+<p>You can export an account to a file, for example to move it to another device. The file is encrypted with a password you choose. It is shared only where you send it, and it is never uploaded by the app. Accounts added with "Sign in with Google" or "Sign in with email and password" can't be exported.</p>
+<h2>6. Notifications</h2>
+<p>Notifications are generated locally on your device (for example when a review status changes) after a background sync.</p>
+<h3>StackConnect Push (optional)</h3>
+<p>StackConnect Push sends alerts through Apple's push notification service (APNs), for example when a CI run finishes, an App Store review status changes or a sale or refund comes in, and shows CI runs live on the Lock Screen. It is off until you turn it on and it needs an active subscription. To deliver those alerts, the app uses a push service run by the developer. That service:</p>
+<ul>
+<li><strong>Identifies you only anonymously:</strong> each device gets a random identifier and a random secret. Devices that share a subscription share a random owner identifier. No name, email address, Apple ID or account credential is sent to it.
+</li>
+<li><strong>Checks that requests come from the real app:</strong> with Apple's App Attest, it stores a public key generated for the app on your device (never a private key).
+</li>
+<li><strong>Stores the push tokens</strong> Apple gives the app for notifications and Live Activities, so it can send alerts to your devices.
+</li>
+<li><strong>Creates webhook addresses</strong> that you add to the services you choose (for example a GitHub or GitLab repository, Azure DevOps, App Store Connect or Google Play). For each one it keeps a random secret to verify events and the minimum needed to route them: the repository or project name and identifier, your user name on that service when you choose to be alerted only about your own runs, and the App Store app identifiers you watch for reviews.
+</li>
+<li><strong>Processes webhook events without keeping them:</strong> an event is read only to decide whether to alert you and to build the alert text. It keeps only an event's delivery identifier (to avoid duplicate alerts) for 3 days, the alerts it sent for 1 day, the duration of finished CI runs (to estimate the progress of the next ones) for 90 days, and live CI runs for 2 days.
+</li>
+<li><strong>Keeps your alert preferences</strong>, which kinds of alert you turned on or off.
+</li>
+</ul>
+<p>The subscription status it keeps is described in section 4. Your credentials, account data and app content are never sent to the push service. Push alerts are encrypted between the push service and Apple, and Apple delivers them to your devices.</p>
+<h2>7. Data retention</h2>
+<ul>
+<li><strong>Data on your device:</strong> kept until you delete the account in the app or delete the app.
+</li>
+<li><strong>Analytics events:</strong> kept by Google Analytics for the retention period configured for the project, at most 14 months.
+</li>
+<li><strong>Crash reports:</strong> kept by Firebase Crashlytics for 90 days.
+</li>
+<li><strong>StackConnect Push:</strong> the webhook addresses and their routing data are kept while the subscription is active and deleted 30 days after it ends; you can also remove each alert source in the app at any time. Event data is kept for the short periods listed in section 6. Owner identifiers with no device left and no subscription are deleted automatically. To have the data of your devices deleted sooner, contact the developer (section 11).
+</li>
+</ul>
+<h2>8. Children</h2>
+<p>StackConnect is a developer tool and is not directed at children under 13. It does not knowingly collect data from children.</p>
+<h2>9. Your rights</h2>
+<p>Because analytics data is anonymous and cannot be linked to you, the developer cannot look it up or delete it for a specific person. StackConnect Push data is tied only to anonymous identifiers: you can remove your alert sources in the app at any time, and the rest is deleted as described in section 7. You can stop future collection at any time with the setting in section 3, and remove everything stored on your device by deleting the app. Depending on where you live (for example under the GDPR or the LGPD), you may have further rights. Contact the developer to exercise them.</p>
+<h2>10. Changes to this policy</h2>
+<p>This policy is published at <a href="https://stackconnect.016.one/privacy/">stackconnect.016.one/privacy</a> and in this repository's <code>PRIVACY.md</code>. Changes are published in both places, and the date at the top is updated. Its full history is in this repository's commit log.</p>
+<h2>11. Contact</h2>
+<p>For questions about this policy, please <a href="https://github.com/r1b2ns/stack-connect/issues">open an issue</a> on the project's GitHub repository.</p>
+  </main>
+  <footer class="wrap">
+    <nav>
+      <a href="../">Home</a>
+      <a href="https://github.com/r1b2ns/stack-connect">GitHub</a>
+      <a href="https://github.com/r1b2ns/stack-connect/issues">Support</a>
+    </nav>
+  </footer>
+</body>
+</html>

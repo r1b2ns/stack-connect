@@ -31,6 +31,13 @@
       "color": "indigo",
       "title": "코드를 위한 더 많은 기능",
       "description": "GitHub, GitLab, Azure DevOps에서 저장소를 둘러보고, 이슈를 관리하고, 풀 리퀘스트를 리뷰하고 병합하며, 태그와 릴리스를 만드세요."
+    },
+    {
+      "icon": "externaldrive.fill.badge.timemachine",
+      "color": "teal",
+      "title": "전체 백업",
+      "description": "계정, 아이콘이 포함된 프로젝트, 홈과 설정을 암호화된 파일 하나로 새 기기에 옮기세요.",
+      "featureFlag": "fullBackup"
     }
   ]
 }

@@ -11,7 +11,7 @@ final class AnalyticsErrorCategoryTests: XCTestCase {
     func testRawValuesAreStableSnakeCase() {
         XCTAssertEqual(AnalyticsErrorCategory.allCases.map(\.rawValue), [
             "validation", "duplicate", "invalid_credentials", "forbidden", "network",
-            "server", "wrong_password", "invalid_file", "storage", "scope_denied", "webhook_removed", "unknown"
+            "server", "wrong_password", "invalid_file", "unsupported_version", "storage", "scope_denied", "webhook_removed", "unknown"
         ])
     }
 

@@ -6,8 +6,8 @@ import SwiftUI
 /// A dumb view: the state comes from `ProjectsListViewModel` (`intro`,
 /// `introPrimaryButton`) and every tap goes through the closures. Paging is
 /// a swipe, a page dot or "Continue"; "Skip" and the last page's button
-/// close it. The sheet (`.sheet`, detent, drag indicator) is applied here,
-/// its presentation by `ProjectsListView`.
+/// close it. The shell (top row, pages, footer, detent) is
+/// `StackIntroSheet`; its presentation is `ProjectsListView`'s.
 ///
 /// Identifiers: `projectsIntro.sheet`, `projectsIntro.counter`,
 /// `projectsIntro.skip`, `projectsIntro.page.<n>`, `projectsIntro.dot.<n>`
@@ -20,123 +20,32 @@ struct ProjectsIntroSheet: View {
     let onPrimary: () -> Void
     let onSkip: () -> Void
 
-    private var pageSelection: Binding<Int> {
-        Binding(get: { intro.page }, set: { onSelectPage($0) })
-    }
-
     var body: some View {
-        VStack(spacing: 0) {
-            buildTopRow()
-
-            TabView(selection: pageSelection) {
-                ForEach(0..<ProjectsIntroState.pageCount, id: \.self) { index in
-                    buildPage(index)
-                        .tag(index)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-
-            buildFooter()
+        StackIntroSheet(
+            pageCount: ProjectsIntroState.pageCount,
+            page: intro.page,
+            identifierPrefix: "projectsIntro",
+            screen: .projectsIntro,
+            primaryTitle: primaryButton.title,
+            primaryAnalyticsButton: primaryButton.analyticsButton,
+            title: ProjectsIntroCopy.title(page:),
+            message: ProjectsIntroCopy.message(page:),
+            onSelectPage: onSelectPage,
+            onPrimary: onPrimary,
+            onSkip: onSkip
+        ) { index, isActive in
+            buildStage(index, isActive: isActive)
         }
-        .trackScreen(.projectsIntro)
-        .presentationDetents([.height(600)])
-        .presentationDragIndicator(.visible)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("projectsIntro.sheet")
-    }
-
-    // MARK: - Top row
-
-    private func buildTopRow() -> some View {
-        HStack {
-            Text(ProjectsIntroCopy.counter(page: intro.page + 1, of: ProjectsIntroState.pageCount))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .animation(.default, value: intro.page)
-                .accessibilityIdentifier("projectsIntro.counter")
-
-            Spacer()
-
-            StackTrackedButton(.skip, on: .projectsIntro, action: onSkip) {
-                Text(ProjectsIntroCopy.skip)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityIdentifier("projectsIntro.skip")
-        }
-        .padding(.horizontal, 24)
-        .padding(.top, 16)
-    }
-
-    // MARK: - Pages
-
-    private func buildPage(_ index: Int) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                buildStage(index)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(ProjectsIntroCopy.title(page: index))
-                        .font(.title2)
-                        .fontWeight(.bold)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(ProjectsIntroCopy.message(page: index))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 8)
-            .padding(.bottom, 16)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("projectsIntro.page.\(index + 1)")
     }
 
     @ViewBuilder
-    private func buildStage(_ index: Int) -> some View {
-        let isActive = index == intro.page
+    private func buildStage(_ index: Int, isActive: Bool) -> some View {
         switch index {
         case 0: ProjectsIntroGroupStage(isActive: isActive)
         case 1: ProjectsIntroProjectScreenStage(isActive: isActive)
         case 2: ProjectsIntroLinksStage(isActive: isActive)
         default: ProjectsIntroProjectGroupsStage(isActive: isActive)
         }
-    }
-
-    // MARK: - Footer
-
-    private func buildFooter() -> some View {
-        VStack(spacing: 8) {
-            StackPageDotsControl(
-                pageCount: ProjectsIntroState.pageCount,
-                currentPage: intro.page,
-                identifierPrefix: "projectsIntro.dot",
-                onSelect: onSelectPage
-            )
-
-            StackTrackedButton(primaryButton.analyticsButton, on: .projectsIntro, action: onPrimary) {
-                Text(primaryButton.title)
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .accessibilityIdentifier("projectsIntro.next")
-        }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 12)
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
     }
 }
 
@@ -146,7 +55,7 @@ extension ProjectsIntroPrimaryButton {
 
     var title: String {
         switch self {
-        case .continue:           return ProjectsIntroCopy.continueTitle
+        case .continue:           return StackIntroCopy.continueTitle
         case .createFirstProject: return ProjectsIntroCopy.createFirstProject
         case .getStarted:         return ProjectsIntroCopy.getStarted
         }
@@ -166,18 +75,6 @@ extension ProjectsIntroPrimaryButton {
 // MARK: - Copy
 
 enum ProjectsIntroCopy {
-
-    static func counter(page: Int, of count: Int) -> String {
-        String(localized: "\(page) of \(count)", comment: "Projects intro sheet: page counter at the top left, e.g. \"1 of 3\". Arguments: the current page, the page count.")
-    }
-
-    static var skip: String {
-        String(localized: "Skip", comment: "Onboarding: top-right button that skips the current step.")
-    }
-
-    static var continueTitle: String {
-        String(localized: "Continue", comment: "A button label that says \"Continue\".")
-    }
 
     static var createFirstProject: String {
         String(localized: "Create First Project", comment: "Projects intro sheet: last page's button when there is no project yet. Closes the intro and opens the new project editor.")

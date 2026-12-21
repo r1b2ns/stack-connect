@@ -10,6 +10,8 @@ enum HomeRoute: Hashable {
     /// view's account item.
     case accountDetail(AccountModel)
     case license
+    /// Settings › Backup (flag `fullBackup`): the backup screens.
+    case backup(BackupRoute)
     case tipJar
     /// Settings › Privacy › Audit (flag `networkAudit`), opening on
     /// `initialFilter` (`.all` from the Settings row and deep links).
@@ -241,6 +243,11 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
     /// (`AccountsListCoordinator.presentWizard(.chooseKind)`).
     @Published var addAccountEntry: AccountWizardEntry?
 
+    /// Where `addAccountEntry` was opened from, sent as the wizard's
+    /// `source`: the Home's call to action unless the caller says otherwise
+    /// (Now's toolbar "+").
+    private(set) var addAccountSource: AccountWizardSource = .home
+
     /// The StackConnect Push subscription flow presented by the push
     /// settings gate (full screen, from its first page), if any
     /// (`pushSubscriptionGate(_:)`).
@@ -304,8 +311,9 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
     }
 
     /// Opens the account wizard at `entry`: by default its Type step (choose
-    /// the store first).
-    func presentAddAccount(_ entry: AccountWizardEntry = .chooseKind) {
+    /// the store first). `source` is the wizard's analytics source.
+    func presentAddAccount(_ entry: AccountWizardEntry = .chooseKind, source: AccountWizardSource = .home) {
+        addAccountSource = source
         addAccountEntry = entry
     }
 
@@ -406,6 +414,18 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
 
     func navigateToTipJar() {
         push(HomeRoute.tipJar)
+    }
+
+    /// Settings › Backup › Export backup.
+    func navigateToBackupExport() {
+        push(HomeRoute.backup(.export))
+    }
+
+    /// Settings › Backup › Import backup: the import flow, a sheet over the
+    /// app (shared with incoming files and the onboarding).
+    @MainActor
+    func navigateToBackupImport(presenter: BackupImportPresenter? = nil) {
+        (presenter ?? .shared).present(source: .settings)
     }
 
     /// The Audit, opening on `initialFilter` (the analytics opt-out sheet's

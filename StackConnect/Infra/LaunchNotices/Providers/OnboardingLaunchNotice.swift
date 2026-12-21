@@ -23,6 +23,9 @@ final class OnboardingLaunchNotice: LaunchNoticeProviding {
     private let releaseNotesPresenter: ReleaseNotesPresenter
     private let pushUpdatePrompt: PushUpdatePromptStoring
     private let isFakeDataMode: Bool
+    /// Told while the onboarding is pending: a backup received meanwhile
+    /// opens inside it, not under its cover.
+    private let backupImport: BackupImportPresenter?
     private var resetCancellable: AnyCancellable?
 
     /// - Parameters:
@@ -34,9 +37,12 @@ final class OnboardingLaunchNotice: LaunchNoticeProviding {
         releaseNotesPresenter: ReleaseNotesPresenter = ReleaseNotesPresenter(),
         pushUpdatePrompt: PushUpdatePromptStoring = PushUpdatePromptPreferences(),
         isFakeDataMode: Bool,
-        resets: AnyPublisher<Void, Never>
+        resets: AnyPublisher<Void, Never>,
+        backupImport: BackupImportPresenter? = nil
     ) {
         self.isPending = isPending
+        self.backupImport = backupImport
+        backupImport?.isOnboardingExpected = isPending
         self.defaults = defaults
         self.releaseNotesPresenter = releaseNotesPresenter
         self.pushUpdatePrompt = pushUpdatePrompt
@@ -53,6 +59,7 @@ final class OnboardingLaunchNotice: LaunchNoticeProviding {
         )
         guard shows else { return }
         isPending = true
+        backupImport?.isOnboardingExpected = true
         center?.setNeedsEvaluation()
     }
 
@@ -79,6 +86,7 @@ final class OnboardingLaunchNotice: LaunchNoticeProviding {
 
     func makeView(for notice: LaunchNotice, finish: @escaping (LaunchNoticeOutcome) -> Void) -> AnyView {
         AnyView(OnboardingFlowViewFactory.build { [weak self] in
+            self?.backupImport?.onboardingDidEnd()
             self?.markCompleted()
             finish(.finished)
         })

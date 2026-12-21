@@ -9,6 +9,9 @@ protocol SettingsViewModelProtocol: ObservableObject {
     var uiState: SettingsUiState { get set }
     /// The "Summary" of the Accounts row (total, needing attention, per store).
     func loadAccountsSummary() async
+    /// Settings › Backup: whether it shows (flag `fullBackup`) and the last
+    /// backup's date.
+    func loadBackupSummary()
     func setPreReviewChecklistEnabled(_ enabled: Bool)
     func setAnalyticsEnabled(_ enabled: Bool)
     /// The "Share usage analytics" switch moved: ON applies right away, OFF
@@ -62,6 +65,10 @@ struct SettingsUiState {
     var showsICloudSync: Bool = false
     /// Always OFF: nothing syncs through iCloud yet.
     var iCloudSyncEnabled: Bool = false
+    /// Settings › Backup (flag `fullBackup`, live).
+    var showsBackup: Bool = false
+    /// When the last backup was saved somewhere (`backup.lastExportAt`).
+    var lastBackupAt: Date?
     /// The Accounts row (Summary style). Visible accounts only.
     var accountsSummary: AccountsSummary = .empty
     var showDeleteAllConfirmation: Bool = false
@@ -103,6 +110,7 @@ final class SettingsViewModel: SettingsViewModelProtocol {
     /// Resolved on use: the fake data mode swaps `AuthenticatorStore.shared`
     /// at launch.
     private let authenticatorStore: () -> AuthenticatorStoring
+    private let backupExportStore: BackupLastExportStoring
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -117,7 +125,9 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         dataResetter: AppDataResetting? = nil,
         appSession: AppSessionResetting? = nil,
         authenticator: AuthenticatorStoring? = nil,
-        deletion: AccountDeletionPresenting? = nil
+        deletion: AccountDeletionPresenting? = nil,
+        backupExportStore: BackupLastExportStoring? = nil,
+        flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.storage = storage
@@ -130,6 +140,7 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         self.appSession = appSession ?? AppResetSession.shared
         self.deletion = deletion ?? AccountDeletionSession.shared
         self.authenticatorStore = { authenticator ?? AuthenticatorStore.shared }
+        self.backupExportStore = backupExportStore ?? BackupLastExportStore()
 
         let info = Bundle.main.infoDictionary
         uiState.appVersion = info?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -138,6 +149,12 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         uiState.analyticsEnabled = analytics.isEnabled
         uiState.showsNetworkAudit = featureFlags.isEnabled(.networkAudit)
         uiState.showsICloudSync = showsICloudSync
+        loadBackupSummary()
+
+        // Remote Config changed a flag: Settings › Backup follows in place.
+        (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in self?.loadBackupSummary() }
+            .store(in: &cancellables)
 
         // Accounts added, imported or deleted, or a status changed.
         self.statusProvider.changes
@@ -163,6 +180,11 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         } catch {
             Log.print.error("[Settings] Failed to load the accounts summary: \(error.localizedDescription)")
         }
+    }
+
+    func loadBackupSummary() {
+        uiState.showsBackup = featureFlags.isEnabled(.fullBackup)
+        uiState.lastBackupAt = backupExportStore.lastExportAt
     }
 
     func setPreReviewChecklistEnabled(_ enabled: Bool) {

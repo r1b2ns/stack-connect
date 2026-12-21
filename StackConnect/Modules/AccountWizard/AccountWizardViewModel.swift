@@ -24,8 +24,19 @@ protocol AccountWizardViewModelProtocol: ObservableObject {
     /// The bottom button of the current step, `nil` when the step has none
     /// (Type: a row tap goes on).
     var primaryTitle: String? { get }
+    /// The toolbar's twin of the primary button (same action and state):
+    /// "Continue" on Credentials, "Add" / "Import" on Review, the bottom
+    /// button's title elsewhere. `nil` when there is no primary button.
+    var toolbarPrimaryTitle: String? { get }
+    /// Credentials, Items and Review have only the toolbar button; Code
+    /// keeps the bottom one too.
+    var showsBottomPrimaryButton: Bool { get }
     var canContinue: Bool { get }
     var canGoBack: Bool { get }
+    /// Cancel next to Back: only on the App Store Connect API key Credentials
+    /// step of a new account (its first Cancel may offer email and password).
+    /// Every other step shows Back or Cancel, never both.
+    var showsCancelBesideBack: Bool { get }
 
     /// Type step: picks the kind and goes on.
     func chooseKind(_ kind: AccountWizardKind)
@@ -275,6 +286,9 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     /// `.trackScreen`).
     let wizardAnalytics: AccountWizardAnalyticsTracker
     private let googleAuth: any GoogleAuthServicing
+    /// What a Google login can see: checks that a restored account's project
+    /// or apps are reachable before linking a fresh login to it.
+    private let googleResources: any GoogleResourceListing
     private let connectionGuide: any ConnectionGuideStoring
     private let makeConnection: ConnectionFactory
     private let makeAppleSignIn: AppleSignInFactory
@@ -306,6 +320,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         featureFlags: FeatureFlags = .shared,
         googleAuth: (any GoogleAuthServicing)? = nil,
+        googleResources: (any GoogleResourceListing)? = nil,
         connectionGuide: any ConnectionGuideStoring = ConnectionGuideStore(),
         makeConnection: ConnectionFactory? = nil,
         makeAppleSignIn: AppleSignInFactory? = nil,
@@ -334,6 +349,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         self.analytics = wizardAnalytics
         self.wizardAnalytics = wizardAnalytics
         self.googleAuth = googleAuth
+        self.googleResources = googleResources ?? GoogleResourceDirectory(tokens: googleAuth)
         self.connectionGuide = connectionGuide
         self.featureFlags = featureFlags
         self.importer = AccountImporter(storage: storage, keychain: keychain, featureFlags: featureFlags)
@@ -474,6 +490,30 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
             return uiState.kind?.kind == .importFile
                 ? String(localized: "Import Account", comment: "Account wizard: last button of an import.")
                 : String(localized: "Connect Account", comment: "Account wizard: last button, adds the account(s).")
+        }
+    }
+
+    var toolbarPrimaryTitle: String? {
+        guard primaryTitle != nil else { return nil }
+        switch uiState.step {
+        case .credentials:
+            return String(localized: "Continue")
+        case .review:
+            return uiState.kind?.kind == .importFile
+                ? String(localized: "Import")
+                : String(localized: "Add")
+        case .type, .method, .items, .code:
+            return primaryTitle
+        }
+    }
+
+    var showsBottomPrimaryButton: Bool {
+        guard primaryTitle != nil else { return false }
+        switch uiState.step {
+        case .credentials, .items, .review:
+            return false
+        case .type, .method, .code:
+            return true
         }
     }
 
@@ -849,6 +889,16 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         uiState.errorMessage = nil
     }
 
+    /// A `.scexport` picked before the wizard opened (the backup import
+    /// found one): set once, without a `pick_import_file` (no picker here).
+    func preselectImportFile(_ url: URL) {
+        guard uiState.method == .scexportFile, uiState.importFile.fileURL == nil,
+              Self.isSupportedImportFile(url) else { return }
+        uiState.importFile.fileURL = url
+        uiState.importFile.fileName = url.lastPathComponent
+        uiState.importFile.fileAccountName = nil
+    }
+
     func importFilePickerCancelled() {
         guard uiState.method == .scexportFile else { return }
         analytics.track(.action(.pickImportFile, on: .accountWizardCredentials, result: .cancelled))
@@ -942,8 +992,14 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     // MARK: - Reconnect
 
     private func reconnectGoogle(_ account: AccountModel) async {
+        guard let loginId = GoogleLoginReferences.loginId(of: account, keychain: keychain) else {
+            // Restored from a backup (personal logins never travel): no login
+            // to sign in again with, so link a fresh one to this account.
+            await linkNewGoogleLogin(to: account)
+            return
+        }
         let recovery = GoogleAccessRecovery(
-            loginId: GoogleLoginReferences.loginId(of: account, keychain: keychain),
+            loginId: loginId,
             providerType: account.providerType,
             auth: googleAuth,
             analytics: analytics,
@@ -958,14 +1014,103 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
             self?.uiState.errorMessage = update.feedback
         }
         uiState.isWorking = false
-        guard resolved else {
-            if recovery.loginId == nil {
-                uiState.errorMessage = String(localized: "This account's Google sign-in isn't on this device anymore. Remove the account and add it again.",
-                                              comment: "Account wizard: reconnecting a Google account whose login is gone.")
+        guard resolved else { return }
+        finish()
+    }
+
+    /// Signs in with Google for an account that has no login on this device,
+    /// checks the login reaches the account's Firebase project (or Play apps),
+    /// then stores the same `credentials.<id>` item Add Account writes. The
+    /// account itself (id, name, project, settings) is not touched. Nothing
+    /// is stored on a cancel or a failure; a login signed in only for this
+    /// attempt is signed out again.
+    private func linkNewGoogleLogin(to account: AccountModel) async {
+        let provider = account.providerType
+        guard provider == .firebase || provider == .googlePlay else { return }
+        let kind = [AnalyticsParameterKey.kind: AnalyticsValue.string(provider.rawValue)]
+        analytics.track(.buttonTap(.signInAgain, on: .accountWizardCredentials))
+        analytics.track(.action(.googleSignInStarted, on: .accountWizardCredentials, parameters: kind))
+        uiState.errorMessage = nil
+        uiState.isWorking = true
+        defer { uiState.isWorking = false }
+
+        let result: GoogleSignInResult
+        do {
+            result = try await googleAuth.signIn(scopes: GoogleOAuthScope.signIn)
+        } catch {
+            if case GoogleAuthError.cancelled = error {
+                Log.print.info("[AccountWizard] Google sign-in for a restored account cancelled")
+                analytics.track(.action(.googleSignIn, on: .accountWizardCredentials, result: .cancelled, parameters: kind))
+                return
             }
+            Log.print.error("[AccountWizard] Google sign-in for a restored account failed: \(error.localizedDescription, privacy: .public)")
+            analytics.track(.action(.googleSignIn, on: .accountWizardCredentials, result: .failure,
+                                    parameters: kind.merging(AnalyticsErrorCategory.parameters(for: error)) { _, new in new }))
+            uiState.errorMessage = error.userFacingMessage
             return
         }
+
+        let loginId = result.login.loginId
+        if let problem = await reachabilityProblem(of: account, loginId: loginId, missingScopes: result.missingScopes) {
+            analytics.track(.action(.googleSignIn, on: .accountWizardCredentials, result: .failure,
+                                    parameters: kind.merging(problem.category.parameters) { _, new in new }))
+            await signOutIfUnused(result)
+            uiState.errorMessage = problem.message
+            return
+        }
+
+        switch provider {
+        case .googlePlay:
+            keychain.setObject(GooglePlayCredentials(googleLoginId: loginId), forKey: "credentials.\(account.id)")
+        default:
+            keychain.setObject(FirebaseCredentials(googleLoginId: loginId), forKey: "credentials.\(account.id)")
+        }
+        Log.print.info("[AccountWizard] Linked a Google login to a restored \(provider.rawValue, privacy: .public) account")
+        analytics.track(.action(.googleSignIn, on: .accountWizardCredentials, result: .success, parameters: kind.merging([
+            AnalyticsParameterKey.missingScopeCount: .int(result.missingScopes.count)
+        ]) { _, new in new }))
+        AccountsChange.post()
         finish()
+    }
+
+    /// Why the new login can't serve `account`, or `nil` when it can: a
+    /// required scope left unticked, or a project / apps the Google account
+    /// can't see (another Google account was picked).
+    private func reachabilityProblem(of account: AccountModel, loginId: String, missingScopes: [String]) async -> (message: String, category: AnalyticsErrorCategory)? {
+        let provider = account.providerType
+        guard GoogleScopeFeature.requiredScopes(for: provider).allSatisfy({ !missingScopes.contains($0) }) else {
+            let message = String(localized: "Google didn't grant the access StackConnect needs. Tap Sign In Again and keep every checkbox ticked.",
+                                 comment: "Account wizard: linking a Google sign-in to an account restored from a backup, a required permission was left unticked on Google's page.")
+            return (message, .scopeDenied)
+        }
+        let resources: [GoogleAccessibleResource]
+        do {
+            resources = provider == .googlePlay
+                ? try await googleResources.playApps(loginId: loginId)
+                : try await googleResources.firebaseProjects(loginId: loginId)
+        } catch {
+            Log.print.error("[AccountWizard] Listing what the new Google login can access failed: \(error.localizedDescription, privacy: .public)")
+            return (error.userFacingMessage, AnalyticsErrorCategory(connectionError: error))
+        }
+        let ids = Set(resources.map(\.id))
+        let wanted = account.appsBundles ?? []
+        let reachable = wanted.isEmpty ? !ids.isEmpty : wanted.contains(where: ids.contains)
+        guard !reachable else { return nil }
+        Log.print.notice("[AccountWizard] The new Google login can't reach the restored account's \(provider.rawValue, privacy: .public) resources")
+        let message = provider == .googlePlay
+            ? String(localized: "This Google account can't see this account's Google Play apps. Sign in with the Google account that has access to them.",
+                     comment: "Account wizard: linking a Google sign-in to a Google Play account restored from a backup, but the Google account picked has no access to its apps.")
+            : String(localized: "This Google account can't open this account's Firebase project. Sign in with the Google account that has access to it.",
+                     comment: "Account wizard: linking a Google sign-in to a Firebase account restored from a backup, but the Google account picked has no access to its project.")
+        return (message, .forbidden)
+    }
+
+    /// Signs out a login that was new on this device and is used by no account.
+    private func signOutIfUnused(_ result: GoogleSignInResult) async {
+        guard result.isNewLogin else { return }
+        let all = (try? await storage.fetchAll(AccountModel.self)) ?? []
+        guard GoogleLoginReferences.accounts(using: result.login.loginId, in: all, keychain: keychain).isEmpty else { return }
+        await googleAuth.signOut(loginId: result.login.loginId)
     }
 
     // MARK: - Review
@@ -1045,10 +1190,21 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     /// App Store Connect with email and password offered (flag
     /// `appleIdSignIn` ON), on an API key's Credentials step of a new account.
     var canSwitchToEmailAndPassword: Bool {
-        guard let kind = uiState.kind, kind.offersEmailAndPassword,
-              uiState.method?.appleKeyType != nil, uiState.step == .credentials,
-              !uiState.entry.isReconnect, !uiState.isWorking, !uiState.isFinished else { return false }
+        guard isNewApiKeyCredentialsStep, uiState.kind?.offersEmailAndPassword == true,
+              !uiState.isWorking else { return false }
         return true
+    }
+
+    /// The App Store Connect API key Credentials step of a new account: the
+    /// step whose Cancel may offer email and password, so Cancel stays there
+    /// next to Back. The one source for both.
+    private var isNewApiKeyCredentialsStep: Bool {
+        uiState.step == .credentials && uiState.method?.appleKeyType != nil
+            && !uiState.entry.isReconnect && !uiState.isFinished
+    }
+
+    var showsCancelBesideBack: Bool {
+        canGoBack && isNewApiKeyCredentialsStep
     }
 
     func switchToEmailAndPassword() {

@@ -156,6 +156,12 @@ extension HomeCoordinator {
             }
         case .project(let id):
             navigateToProject(id: id)
+        case .reconnectAccount(let accountId):
+            // The same reconnect wizard as the account's status badge and a
+            // backup's "Sign In Again".
+            withAccount(accountId, storage: storage) { account in
+                self.presentAddAccount(.reconnect(account), source: .now)
+            }
         case .codeRuns(let repository, let accountId):
             withAccount(accountId, storage: storage) { account in
                 self.navigateToCodeRuns(repository: repository, account: account)

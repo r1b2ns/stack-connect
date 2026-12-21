@@ -201,7 +201,7 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
     }
 
     func dismiss(_ item: TodayFeedCard, method: NowDismissMethod) {
-        guard item.card.section.isDismissible, !readState.isDismissed(item.id) else { return }
+        guard item.card.isDismissible, !readState.isDismissed(item.id) else { return }
         analytics.track(NowCardDismissal.event(item.card, method: method, on: .nowWidgetList))
         readState.dismiss(item.id)
         saveDismissal(item.id, dismissed: true)

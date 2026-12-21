@@ -68,6 +68,7 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
             buildNameSection()
             buildDescriptionSection()
             buildLinkSection()
+            buildChangeIconSection()
             ForEach(state.groups) { group in
                 buildGroupSection(group)
             }
@@ -114,43 +115,48 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
 
     // MARK: - Sections
 
-    /// The project's tile with an edit badge, "Change Icon" and a caption:
-    /// both open the "Project Icon" sheet.
+    /// The project's tile: opens the "Project Icon" sheet, like the
+    /// "Change Icon" row under "Link Items".
     private func buildIconSection() -> some View {
         Section {
-            VStack(spacing: 10) {
-                Button(action: showIconPicker) {
-                    StackProjectIconView(tile: state.tile, size: 96)
-                        .overlay(alignment: .bottomTrailing) {
-                            Image(systemName: "pencil.circle.fill")
-                                .font(.title2)
-                                .symbolRenderingMode(.palette)
-                                .foregroundStyle(.white, Color.accentColor)
-                                .background(Circle().fill(Color(.systemBackground)).padding(2))
-                                .offset(x: 6, y: 6)
-                        }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(StackProjectIconCopy.sheetTitle)
-                .accessibilityValue(state.tile.accessibilityDescription)
-                .accessibilityHint(StackProjectIconCopy.change)
-                .accessibilityIdentifier("projectEditor.icon")
-
-                // Borderless: each button of the row keeps its own tap.
-                Button(StackProjectIconCopy.change, action: showIconPicker)
-                    .buttonStyle(.borderless)
-                    .font(.body.weight(.medium))
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("projectEditor.changeIcon")
-
-                Text(StackProjectIconCopy.editorCaption)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+            Button(action: showIconPicker) {
+                StackProjectIconView(tile: state.tile, size: 96)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(StackProjectIconCopy.sheetTitle)
+            .accessibilityValue(state.tile.accessibilityDescription)
+            .accessibilityHint(StackProjectIconCopy.change)
+            .accessibilityIdentifier("projectEditor.icon")
             .frame(maxWidth: .infinity)
             .padding(.top, 8)
             .listRowBackground(Color.clear)
+        }
+    }
+
+    /// "Change Icon" after "Link Items": an app's icon is picked once the
+    /// project's items are linked. Same layout as `StackListRow`, with the
+    /// project's own tile in place of the symbol tile.
+    private func buildChangeIconSection() -> some View {
+        Section {
+            Button(action: showIconPicker) {
+                HStack(spacing: 12) {
+                    StackProjectIconView(tile: state.tile)
+                        .accessibilityHidden(true)
+                    Text(StackProjectIconCopy.change)
+                        .font(.body)
+                        .foregroundStyle(.primary)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
+            }
+            .foregroundStyle(.primary)
+            .accessibilityValue(state.tile.accessibilityDescription)
+            .accessibilityIdentifier("projectEditor.changeIcon")
+        } footer: {
+            Text(StackProjectIconCopy.editorCaption)
         }
     }
 

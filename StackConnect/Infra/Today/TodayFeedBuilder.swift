@@ -12,6 +12,11 @@ struct TodayAccountState: Identifiable, Hashable, Sendable {
         case firstLoad
         /// Its last sync failed (`SyncMetadata.lastError`).
         case failed
+        /// Its personal sign-in (Apple ID, Google) must be entered again:
+        /// missing on this device (restored from a backup) or expired. The
+        /// top of Now shows a "Sign in again" row that opens the reconnect
+        /// wizard.
+        case signInRequired
     }
 
     let id: String
@@ -27,19 +32,31 @@ enum TodayAccountStateResolver {
     /// - Parameters:
     ///   - metadata: the accounts' `SyncMetadata` (`sync.account.<id>`), by id.
     ///   - inProgress: the accounts the running sync is on.
+    ///   - signInAccountIds: accounts that need their sign-in again
+    ///     (`TodaySignInCards.signInAccountIds`): their failed sync is not a
+    ///     "Try again" row, the "Sign in again" card says what to do.
+    ///   - signInRequiredIds: accounts whose sign-in must be entered again
+    ///     now (`TodaySignInCards.signInRequiredAccountIds`, not while the
+    ///     app reconnects on its own): `.signInRequired`.
     static func states(
         accounts: [AccountModel],
         metadata: [String: SyncMetadata],
-        inProgress: Set<String>
+        inProgress: Set<String>,
+        signInAccountIds: Set<String> = [],
+        signInRequiredIds: Set<String> = []
     ) -> [TodayAccountState] {
         accounts
             .sorted { $0.createdAt < $1.createdAt }
             .map { account in
                 let stored = metadata[account.id]
                 let status: TodayAccountState.Status
-                if stored == nil, inProgress.contains(account.id) {
+                if signInRequiredIds.contains(account.id) {
+                    // Nothing syncs until the sign-in is entered again.
+                    status = .signInRequired
+                } else if stored == nil, inProgress.contains(account.id) {
                     status = .firstLoad
-                } else if stored?.lastError != nil, !inProgress.contains(account.id) {
+                } else if stored?.lastError != nil, !inProgress.contains(account.id),
+                          !signInAccountIds.contains(account.id) {
                     status = .failed
                 } else {
                     status = .ready
@@ -109,6 +126,9 @@ struct TodayFeed: Hashable {
     var loadingAccounts: [TodayAccountState]
     /// Accounts whose sync failed (§9 rule 9).
     var failedAccounts: [TodayAccountState]
+    /// Accounts whose sign-in must be entered again: one "Sign in again"
+    /// row each at the top of Now.
+    var signInAccounts: [TodayAccountState] = []
     /// Offline: "Updated N min ago" (§9 rule 10).
     var freshness: TodayFreshness?
     var summary: TodaySummary
@@ -187,6 +207,7 @@ enum TodayFeedBuilder {
             showsNoAccountsCard: false,
             loadingAccounts: input.accounts.filter { $0.status == .firstLoad },
             failedAccounts: input.accounts.filter { $0.status == .failed },
+            signInAccounts: input.accounts.filter { $0.status == .signInRequired },
             freshness: freshness(isOffline: input.isOffline, lastUpdatedAt: input.lastUpdatedAt, now: input.now),
             summary: summary
         )

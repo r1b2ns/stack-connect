@@ -11,13 +11,16 @@ struct AccountWizardViewFactory {
     /// `source` is where it was opened from (`source` on its events); a
     /// wizard opened without one reports `onboarding` for that origin,
     /// `other` otherwise.
+    /// `importFileURL`: a `.scexport` already picked elsewhere (the backup
+    /// import found one): the import starts with it, asking its password.
     static func build(
         entry: AccountWizardEntry,
         origin: AccountWizardOrigin = .standard,
         source: AccountWizardSource? = nil,
+        importFileURL: URL? = nil,
         onClose: @escaping () -> Void
     ) -> some View {
-        AccountWizardEntryView(entry: entry, origin: origin, source: source, onClose: onClose)
+        AccountWizardEntryView(entry: entry, origin: origin, source: source, importFileURL: importFileURL, onClose: onClose)
     }
 }
 
@@ -26,15 +29,20 @@ struct AccountWizardViewFactory {
 private struct AccountWizardEntryView: View {
     @StateObject private var coordinator: AccountWizardCoordinator
     @StateObject private var viewModel: AccountWizardViewModel
+    private let importFileURL: URL?
 
-    init(entry: AccountWizardEntry, origin: AccountWizardOrigin, source: AccountWizardSource?, onClose: @escaping () -> Void) {
+    init(entry: AccountWizardEntry, origin: AccountWizardOrigin, source: AccountWizardSource?, importFileURL: URL?, onClose: @escaping () -> Void) {
         _coordinator = StateObject(wrappedValue: AccountWizardCoordinator(onClose: onClose))
         _viewModel = StateObject(wrappedValue: AccountWizardViewModel(entry: entry, origin: origin, source: source))
+        self.importFileURL = importFileURL
     }
 
     var body: some View {
         AccountWizardView(viewModel: viewModel)
             .environmentObject(coordinator)
+            .onAppear {
+                if let importFileURL { viewModel.preselectImportFile(importFileURL) }
+            }
             // The steps' `screen_view`s carry `source` and `provider` too.
             .environment(\.analytics, viewModel.wizardAnalytics)
     }
@@ -148,20 +156,13 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
             } else {
                 buildContent()
                 buildErrorSection()
-                if !pinsPrimaryButton {
-                    buildPrimaryButtonSection()
-                }
+                // Only where the step keeps a bottom button (Code); the
+                // other steps' primary button is the toolbar's.
+                buildPrimaryButtonSection()
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             AccountWizardProgressHeader(progress: state.progress, label: AccountWizardCopy.stepLabel(for: state), tint: tint)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if pinsPrimaryButton, viewModel.primaryTitle != nil {
-                StackActionBar {
-                    buildPrimaryButton()
-                }
-            }
         }
         .disabled(state.isWorking)
         .appleSignInLifecycle(state.method == .appleIdSignIn ? viewModel.appleSignIn : nil)
@@ -445,19 +446,12 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         }
     }
 
-    /// The selection step (repositories, apps, projects, teams) pins its
-    /// primary button to the bottom of the screen: the list may be long, and
-    /// Continue must stay in reach while it scrolls. Every other step keeps
-    /// the button right after its fields, in the form.
-    private var pinsPrimaryButton: Bool {
-        state.step == .items
-    }
-
     /// The step's primary button (Continue, Verify, Connect Account, …) as
     /// the form's own section: full width, on a clear row.
     @ViewBuilder
     private func buildPrimaryButtonSection() -> some View {
-        if viewModel.primaryTitle != nil {
+        // Credentials and Review: only the toolbar button, no empty section.
+        if viewModel.showsBottomPrimaryButton {
             Section {
                 buildPrimaryButton()
                     .listRowInsets(EdgeInsets())
@@ -466,7 +460,7 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         }
     }
 
-    /// The primary button itself, in a form section or the pinned bottom bar.
+    /// The primary button itself, as the form's last section.
     @ViewBuilder
     private func buildPrimaryButton() -> some View {
         if let title = viewModel.primaryTitle {
@@ -505,6 +499,9 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
 
     // MARK: Toolbar
 
+    /// Leading: Back when there is a step to go back to, otherwise Cancel;
+    /// both only on the API key Credentials step, whose Cancel may offer
+    /// email and password. Trailing: the primary button's twin.
     @ToolbarContentBuilder
     private func buildToolbar() -> some ToolbarContent {
         if viewModel.canGoBack {
@@ -516,20 +513,55 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
                         .labelStyle(.titleAndIcon)
                 }
             }
-        }
-        if !state.isFinished {
-            // Trailing, not `.cancellationAction`: on iOS 26 that placement sits
-            // on the leading side and shares Back's glass capsule.
-            ToolbarItem(placement: .topBarTrailing) {
-                // Tracked by the ViewModel: the tap carries `has_input`
-                // and `attempts`. On the API key Credentials step (flag
-                // `appleIdSignIn` ON) the first Cancel offers email and
-                // password instead of closing.
-                Button(String(localized: "Cancel")) {
-                    if viewModel.requestCancel() { coordinator.close() }
+            if viewModel.showsCancelBesideBack {
+                // iOS 26: its own glass capsule, not merged into Back's.
+                if #available(iOS 26, *) {
+                    ToolbarSpacer(.fixed, placement: .topBarLeading)
+                }
+                ToolbarItem(placement: .topBarLeading) {
+                    buildCancelButton()
                 }
             }
+        } else if !state.isFinished {
+            ToolbarItem(placement: .topBarLeading) {
+                buildCancelButton()
+            }
         }
+        if let title = viewModel.toolbarPrimaryTitle, !state.isFinished {
+            ToolbarItem(placement: .topBarTrailing) {
+                buildToolbarPrimaryButton(title)
+            }
+        }
+    }
+
+    /// Leading, not `.cancellationAction`, so it never moves: on iOS 26 a
+    /// trailing Cancel was easy to mistake for the confirmation. Tracked by
+    /// the ViewModel: the tap carries `has_input` and `attempts`. On the API
+    /// key Credentials step (flag `appleIdSignIn` ON) the first Cancel offers
+    /// email and password instead of closing.
+    private func buildCancelButton() -> some View {
+        Button(String(localized: "Cancel")) {
+            if viewModel.requestCancel() { coordinator.close() }
+        }
+    }
+
+    /// The same action, enabled state and busy state as the bottom primary
+    /// button (`primaryAction()` tracks the tap, as it does there). The only
+    /// primary button on Credentials and Review.
+    private func buildToolbarPrimaryButton(_ title: String) -> some View {
+        Button {
+            Task { await viewModel.primaryAction() }
+        } label: {
+            if isBusy {
+                ProgressView()
+            } else {
+                Text(title)
+                    .fontWeight(.semibold)
+            }
+        }
+        .disabled(!viewModel.canContinue || isBusy)
+        // UI tests: the toolbar twin of `accountWizard.primaryButton`.
+        .accessibilityIdentifier("accountWizard.toolbarPrimary")
     }
 
     // MARK: Connection guide

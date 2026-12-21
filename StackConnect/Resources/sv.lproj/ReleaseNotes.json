@@ -31,6 +31,13 @@
       "color": "indigo",
       "title": "Mer för din kod",
       "description": "Bläddra i repon, hantera issues, granska och slå ihop pull requests, och skapa taggar och releaser på GitHub, GitLab och Azure DevOps."
+    },
+    {
+      "icon": "externaldrive.fill.badge.timemachine",
+      "color": "teal",
+      "title": "Fullständig säkerhetskopia",
+      "description": "Flytta allt till en ny enhet i en enda krypterad fil: konton, projekt med sina symboler, din Hem-vy och dina inställningar.",
+      "featureFlag": "fullBackup"
     }
   ]
 }

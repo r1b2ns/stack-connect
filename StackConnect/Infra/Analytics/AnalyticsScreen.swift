@@ -70,6 +70,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case authenticatorImportScanner = "authenticator_import_scanner"
     /// The codes found by an import (Google Authenticator or Bitwarden).
     case authenticatorImportPreview = "authenticator_import_preview"
+    /// The intro sheet of the Authenticator tab's first visit (how codes
+    /// work, four pages).
+    case authenticatorIntro = "authenticator_intro"
 
     // MARK: Projects
     /// The projects list (Home's Projects card, the split view's Projects item).
@@ -101,6 +104,20 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case accountCredentials = "account_credentials"
     case accountSettings = "account_settings"
     case exportAccount = "export_account"
+    /// Settings › Backup › Export backup (flag `fullBackup`): the contents
+    /// and password form, then the file created.
+    case backupExport = "backup_export"
+    /// Backup import (flag `fullBackup`): choose the file, then its
+    /// password when it has one.
+    case backupImport = "backup_import"
+    /// Backup import: what the file holds and what to import.
+    case backupImportPreview = "backup_import_preview"
+    /// Backup import: what was imported and what needs attention.
+    case backupImportResult = "backup_import_result"
+    /// Backup export: the app-blocking progress while the file is made.
+    case backupExportProgress = "backup_export_progress"
+    /// Backup import: the app-blocking progress while the backup is written.
+    case backupImportProgress = "backup_import_progress"
     case permissionPicker = "permission_picker"
     case appsPermissionPicker = "apps_permission_picker"
     case license = "license"

@@ -166,6 +166,14 @@ struct TodayCardPresentation {
             tint = .red
             platform = item.platform
             progress = nil
+        case .signInRequired(let item):
+            leading = .symbol("person.crop.circle.badge.exclamationmark", .red)
+            title = TodaySignInCopy.title(item.accountName)
+            subtitle = TodaySignInCopy.reason(item)
+            detail = nil
+            tint = .red
+            platform = nil
+            progress = nil
         case .metric(let metric):
             leading = .symbol(TodayMetricPresentation(metric: metric).systemImage, .accentColor)
             title = TodayMetricPresentation(metric: metric).title
@@ -476,4 +484,39 @@ extension TodaySection {
 
     /// The accessibility identifier of the section (UI tests).
     var identifier: String { "today.section.\(analyticsValue)" }
+}
+
+// MARK: - Sign in again
+
+/// Needs attention's "Sign in again" card. Names the Apple ID only with
+/// flag `appleIdSignIn` ON (`TodaySignInRequired.namesAppleId`).
+enum TodaySignInCopy {
+
+    static func title(_ accountName: String) -> String {
+        String(localized: "today.signIn.title", defaultValue: "Sign in again to \(accountName)",
+               comment: "Now Needs attention card: an account must sign in again before it can sync. The argument is the account's name.")
+    }
+
+    static func reason(_ item: TodaySignInRequired) -> String {
+        switch (item.reason, item.login) {
+        case (.expired, .google):
+            return String(localized: "today.signIn.googleExpired", defaultValue: "Google sign-in expired",
+                          comment: "Now Needs attention card: why the account must sign in again (its Google sign-in expired).")
+        case (.expired, .appleId) where item.namesAppleId:
+            return String(localized: "today.signIn.appleIdExpired", defaultValue: "The Apple ID session expired",
+                          comment: "Now Needs attention card: why the account must sign in again (its Apple ID session expired).")
+        case (.expired, .appleId):
+            return String(localized: "today.signIn.expired", defaultValue: "The sign-in expired",
+                          comment: "Now Needs attention card: why the account must sign in again (its sign-in expired).")
+        case (.missingLogin, .google):
+            return String(localized: "today.signIn.googleMissing", defaultValue: "Sign in with Google again to reconnect",
+                          comment: "Now Needs attention card: the account has no Google sign-in on this device (e.g. restored from a backup).")
+        case (.missingLogin, .appleId) where item.namesAppleId:
+            return String(localized: "today.signIn.appleIdMissing", defaultValue: "Sign in with your Apple ID again to reconnect",
+                          comment: "Now Needs attention card: the account has no Apple ID sign-in on this device (e.g. restored from a backup).")
+        case (.missingLogin, .appleId):
+            return String(localized: "today.signIn.missing", defaultValue: "Sign in again to reconnect",
+                          comment: "Now Needs attention card: the account has no sign-in on this device (e.g. restored from a backup).")
+        }
+    }
 }

@@ -4,8 +4,9 @@ import XCTest
 /// `account-connection-conversion.md` §2.1, §2.3, §2.5.3, §2.5.4): only while
 /// the `appleIdSignIn` flag is ON, App Store Connect lists email and password
 /// first, the API key form offers to switch to it, and the first Cancel on that
-/// form offers it again. With the flag OFF none of it appears. The Continue
-/// button is part of the step's form, after the fields.
+/// form offers it again. With the flag OFF none of it appears. On Credentials
+/// the only Continue is the toolbar's (`accountWizard.toolbarPrimary`); the
+/// API key form keeps Cancel next to Back, other steps show one or the other.
 final class AccountWizardEmailAndPasswordUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -48,9 +49,9 @@ final class AccountWizardEmailAndPasswordUITests: XCTestCase {
                        "No API Key group footer while the flag is OFF")
     }
 
-    // MARK: - Continue inside the form
+    // MARK: - Continue in the toolbar
 
-    func testContinueFollowsTheFieldsOnTheApiKeyStep() {
+    func testContinueIsInTheToolbarOnTheApiKeyStep() {
         app = .launchedOnEmptyStore(appleIdSignIn: false)
         app.openAddAccountWizard(choosing: "apple")
         let individual = app.methodCard("individualApiKey")
@@ -58,48 +59,39 @@ final class AccountWizardEmailAndPasswordUITests: XCTestCase {
         individual.tap()
 
         let keyID = app.textFields["accountWizard.apiKey.keyID"]
-        let primary = app.buttons["accountWizard.primaryButton"]
+        let toolbarPrimary = app.navigationBars.buttons["accountWizard.toolbarPrimary"]
         XCTAssertTrue(keyID.waitForExistence(timeout: 10), "The Key ID field")
-        XCTAssertTrue(primary.waitForExistence(timeout: 5), "Continue is part of the form")
-        XCTAssertFalse(primary.isEnabled, "Disabled until the key is filled in")
-        XCTAssertGreaterThan(primary.frame.minY, keyID.frame.maxY, "Continue after the fields")
-        let tutorial = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "How to generate the API key")).firstMatch
-        if tutorial.exists {
-            XCTAssertGreaterThan(tutorial.frame.minY, primary.frame.maxY, "The tutorial comes after Continue")
-        }
+        XCTAssertTrue(toolbarPrimary.waitForExistence(timeout: 5), "Continue is in the toolbar")
+        XCTAssertEqual(toolbarPrimary.label, "Continue")
+        XCTAssertFalse(toolbarPrimary.isEnabled, "Disabled until the key is filled in")
+        XCTAssertFalse(app.buttons["accountWizard.primaryButton"].exists, "No bottom button on Credentials")
     }
 
-    // MARK: - Email and password: fields and Continue first
+    // MARK: - Email and password: fields first, Continue in the toolbar
 
-    func testEmailAndPasswordFieldsAndContinueComeFirst() {
+    func testEmailAndPasswordFieldsComeFirstAndContinueIsInTheToolbar() {
         app = .launchedOnEmptyStore(appleIdSignIn: true)
         openEmailAndPasswordCredentials()
 
         let appleID = app.textFields["Apple ID"]
         let password = app.secureTextFields["Password"]
         let savePassword = app.switches["Save password on this device"]
-        let primary = app.buttons["accountWizard.primaryButton"]
+        let toolbarPrimary = app.navigationBars.buttons["accountWizard.toolbarPrimary"]
         XCTAssertTrue(password.exists && savePassword.exists, "Password and its save toggle")
-        XCTAssertTrue(primary.waitForExistence(timeout: 5), "Continue is part of the form")
+        XCTAssertTrue(toolbarPrimary.waitForExistence(timeout: 5), "Continue is in the toolbar")
+        XCTAssertTrue(toolbarPrimary.isHittable, "Continue always in reach")
+        XCTAssertFalse(app.buttons["accountWizard.primaryButton"].exists, "No bottom button on Credentials")
         XCTAssertLessThan(appleID.frame.maxY, password.frame.minY + 1)
         XCTAssertLessThan(password.frame.maxY, savePassword.frame.minY)
-        XCTAssertGreaterThan(primary.frame.minY, savePassword.frame.maxY, "Continue after the fields and the toggle")
-        let securityKeyNote = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts with a security key")).firstMatch
-        if securityKeyNote.exists {
-            XCTAssertLessThan(securityKeyNote.frame.maxY, primary.frame.minY + 1, "The security-key note before Continue")
-        }
-        XCTAssertTrue(primary.isHittable, "Continue above the fold")
     }
 
-    func testTrustPanelAndHowItWorksComeAfterContinue() {
+    func testTrustPanelAndHowItWorksComeAfterTheFields() {
         app = .launchedOnEmptyStore(appleIdSignIn: true, connectionGuide: true)
         openEmailAndPasswordCredentials()
 
         let appleID = app.textFields["Apple ID"]
-        let primary = app.buttons["accountWizard.primaryButton"]
-        XCTAssertTrue(primary.waitForExistence(timeout: 5))
+        let savePassword = app.switches["Save password on this device"]
         XCTAssertTrue(appleID.isHittable, "The Apple ID field above the fold, before the trust panel")
-        XCTAssertTrue(primary.isHittable, "Continue above the fold, before the trust panel")
 
         let usage = app.buttons["How Your Password Is Used"].firstMatch
         let howItWorks = app.buttons["How It Works"].firstMatch
@@ -110,8 +102,8 @@ final class AccountWizardEmailAndPasswordUITests: XCTestCase {
         }
         XCTAssertTrue(usage.exists, "The trust panel is still there (App Review)")
         XCTAssertTrue(howItWorks.exists)
-        if primary.exists {
-            XCTAssertGreaterThan(usage.frame.minY, primary.frame.maxY, "The trust panel below Continue")
+        if savePassword.exists {
+            XCTAssertGreaterThan(usage.frame.minY, savePassword.frame.maxY, "The trust panel below the fields")
         }
         XCTAssertGreaterThan(howItWorks.frame.minY, usage.frame.maxY, "How It Works last")
     }
@@ -137,7 +129,15 @@ final class AccountWizardEmailAndPasswordUITests: XCTestCase {
         XCTAssertFalse(app.buttons["accountWizard.switchToEmailAndPassword"].exists)
     }
 
-    // MARK: - Rescue on cancel
+    // MARK: - Rescue on cancel (Cancel stays next to Back on the API key form)
+
+    func testBackAndCancelBothShowOnTheApiKeyForm() {
+        app = .launchedOnEmptyStore(appleIdSignIn: true)
+        openTeamKeyCredentials()
+
+        XCTAssertTrue(app.navigationBars.buttons["Back"].firstMatch.exists, "Back on Credentials")
+        XCTAssertTrue(app.navigationBars.buttons["Cancel"].firstMatch.exists, "Cancel stays next to Back on the API key form")
+    }
 
     func testCancelOnTheApiKeyFormOffersEmailAndPasswordOnce() {
         app = .launchedOnEmptyStore(appleIdSignIn: true)
@@ -171,6 +171,15 @@ final class AccountWizardEmailAndPasswordUITests: XCTestCase {
 
         XCTAssertTrue(app.textFields["accountWizard.apiKey.issuerID"].waitForNonExistence(timeout: 10), "The wizard closed")
         XCTAssertFalse(app.alerts["Don't have a key at hand?"].exists, "No rescue prompt")
+    }
+
+    /// Email and password's Credentials: Back only, no Cancel beside it.
+    func testBackReplacesCancelOnTheEmailAndPasswordForm() {
+        app = .launchedOnEmptyStore(appleIdSignIn: true)
+        openEmailAndPasswordCredentials()
+
+        XCTAssertTrue(app.navigationBars.buttons["Back"].firstMatch.exists, "Back on Credentials")
+        XCTAssertFalse(app.navigationBars.buttons["Cancel"].firstMatch.exists, "No Cancel next to Back")
     }
 
     // MARK: - Steps

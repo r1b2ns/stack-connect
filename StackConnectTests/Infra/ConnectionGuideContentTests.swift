@@ -141,7 +141,7 @@ final class ConnectionGuideContentTests: XCTestCase {
         XCTAssertEqual(page.links.map(\.url), [ProjectLinks.repository, ProjectLinks.privacyPolicy])
         XCTAssertEqual(ProjectLinks.repository.absoluteString, "https://github.com/r1b2ns/stack-connect")
         XCTAssertEqual(ProjectLinks.privacyPolicy.absoluteString,
-                       "https://github.com/r1b2ns/stack-connect/blob/master/PRIVACY.md",
+                       "https://stackconnect.016.one/privacy/",
                        "the App Store privacy policy URL")
     }
 

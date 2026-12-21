@@ -64,6 +64,19 @@ struct AccountCrypto {
     private static let nonceLength = 12
     private static let tagLength = 16
 
+#if DEBUG
+    // MARK: - Debug payload dump (seams)
+
+    /// Whether `decrypt` dumps the payload (when `logsPayload` is true).
+    /// Swapped by tests only.
+    nonisolated(unsafe) static var debugPayloadLoggingEnabled: () -> Bool = {
+        FeatureFlags.shared.isEnabled(.useRustCoreDebugLogging)
+    }
+
+    /// Where the dump goes: the console. Swapped by tests only.
+    nonisolated(unsafe) static var debugPayloadSink: (String) -> Void = { print($0) }
+#endif
+
     // MARK: - Public
 
     /// Encrypts a JSON string with the given password. Always writes the current format version.
@@ -92,7 +105,13 @@ struct AccountCrypto {
     }
 
     /// Decrypts binary `.scexport` data with the given password. Supports v1, v2, and v3.
-    static func decrypt(data: Data, password: String) throws -> String {
+    ///
+    /// - Parameter logsPayload: `false` never prints the decrypted payload,
+    ///   whatever `useRustCoreDebugLogging` says. A full backup (`.scbackup`)
+    ///   holds every credential of the device and can be large, so its reader
+    ///   always passes `false`; the per-account `.scexport` keeps the
+    ///   Debug-only dump (default `true`).
+    static func decrypt(data: Data, password: String, logsPayload: Bool = true) throws -> String {
         guard data.count >= 5 else { throw AccountCryptoError.invalidFileFormat }
 
         var offset = 0
@@ -150,8 +169,8 @@ struct AccountCrypto {
             // in addition to the flag check because the payload contains credentials
             // (issuerID / privateKeyID / the `.p8` private key / serviceAccountJSON): secrets
             // must never be printable in a release build even if the flag is somehow enabled.
-            if FeatureFlags.shared.isEnabled(.useRustCoreDebugLogging) {
-                print("[AccountCrypto] Decrypted .scexport payload:\n\(json)")
+            if logsPayload, debugPayloadLoggingEnabled() {
+                debugPayloadSink("[AccountCrypto] Decrypted .scexport payload:\n\(json)")
             }
 #endif
             return json

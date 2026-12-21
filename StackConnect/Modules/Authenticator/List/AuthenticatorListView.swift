@@ -93,7 +93,19 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
                 Text(message)
             }
             .toast(message: $viewModel.uiState.toastMessage, duration: 2)
-            .task { await viewModel.load() }
+            .task {
+                await viewModel.load()
+                viewModel.presentIntroIfNeeded()
+            }
+            .sheet(isPresented: introBinding, onDismiss: introDidDismiss) {
+                AuthenticatorIntroSheet(
+                    intro: viewModel.uiState.intro,
+                    primaryButton: viewModel.uiState.introPrimaryButton,
+                    onSelectPage: { page in withAnimation { viewModel.showIntroPage(page) } },
+                    onPrimary: { withAnimation { viewModel.introPrimaryAction() } },
+                    onSkip: { viewModel.skipIntro() }
+                )
+            }
             .onAppear { ticker.start() }
             .onDisappear { ticker.stop() }
             .trackScreen(.authenticator)
@@ -281,6 +293,23 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
             .disabled(viewModel.uiState.isLocked)
             .accessibilityIdentifier("authenticator.add")
         }
+    }
+
+    // MARK: - Intro
+
+    /// The intro sheet; a swipe down resets it through `closeIntro()`.
+    private var introBinding: Binding<Bool> {
+        Binding(
+            get: { viewModel.uiState.intro.isPresented },
+            set: { if !$0 { viewModel.closeIntro() } }
+        )
+    }
+
+    /// The intro is gone (Skip, its last button or a swipe down): seen; after
+    /// "Add First Code" the Add sheet opens, as the toolbar's "Add Code" does.
+    private func introDidDismiss() {
+        guard viewModel.introDidDismiss() == .addCode else { return }
+        coordinator.presentAdd()
     }
 
     // MARK: - Bindings

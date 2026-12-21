@@ -35,6 +35,56 @@ struct TodaySkeletonCard: View {
     }
 }
 
+// MARK: - Account alert row
+
+/// A discreet row at the top of Now about one account: an icon, a title,
+/// the account's service and a trailing button. Shared by the "Couldn't
+/// update" and "Sign in again" rows.
+struct TodayAccountAlertRow: View {
+
+    let systemImage: String
+    let tint: Color
+    let title: String
+    let subtitle: String
+    let buttonTitle: String
+    let analyticsButton: AnalyticsButton
+    let identifier: String
+    let buttonIdentifier: String
+    let action: () -> Void
+    /// The whole row is tappable too (same action, the button alone tracks).
+    var isRowTappable = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: systemImage)
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.footnote.weight(.medium))
+                    .lineLimit(2)
+                Text(subtitle)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            StackTrackedButton(analyticsButton, on: .today, action: action) {
+                Text(buttonTitle)
+                    .font(.footnote.weight(.semibold))
+                    .frame(minHeight: 30)
+            }
+            .buttonStyle(.bordered)
+            .tint(isRowTappable ? tint : nil)
+            .accessibilityIdentifier(buttonIdentifier)
+        }
+        .stackSurface(cornerRadius: 12, padding: 10)
+        .contentShape(Rectangle())
+        .onTapGesture { if isRowTappable { action() } }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
 // MARK: - Failed account
 
 /// The discreet row of an account whose sync failed, with "Try again"; the
@@ -45,31 +95,44 @@ struct TodayFailedAccountRow: View {
     let onRetry: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "exclamationmark.arrow.circlepath")
-                .foregroundStyle(.orange)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(String(localized: "today.failed.title", defaultValue: "Couldn't update \(account.name)",
-                            comment: "Today: discreet row of an account whose last sync failed. The argument is the account's name."))
-                    .font(.footnote.weight(.medium))
-                    .lineLimit(2)
-                Text(account.provider.displayName)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 8)
-            StackTrackedButton(.tryAgain, on: .today, action: onRetry) {
-                Text(String(localized: "Try Again"))
-                    .font(.footnote.weight(.semibold))
-                    .frame(minHeight: 30)
-            }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("today.failed.retry")
-        }
-        .stackSurface(cornerRadius: 12, padding: 10)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("today.failed")
+        TodayAccountAlertRow(
+            systemImage: "exclamationmark.arrow.circlepath",
+            tint: .orange,
+            title: String(localized: "today.failed.title", defaultValue: "Couldn't update \(account.name)",
+                          comment: "Today: discreet row of an account whose last sync failed. The argument is the account's name."),
+            subtitle: account.provider.displayName,
+            buttonTitle: String(localized: "Try Again"),
+            analyticsButton: .tryAgain,
+            identifier: "today.failed",
+            buttonIdentifier: "today.failed.retry",
+            action: onRetry
+        )
+    }
+}
+
+// MARK: - Sign in again
+
+/// The row of an account whose personal sign-in (Apple ID, Google) must be
+/// entered again (restored from a backup, or expired): opens the reconnect
+/// wizard. Neutral wording: it never names the Apple ID.
+struct TodaySignInAccountRow: View {
+
+    let account: TodayAccountState
+    let onSignIn: () -> Void
+
+    var body: some View {
+        TodayAccountAlertRow(
+            systemImage: "person.crop.circle.badge.exclamationmark",
+            tint: .orange,
+            title: TodaySignInCopy.title(account.name),
+            subtitle: account.provider.displayName,
+            buttonTitle: String(localized: "Sign In"),
+            analyticsButton: .signInAgain,
+            identifier: "today.signInRow.\(account.id)",
+            buttonIdentifier: "today.signInRow.button",
+            action: onSignIn,
+            isRowTappable: true
+        )
     }
 }
 

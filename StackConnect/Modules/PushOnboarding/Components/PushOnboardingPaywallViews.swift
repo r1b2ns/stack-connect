@@ -121,7 +121,7 @@ struct PushOnboardingPaywallLinks: View {
 
     /// Apple's standard license agreement.
     static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")
-    static let privacyURL = URL(string: "https://github.com/r1b2ns/stack-connect/blob/master/PRIVACY.md")
+    static let privacyURL = URL(string: "https://stackconnect.016.one/privacy/")
 
     var body: some View {
         StackFlowLayout(spacing: 16, lineSpacing: 4) {

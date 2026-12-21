@@ -137,6 +137,15 @@ final class PushEntitlementReportPendingStore: PushEntitlementReportPendingStori
 
 // MARK: - Sync
 
+extension Notification.Name {
+    /// The push service now delivers to this device after a purchase, a
+    /// restore, a redeemed code, a transaction update or the activation
+    /// check (never after a registration's report). Lets the work that
+    /// waits for an active subscription (a restored backup's hooks,
+    /// `BackupPushReconnector`) run without each paywall calling it.
+    static let pushEntitlementActivated = Notification.Name("pushEntitlement.activated")
+}
+
 /// Why the subscription is reported.
 enum PushEntitlementReportTrigger: String, Sendable {
     /// A purchase, a restore or a redeemed code (the paywall, Settings ›
@@ -184,6 +193,17 @@ protocol PushEntitlementSyncing: AnyObject {
     /// launch.
     @discardableResult
     func report(_ trigger: PushEntitlementReportTrigger) async -> PushEntitlementReportOutcome
+    /// The report running (or waiting to run) now, else a new one. For a
+    /// caller that only needs the outcome (`canPush`): it shares the report a
+    /// registration started instead of sending a second one, and so never
+    /// acts before the device moved to its subscription's owner.
+    func currentOrNewReport(_ trigger: PushEntitlementReportTrigger) async -> PushEntitlementReportOutcome
+}
+
+extension PushEntitlementSyncing {
+    func currentOrNewReport(_ trigger: PushEntitlementReportTrigger) async -> PushEntitlementReportOutcome {
+        await report(trigger)
+    }
 }
 
 /// Reports one at a time; a call while one runs is sent once that one ends
@@ -284,6 +304,13 @@ final class PushEntitlementSync: PushEntitlementSyncing {
         return await run(trigger)
     }
 
+    func currentOrNewReport(_ trigger: PushEntitlementReportTrigger) async -> PushEntitlementReportOutcome {
+        guard isEnabled else { return .skipped }
+        if let queued { return await queued.value }
+        if let running { return await running.value }
+        return await run(trigger)
+    }
+
     private func run(_ trigger: PushEntitlementReportTrigger) async -> PushEntitlementReportOutcome {
         let task = Task { await self.perform(trigger) }
         running = task
@@ -310,6 +337,9 @@ final class PushEntitlementSync: PushEntitlementSyncing {
             let report = try await client.reportEntitlements(jws)
             pending.isPending = false
             Log.print.info("[PushEntitlement] Reported (\(trigger.rawValue, privacy: .public)): canPush \(report.canPush, privacy: .public)")
+            if report.canPush, trigger != .registration {
+                NotificationCenter.default.post(name: .pushEntitlementActivated, object: nil)
+            }
             return .reported(report)
         } catch {
             return fail(error, trigger: trigger)
