@@ -243,6 +243,11 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
     /// (`AccountsListCoordinator.presentWizard(.chooseKind)`).
     @Published var addAccountEntry: AccountWizardEntry?
 
+    /// Where `addAccountEntry` was opened from, sent as the wizard's
+    /// `source`: the Home's call to action unless the caller says otherwise
+    /// (Now's toolbar "+").
+    private(set) var addAccountSource: AccountWizardSource = .home
+
     /// The StackConnect Push subscription flow presented by the push
     /// settings gate (full screen, from its first page), if any
     /// (`pushSubscriptionGate(_:)`).
@@ -306,8 +311,9 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
     }
 
     /// Opens the account wizard at `entry`: by default its Type step (choose
-    /// the store first).
-    func presentAddAccount(_ entry: AccountWizardEntry = .chooseKind) {
+    /// the store first). `source` is the wizard's analytics source.
+    func presentAddAccount(_ entry: AccountWizardEntry = .chooseKind, source: AccountWizardSource = .home) {
+        addAccountSource = source
         addAccountEntry = entry
     }
 

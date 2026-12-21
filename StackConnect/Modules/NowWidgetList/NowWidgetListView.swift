@@ -120,7 +120,7 @@ struct NowWidgetListView<ViewModel: NowWidgetListViewModelProtocol>: View {
             Section {
                 ForEach(section.items) { item in
                     buildCard(item)
-                        .nowDismissSwipeAction(isEnabled: item.card.section.isDismissible) { method in
+                        .nowDismissSwipeAction(isEnabled: item.card.isDismissible) { method in
                             viewModel.dismiss(item, method: method)
                         }
                 }

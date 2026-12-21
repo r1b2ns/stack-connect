@@ -1,4 +1,5 @@
 import SwiftUI
+import TipKit
 
 // MARK: - Factory
 
@@ -64,7 +65,14 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
     @EnvironmentObject private var homeCoordinator: HomeCoordinator
     @Environment(\.analytics) private var analytics
 
+    private let rowActionsTip = ProjectsRowActionsTip()
+
     private var state: ProjectsListUiState { viewModel.uiState }
+
+    /// No swipe on a Mac: the app lists skip their swipe tip there too.
+    private var isRunningOnMac: Bool {
+        ProcessInfo.processInfo.isiOSAppOnMac
+    }
 
     var body: some View {
         buildContent()
@@ -206,6 +214,7 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
     private func buildList() -> some View {
         List {
             buildAccountsSection()
+            buildRowActionsTip()
             ForEach(state.sections) { section in
                 buildSection(section)
             }
@@ -261,6 +270,22 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
                 // UI tests: opens the accounts list.
                 .accessibilityIdentifier("projects.accounts")
             }
+        }
+    }
+
+    // MARK: - Tip
+
+    /// "Move or Delete Projects": swipe or press and hold a row. Above the
+    /// projects, as the app lists' swipe tip; closed with its "×" or gone
+    /// once a row action is used (`viewModel.rowActionUsed()`).
+    @ViewBuilder
+    private func buildRowActionsTip() -> some View {
+        if state.showsRowActionsTip && !isRunningOnMac {
+            TipView(rowActionsTip)
+                .listRowBackground(Color(.secondarySystemGroupedBackground))
+                .padding(.zero)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                .accessibilityIdentifier("projects.tip.rowActions")
         }
     }
 
@@ -369,6 +394,9 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
         }
     }
 
+    /// A project: tap opens it; swipe left or press and hold offers the
+    /// same "Delete" and "Move" (VoiceOver lists the swipe actions as custom
+    /// actions, and the menu under "Show Context Menu").
     private func buildRow(_ row: ProjectsListRow) -> some View {
         StackTrackedButton(.project, on: .projects) {
             homeCoordinator.navigateToProject(id: row.id)
@@ -382,33 +410,64 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
             // animate the row out at once, as if deleted, before the user
             // confirms. Red tint keeps the look.
             Button {
-                viewModel.requestDelete(row)
+                deleteFromRowAction(row)
             } label: {
-                Label(String(localized: "Delete"), systemImage: "trash")
+                buildDeleteLabel()
             }
             .tint(.red)
             .accessibilityIdentifier("projects.delete")
 
             Button {
-                coordinator.presentMove(row)
+                moveFromRowAction(row)
             } label: {
-                Label(StackProjectGroupCopy.move, systemImage: "folder")
+                buildMoveLabel()
             }
             .tint(.indigo)
             .accessibilityIdentifier("projects.move")
         }
+        // Press and hold: the floating menu, as on Now's board. The lifted
+        // preview is a rounded card around the row, padded out to the cell's
+        // margins (the label alone sits inside them, so a shape on its own
+        // bounds clipped the icon and the chevron).
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous).inset(by: -12))
         .contextMenu {
             Button {
-                coordinator.presentMove(row)
+                moveFromRowAction(row)
             } label: {
-                Label(StackProjectGroupCopy.moveToGroup, systemImage: "folder")
+                buildMoveLabel()
             }
+            .accessibilityIdentifier("projects.menu.move")
+            // Destructive in the menu (red), unlike the swipe: the menu
+            // closes before the confirmation, nothing animates the row out.
             Button(role: .destructive) {
-                viewModel.requestDelete(row)
+                deleteFromRowAction(row)
             } label: {
-                Label(String(localized: "Delete"), systemImage: "trash")
+                buildDeleteLabel()
             }
+            .accessibilityIdentifier("projects.menu.delete")
         }
+    }
+
+    /// "Move", the row's swipe action and menu item.
+    private func buildMoveLabel() -> some View {
+        Label(StackProjectGroupCopy.move, systemImage: "folder")
+    }
+
+    /// "Delete", the row's swipe action and menu item.
+    private func buildDeleteLabel() -> some View {
+        Label(String(localized: "Delete"), systemImage: "trash")
+    }
+
+    /// A row's "Move" (swipe or menu): the Move to Group sheet.
+    private func moveFromRowAction(_ row: ProjectsListRow) {
+        viewModel.rowActionUsed()
+        coordinator.presentMove(row)
+    }
+
+    /// A row's "Delete" (swipe or menu): the confirmation first.
+    private func deleteFromRowAction(_ row: ProjectsListRow) {
+        viewModel.rowActionUsed()
+        viewModel.requestDelete(row)
     }
 
     // MARK: - Toolbar

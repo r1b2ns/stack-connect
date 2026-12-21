@@ -572,7 +572,7 @@ private struct HomeAddAccountPresentationModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .fullScreenCover(item: $coordinator.addAccountEntry) { entry in
-                AccountWizardViewFactory.build(entry: entry, source: .home) {
+                AccountWizardViewFactory.build(entry: entry, source: coordinator.addAccountSource) {
                     coordinator.dismissAddAccount()
                 }
             }

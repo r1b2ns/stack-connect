@@ -410,6 +410,16 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             .disabled(!viewModel.uiState.canEditLayout)
             .accessibilityIdentifier("today.toolbar.widgets")
         }
+        if viewModel.uiState.showsAddAccountButton {
+            ToolbarItem(placement: .primaryAction) {
+                StackTrackedButton(.addAccount, on: .today) {
+                    coordinator.presentAddAccount(source: .now)
+                } label: {
+                    Label(String(localized: "Add Account"), systemImage: "plus")
+                }
+                .accessibilityIdentifier("today.toolbar.addAccount")
+            }
+        }
     }
 
     // MARK: - Actions

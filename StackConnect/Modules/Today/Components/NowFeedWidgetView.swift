@@ -66,7 +66,7 @@ struct NowFeedWidgetView: View {
             NowAccountSectionsView(kind: kind, sections: accountSections) { items in
                 ForEach(items) { item in
                     TodayFeedCardView(item: item) { onOpen(item) }
-                        .nowDismissContextMenu(isEnabled: isSwipeEnabled && !isPreview && item.card.section.isDismissible) { method in
+                        .nowDismissContextMenu(isEnabled: isSwipeEnabled && !isPreview && item.card.isDismissible) { method in
                             onDismiss(item, method)
                         }
                 }

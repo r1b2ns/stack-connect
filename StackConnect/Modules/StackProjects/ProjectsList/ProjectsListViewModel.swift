@@ -21,6 +21,9 @@ protocol ProjectsListViewModelProtocol: ObservableObject {
     /// The confirmation closed (Cancel, or SwiftUI resetting its binding).
     func cancelDelete()
     func clearSearch()
+    /// A project row's Move or Delete was used (swipe, press-and-hold menu
+    /// or VoiceOver): the row actions tip goes away for good.
+    func rowActionUsed()
 
     // MARK: Groups
 
@@ -196,6 +199,11 @@ struct ProjectsListUiState {
     /// Never as the Projects tab's root: the Home shows it then.
     var showsAccountsCard: Bool { hasLoaded && !isSearching && !isTabRoot }
 
+    /// The tip about a row's Move and Delete (swipe, press and hold), above
+    /// the projects: only with at least one project row, and not while
+    /// searching. TipKit hides it once closed or invalidated.
+    var showsRowActionsTip: Bool { hasLoaded && !rows.isEmpty && !isSearching }
+
     /// No project and no group yet: the "Create Project" empty state.
     var showsEmptyState: Bool { hasLoaded && rows.isEmpty && projectGroups.isEmpty }
 
@@ -273,6 +281,10 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
     private let storage: PersistentStorable
     private let statusProvider: AccountStatusProviding
     private let introStore: ProjectsIntroStoring
+    private let rowActionsTip: ProjectsRowActionsTipRecording
+    /// The row actions tip was already told about a used action: once per
+    /// list is enough.
+    private var didRecordRowAction = false
     private var cancellables = Set<AnyCancellable>()
     /// The intro was considered for this list: later `.task` runs (coming
     /// back from a project) don't present it again.
@@ -294,11 +306,13 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
         statusProvider: AccountStatusProviding? = nil,
         notificationCenter: NotificationCenter = .default,
         introStore: ProjectsIntroStoring? = nil,
+        rowActionsTip: ProjectsRowActionsTipRecording? = nil,
         isTabRoot: Bool = false
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.storage = storage
         self.introStore = introStore ?? ProjectsIntroStoreFactory.make()
+        self.rowActionsTip = rowActionsTip ?? ProjectsRowActionsTipRecorder()
         self.store = store ?? StackProjectStore.store(for: storage, notificationCenter: notificationCenter)
         self.inventory = inventory ?? StackProjectInventoryLoader(storage: storage)
         self.analytics = analytics
@@ -421,6 +435,12 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
 
     func clearSearch() {
         uiState.query = ""
+    }
+
+    func rowActionUsed() {
+        guard !didRecordRowAction else { return }
+        didRecordRowAction = true
+        rowActionsTip.rowActionUsed()
     }
 
     /// `groupIds`: the groups that exist; a project pointing at another one

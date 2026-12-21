@@ -100,6 +100,9 @@ struct TodayCard: Identifiable, Hashable {
     /// A line the card adds about another card's cause: a low review that
     /// may come from a crash spike (`TodayCrashSpikeReviewLinker`).
     var hint: TodayCardHint? = nil
+
+    /// Its section allows hiding cards and its content does too.
+    var isDismissible: Bool { section.isDismissible && content.isDismissible }
 }
 
 /// What a card says about another card's cause.
@@ -145,6 +148,16 @@ enum TodayCardContent: Hashable {
     /// An app version whose users crash clearly more than the version
     /// before it (Needs attention, phase 5).
     case crashSpike(TodayCrashSpike)
+    /// An account whose personal sign-in (Apple ID, Google) must be done
+    /// again (Needs attention, `TodaySignInCards`).
+    case signInRequired(TodaySignInRequired)
+
+    /// A card the user may hide (Needs attention, Live). A sign-in to redo
+    /// never is: it leaves only once the account works again.
+    var isDismissible: Bool {
+        if case .signInRequired = self { return false }
+        return true
+    }
 
     /// The `kind` analytics parameter (fixed values, never user data).
     var analyticsKind: String {
@@ -175,6 +188,7 @@ enum TodayCardContent: Hashable {
         case .delivery(let delivery):    return "delivery_\(delivery.state.analyticsValue)"
         case .certificateExpiry(let item): return item.isExpired ? "certificate_expired" : "certificate_expiring"
         case .crashSpike:                return "crash_spike"
+        case .signInRequired:            return "sign_in_required"
         }
     }
 }
@@ -442,6 +456,8 @@ enum TodayDestination: Hashable {
     case codeRuns(CodeRepository, accountId: String)
     /// An App Store app's ratings and reviews (Project spotlight).
     case ratingsReviews(appId: String, bundleId: String, appName: String, accountId: String)
+    /// The account wizard reconnecting the account (its sign-in again).
+    case reconnectAccount(accountId: String)
     /// Nothing to open. Never used by a Now widget element (plan
     /// `now-tab.md` §4.2: every tap navigates; a test walks them).
     case none
@@ -478,6 +494,7 @@ enum TodayDestination: Hashable {
         case .project:                   return "stack_project"
         case .codeRuns:                  return "code_runs"
         case .ratingsReviews:            return "ratings_reviews"
+        case .reconnectAccount:          return "account_reconnect"
         case .none:                      return "none"
         }
     }
