@@ -2336,7 +2336,7 @@ final class AppleAccountConnection: AccountConnectionProtocol, @unchecked Sendab
         store: BlobStore,
         _ body: @Sendable (StackCoreRust.SyncService) async throws -> Void
     ) async throws {
-        let debugLogger: DebugLogger? = featureFlags.isEnabled(.useRustCoreDebugLogging) ? RustCoreDebugLogger() : nil
+        let debugLogger = RustCoreDebugLogger.make(featureFlags: featureFlags)
         let auditSink = NetworkAuditCoreSinkFactory.make(featureFlags: featureFlags)
         let provider: StackCoreRust.Provider
         do {
@@ -2394,7 +2394,7 @@ final class AppleAccountConnection: AccountConnectionProtocol, @unchecked Sendab
             if let rustProvider {
                 return rustProvider
             }
-            let debugLogger: DebugLogger? = featureFlags.isEnabled(.useRustCoreDebugLogging) ? RustCoreDebugLogger() : nil
+            let debugLogger = RustCoreDebugLogger.make(featureFlags: featureFlags)
             // Network audit (flag `networkAudit`): `nil` while OFF.
             let auditSink = NetworkAuditCoreSinkFactory.make(featureFlags: featureFlags)
             do {

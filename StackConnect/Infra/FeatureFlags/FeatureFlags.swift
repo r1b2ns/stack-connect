@@ -23,11 +23,14 @@ enum FeatureFlag: String, CaseIterable {
     /// Remote: resolved from Firebase Remote Config parameter
     /// `rust_core_debug_logging_enabled` (see `remoteConfigKey`), read at each
     /// Rust core connection, so a published change applies to the next
-    /// connection. Limitation: the trace prints requests and responses whole
-    /// and unredacted (tokens included) to the device console, in Release too,
-    /// so keep the parameter `false` or behind the "Debug builds" condition.
-    /// The DEBUG payload dump of `AccountCrypto.decrypt` follows the same
-    /// value. A stored value (the launch argument) wins over it.
+    /// connection. Debug-only by construction: the trace prints requests and
+    /// responses whole and unredacted (tokens included), so its single gate,
+    /// `RustCoreDebugLogger.make(featureFlags:)`, returns `nil` in any
+    /// non-Debug build whatever this flag says. In Release the stored value,
+    /// the launch argument and the remote key have no effect. The DEBUG
+    /// payload dump of `AccountCrypto.decrypt` follows the same value and is
+    /// `#if DEBUG` too. A stored value (the launch argument) wins over the
+    /// remote one.
     /// Default: OFF.
     case useRustCoreDebugLogging = "featureFlag.useRustCoreDebugLogging"
 

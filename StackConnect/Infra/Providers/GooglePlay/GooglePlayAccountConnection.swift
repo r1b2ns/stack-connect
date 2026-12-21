@@ -545,7 +545,7 @@ final class GooglePlayAccountConnection: AccountConnectionProtocol,
         _ body: @Sendable (StackCoreRust.SyncService) async throws -> Void
     ) async throws {
         try requireOnline()
-        let debugLogger: DebugLogger? = featureFlags.isEnabled(.useRustCoreDebugLogging) ? RustCoreDebugLogger() : nil
+        let debugLogger = RustCoreDebugLogger.make(featureFlags: featureFlags)
         let auditSink = NetworkAuditCoreSinkFactory.make(featureFlags: featureFlags)
         let provider: StackCoreRust.Provider
         do {
@@ -595,7 +595,7 @@ final class GooglePlayAccountConnection: AccountConnectionProtocol,
             if let rustProvider {
                 return rustProvider
             }
-            let debugLogger: DebugLogger? = featureFlags.isEnabled(.useRustCoreDebugLogging) ? RustCoreDebugLogger() : nil
+            let debugLogger = RustCoreDebugLogger.make(featureFlags: featureFlags)
             // Network audit (flag `networkAudit`): `nil` while OFF.
             let auditSink = NetworkAuditCoreSinkFactory.make(featureFlags: featureFlags)
             do {

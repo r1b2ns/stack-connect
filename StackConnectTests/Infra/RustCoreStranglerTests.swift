@@ -45,10 +45,14 @@ final class RustCoreStranglerTests: XCTestCase {
     func testRustCoreDebugLoggerConformsAndDoesNotCrash() {
         // Smoke test only — the real cURL/JSON tracing behaviour lives in the Rust
         // core. Here we just prove the Swift adapter conforms to `DebugLogger` and
-        // can be invoked with a multi-line message without crashing.
-        let logger: DebugLogger = RustCoreDebugLogger()
-        logger.log(message: "first line\nsecond line\nthird line")
-        logger.log(message: "test")
+        // can be invoked with a multi-line message without crashing. The gate
+        // itself is covered by `RustCoreDebugLoggerGateTests`.
+        let flags = makeFlags(rustCoreOn: true)
+        flags.setEnabled(true, for: .useRustCoreDebugLogging)
+        let logger = RustCoreDebugLogger.make(featureFlags: flags, isDebugBuild: true, sink: { _ in })
+        XCTAssertNotNil(logger)
+        logger?.log(message: "first line\nsecond line\nthird line")
+        logger?.log(message: "test")
     }
 
     // MARK: - AppleCredentialStore bridge
