@@ -47,8 +47,6 @@ private struct BackupImportHostModifier: ViewModifier {
             // the fake data as if it came from Files.
             .task { await FakeBackupIncomingFile.deliverIfAsked(to: presenter) }
             #endif
-            // Push settings of an earlier restore still waiting for the relay.
-            .task { await BackupPushReconnector.shared.reconnect() }
             // A received file opens once the app is unlocked.
             .onReceive(presenter.$pendingIncoming.combineLatest(lock.lockStatePublisher)) { url, isLocked in
                 if url != nil, !isLocked { presenter.openPendingIncoming() }

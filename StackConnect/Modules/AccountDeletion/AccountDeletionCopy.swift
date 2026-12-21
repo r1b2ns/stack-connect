@@ -23,12 +23,10 @@ enum AccountDeletionCopy {
     }
 
     static func stepCounter(_ current: Int, of total: Int) -> String {
-        String(localized: "Step \(current) of \(total)", comment: "Account deletion screen: which step of how many is running.")
+        StackBlockingTaskCopy.stepCounter(current, of: total)
     }
 
-    static var lockedFooter: String {
-        String(localized: "StackConnect is locked until this finishes. Keep the app open.", comment: "Account deletion screen: footer while the deletion runs and the app takes no input.")
-    }
+    static var lockedFooter: String { StackBlockingTaskCopy.lockedFooter }
 
     // MARK: - Accounts (Delete All Accounts)
 
@@ -36,9 +34,7 @@ enum AccountDeletionCopy {
         String(localized: "Deleted", comment: "Account deletion screen (Delete All Accounts): status of an account already deleted.")
     }
 
-    static var accountWaiting: String {
-        String(localized: "Waiting", comment: "Account deletion screen (Delete All Accounts): status of an account not deleted yet.")
-    }
+    static var accountWaiting: String { StackBlockingTaskCopy.waiting }
 
     // MARK: - Steps
 
@@ -150,18 +146,7 @@ enum AccountDeletionCopy {
     // MARK: - States (VoiceOver)
 
     static func stateDescription(_ state: AccountDeletionStepState) -> String {
-        switch state {
-        case .pending:
-            return accountWaiting
-        case .active:
-            return String(localized: "In progress", comment: "Account deletion step state (VoiceOver): running now.")
-        case .done:
-            return String(localized: "Done")
-        case .warning:
-            return String(localized: "Needs attention", comment: "Account deletion step state (VoiceOver): finished, but something couldn't be removed.")
-        case .failed:
-            return String(localized: "Failed")
-        }
+        StackBlockingTaskCopy.stateDescription(state)
     }
 
     // MARK: - End states

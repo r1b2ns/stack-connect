@@ -51,14 +51,10 @@ struct BackupImportResultView<ViewModel: BackupImportResultViewModelProtocol>: V
     private func buildContent() -> some View {
         switch viewModel.uiState.phase {
         case .importing:
-            VStack(spacing: 12) {
-                ProgressView()
-                Text(String(localized: "backup.import.result.importing", defaultValue: "Importing…", comment: "Backup import: shown while the backup is written to this iPhone."))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+            if let progress = viewModel.uiState.progress {
+                BackupProgressView(state: progress, identifier: "backup.import.progress")
+                    .trackScreen(.backupImportProgress)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityIdentifier("backup.import.result.importing")
         case .stopped:
             buildStopped()
         case .done:
@@ -138,15 +134,23 @@ struct BackupImportResultView<ViewModel: BackupImportResultViewModelProtocol>: V
                 }
             }
             buildFinish()
-            StackBigButtonSection {
-                Button {
-                    viewModel.done()
-                    coordinator.close()
-                } label: {
-                    StackBigButtonLabel(title: String(localized: "Done"))
-                }
-                .accessibilityIdentifier("backup.import.result.doneButton")
+        }
+        // Pinned under the list so "Done" stays in reach however long the result is.
+        .safeAreaInset(edge: .bottom) {
+            buildDoneBar()
+        }
+    }
+
+    private func buildDoneBar() -> some View {
+        StackActionBar {
+            Button {
+                viewModel.done()
+                coordinator.close()
+            } label: {
+                StackBigButtonLabel(title: String(localized: "Done"))
             }
+            .buttonStyle(StackBigButtonStyle())
+            .accessibilityIdentifier("backup.import.result.doneButton")
         }
     }
 
@@ -214,6 +218,9 @@ struct BackupImportResultView<ViewModel: BackupImportResultViewModelProtocol>: V
 
     private func buildFinish() -> some View {
         Section {
+            if let push = viewModel.uiState.push {
+                buildPushRow(push)
+            }
             Button {
                 Task { await viewModel.restorePurchases() }
             } label: {
@@ -259,7 +266,40 @@ struct BackupImportResultView<ViewModel: BackupImportResultViewModelProtocol>: V
         }
     }
 
+    private func buildPushRow(_ state: BackupPushRestoreState) -> some View {
+        Label {
+            Text(Self.pushText(state))
+                .font(.subheadline)
+        } icon: {
+            Image(systemName: state == .on ? "bell.badge.fill" : "bell.slash")
+                .foregroundStyle(state == .on ? Color.green : Color.orange)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(state.rawValue)
+        .accessibilityIdentifier("backup.import.result.push")
+    }
+
     // MARK: Helpers
+
+    static func pushText(_ state: BackupPushRestoreState) -> String {
+        switch state {
+        case .on:
+            return String(localized: "backup.import.result.push.on", defaultValue: "Push alerts are on again on this iPhone",
+                          comment: "Backup import result: the followed repositories and store alerts of the backup work on this iPhone.")
+        case .waitingForSync:
+            return String(localized: "backup.import.result.push.waitingForSync", defaultValue: "Some push alerts come back once their accounts sync",
+                          comment: "Backup import result: some alerts of the backup wait for their account's first sync.")
+        case .waitingForPermission:
+            return String(localized: "backup.import.result.push.waitingForPermission", defaultValue: "Push alerts come back once notifications are allowed",
+                          comment: "Backup import result: the alerts of the backup wait for the notification permission on this iPhone.")
+        case .waitingForSubscription:
+            return String(localized: "backup.import.result.push.waitingForSubscription", defaultValue: "Alerts come back when your subscription is active",
+                          comment: "Backup import result: the alerts of the backup wait for an active StackConnect Push subscription; Restore Purchases is right below.")
+        case .waitingForService:
+            return String(localized: "backup.import.result.push.waitingForService", defaultValue: "Push alerts come back once StackConnect's push service can be reached",
+                          comment: "Backup import result: the subscription could not be checked (offline); the alerts are sent later on their own.")
+        }
+    }
 
     static func reasonText(_ row: BackupImportAttentionRow) -> String {
         switch (row.reason, row.canFix) {

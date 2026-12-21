@@ -41,16 +41,20 @@ final class BackupImportResultViewModelTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private func makeSUT() -> BackupImportResultViewModel {
-        let preview = BackupPreview(
+    private func makeSUT(center: NotificationCenter = NotificationCenter(),
+                         preview: BackupPreview? = nil,
+                         selection: BackupImportSelection = BackupImportSelection(accountIds: [], conflictChoices: [:], dataItems: []),
+                         paused: ((BackupProgressUiState?) -> Void)? = nil) -> BackupImportResultViewModel {
+        let preview = preview ?? BackupPreview(
             payload: BackupPayload(createdAt: Date(timeIntervalSince1970: 1_797_000_000), appVersion: "3.1.0",
                                    passwordProtected: false, sections: BackupSections()),
             accounts: [],
             hiddenAccountCount: 0
         )
-        return BackupImportResultViewModel(
+        var holder: BackupImportResultViewModel?
+        let sut = BackupImportResultViewModel(
             preview: preview,
-            selection: BackupImportSelection(accountIds: [], conflictChoices: [:], dataItems: []),
+            selection: selection,
             restorer: restorer,
             syncChecker: syncChecker,
             pushReconnector: reconnector,
@@ -62,8 +66,13 @@ final class BackupImportResultViewModelTests: XCTestCase {
             ),
             keychain: keychain,
             analytics: analytics,
+            notificationCenter: center,
+            stepPause: paused == nil ? 0 : 0.5,
+            sleep: { _ in paused?(holder?.uiState.progress) },
             onImported: { [weak self] in self?.importedReports.append($0) }
         )
+        holder = sut
+        return sut
     }
 
     private func account(_ model: AccountModel, _ outcome: BackupImportOutcome, needsSignIn: Bool = false,
@@ -195,14 +204,228 @@ final class BackupImportResultViewModelTests: XCTestCase {
     }
 
     func testAllowingNotificationsReconnectsPush() async {
+        var report = BackupImportReport()
+        report.hasPendingPush = true
+        restorer.report = report
+        reconnector.outcome = .waitingForIdentity
         let sut = makeSUT()
         await sut.start()
         XCTAssertTrue(sut.uiState.showsAllowNotifications)
+        XCTAssertEqual(sut.uiState.push, .waitingForPermission)
 
+        reconnector.outcome = .reconnected(remaining: 0)
         await sut.allowNotifications()
 
         XCTAssertFalse(sut.uiState.showsAllowNotifications)
-        XCTAssertEqual(reconnector.reconnectCalls, 1)
+        XCTAssertEqual(reconnector.reconnectCalls, 2)
+        XCTAssertEqual(sut.uiState.push, .on)
+    }
+
+    // MARK: - Progress
+
+    private func entry(_ model: AccountModel) -> BackupPreviewAccount {
+        BackupPreviewAccount(
+            entry: BackupAccountDTO(account: BackupAccountModelDTO(model), credentials: ["issuerID": "i", "privateKeyID": "K", "privateKey": "PEM"],
+                                    needsSignIn: false),
+            existingAccount: nil, isUnusable: false
+        )
+    }
+
+    /// A file with two accounts, projects, Home and push; the selection takes
+    /// both accounts, projects and push (not the Home).
+    private func progressFixture() -> (BackupPreview, BackupImportSelection) {
+        let fabrikam = AccountModel(id: "acc-fab", name: "Fabrikam", providerType: .apple)
+        let sections = BackupSections(
+            projects: BackupProjectsDTO(groups: [], projects: [], icons: [:]),
+            home: BackupHomeDTO(nowLayout: nil, widgetConfigurations: [], collapsedAccountGroupIds: []),
+            push: BackupPushDTO(alertCategories: ["star": true])
+        )
+        let preview = BackupPreview(
+            payload: BackupPayload(createdAt: Date(timeIntervalSince1970: 1_797_000_000), appVersion: "3.1.0", passwordProtected: false, sections: sections),
+            accounts: [entry(northwind), entry(fabrikam)],
+            hiddenAccountCount: 0
+        )
+        return (preview, BackupImportSelection(accountIds: [northwind.id, fabrikam.id], dataItems: [.projects, .push]))
+    }
+
+    func testTheProgressStepsFollowTheSelectionAndTheRestorer() async throws {
+        let (preview, selection) = progressFixture()
+        let fabrikam = preview.accounts[1].account
+        let importedNorthwind = BackupImportedAccount(fileId: northwind.id, name: northwind.name, provider: .apple, outcome: .imported,
+                                                      account: northwind, needsSignIn: false, choice: nil)
+        let failedFabrikam = BackupImportedAccount(fileId: "acc-fab", name: fabrikam.name, provider: .apple, outcome: .failed(.invalidCredentials),
+                                                   account: nil, needsSignIn: false, choice: nil)
+        restorer.events = [.started(.preparing), .finished(.preparing, succeeded: true), .started(.accounts),
+                           .accountStarted(fileId: northwind.id), .accountFinished(importedNorthwind),
+                           .accountStarted(fileId: "acc-fab"), .accountFinished(failedFabrikam),
+                           .finished(.accounts, succeeded: false),
+                           .started(.projects), .finished(.projects, succeeded: true), .started(.push), .finished(.push, succeeded: true)]
+        var report = BackupImportReport()
+        report.accounts = [importedNorthwind, failedFabrikam]
+        report.sections = [BackupImportedSection(item: .projects, outcome: .imported), BackupImportedSection(item: .push, outcome: .imported)]
+        report.hasPendingPush = true
+        restorer.report = report
+        reconnector.outcome = .waitingForSubscription
+        var snapshots: [BackupProgressUiState] = []
+        let sut = makeSUT(preview: preview, selection: selection) { if let state = $0 { snapshots.append(state) } }
+
+        await sut.start()
+
+        let first = try XCTUnwrap(snapshots.first)
+        XCTAssertEqual(first.kind, .import)
+        XCTAssertEqual(first.steps.map(\.id), ["preparing", "accounts", "projects", "push", "finishing"], "no Home: not selected")
+        XCTAssertEqual(first.accounts.map(\.id), [northwind.id, "acc-fab"])
+        XCTAssertTrue(first.subtitle.hasSuffix(BackupProgressCopy.itemCount(4)))
+
+        // After the first account: running step, eyebrow and its row.
+        let afterFirst = snapshots[1]
+        XCTAssertEqual(afterFirst.eyebrow, BackupProgressCopy.importAccountsEyebrow(1, of: 2))
+        XCTAssertEqual(afterFirst.accounts.first?.status, .imported)
+        XCTAssertEqual(afterFirst.accounts.last?.status, .waiting)
+        XCTAssertEqual(afterFirst.step("accounts")?.detail, BackupProgressCopy.importingAccount(1, of: 2))
+        XCTAssertEqual(afterFirst.progress, (1 + 0.5) / 5, accuracy: 0.001)
+
+        // A failing account never stops the import: warning, then the rest.
+        let afterAccounts = snapshots[3]
+        XCTAssertEqual(afterAccounts.step("accounts")?.state, .warning)
+        XCTAssertEqual(afterAccounts.step("accounts")?.detail, BackupProgressCopy.notImported("Fabrikam", failure: .invalidCredentials))
+        XCTAssertEqual(afterAccounts.accounts.last?.status, .failed(.invalidCredentials))
+        XCTAssertEqual(afterAccounts.eyebrow, BackupProgressCopy.eyebrow)
+
+        // Push: the reconnector's state, while "Updating StackConnect" runs.
+        let last = try XCTUnwrap(snapshots.last)
+        XCTAssertEqual(last.step("push")?.state, .warning)
+        XCTAssertEqual(last.step("push")?.detail, BackupProgressCopy.pushDetail(.waitingForSubscription))
+        XCTAssertEqual(last.step("finishing")?.state, .done)
+        XCTAssertEqual(last.progress, 1)
+
+        XCTAssertEqual(sut.uiState.phase, .done, "hands off to the result")
+        XCTAssertNil(sut.uiState.progress)
+        XCTAssertEqual(sut.uiState.push, .waitingForSubscription)
+    }
+
+    func testPushStepIsDoneWhenTheAlertsAreBack() async throws {
+        let (preview, selection) = progressFixture()
+        restorer.events = [.started(.push), .finished(.push, succeeded: true)]
+        var report = BackupImportReport()
+        report.hasPendingPush = true
+        restorer.report = report
+        reconnector.outcome = .reconnected(remaining: 0)
+        var snapshots: [BackupProgressUiState] = []
+        let sut = makeSUT(preview: preview, selection: selection) { if let state = $0 { snapshots.append(state) } }
+
+        await sut.start()
+
+        XCTAssertEqual(snapshots.last?.step("push")?.state, .done)
+        XCTAssertEqual(snapshots.last?.step("push")?.detail, BackupProgressCopy.pushDetail(.on))
+    }
+
+    func testASectionThatFailedEndsAsWarning() async throws {
+        let (preview, selection) = progressFixture()
+        restorer.events = [.started(.projects), .finished(.projects, succeeded: false)]
+        var snapshots: [BackupProgressUiState] = []
+        let sut = makeSUT(preview: preview, selection: selection) { if let state = $0 { snapshots.append(state) } }
+
+        await sut.start()
+
+        XCTAssertEqual(snapshots.first?.step("projects")?.state, .warning)
+        XCTAssertEqual(snapshots.first?.step("projects")?.detail, BackupProgressCopy.sectionFailed)
+    }
+
+    func testOneAccountHasNoAccountsCard() async {
+        let (preview, _) = progressFixture()
+        var snapshots: [BackupProgressUiState] = []
+        let sut = makeSUT(preview: preview, selection: BackupImportSelection(accountIds: [northwind.id])) { if let state = $0 { snapshots.append(state) } }
+
+        await sut.start()
+
+        XCTAssertEqual(snapshots.first?.accounts, [])
+        XCTAssertEqual(snapshots.first?.steps.map(\.id), ["preparing", "accounts", "finishing"])
+    }
+
+    func testAStoppedImportLeavesTheProgressForTheStoppedScreen() async {
+        let (preview, selection) = progressFixture()
+        var report = BackupImportReport()
+        report.stoppedWithoutChanges = true
+        restorer.report = report
+        let sut = makeSUT(preview: preview, selection: selection)
+
+        await sut.start()
+
+        XCTAssertEqual(sut.uiState.phase, .stopped)
+        XCTAssertNil(sut.uiState.progress)
+    }
+
+    func testAccountStatusesOfTheCard() {
+        XCTAssertEqual(BackupImportResultViewModel.status(of: account(northwind, .imported)), .imported)
+        XCTAssertEqual(BackupImportResultViewModel.status(of: account(northwind, .imported, choice: .replace)), .replaced)
+        XCTAssertEqual(BackupImportResultViewModel.status(of: account(personal, .imported, needsSignIn: true)), .importedSignIn)
+        XCTAssertEqual(BackupImportResultViewModel.status(of: account(northwind, .skipped)), .skipped)
+        XCTAssertEqual(BackupImportResultViewModel.status(of: account(northwind, .failed(.storage))), .failed(.storage))
+    }
+
+    // MARK: - Push
+
+    func testNoPushRowWithoutRestoredPushSettings() async {
+        let sut = makeSUT()
+        await sut.start()
+        XCTAssertNil(sut.uiState.push)
+        XCTAssertEqual(reconnector.reconnectCalls, 0)
+    }
+
+    func testThePushRowFollowsTheReconnector() {
+        XCTAssertEqual(BackupPushRestoreState(.nothingPending), .on)
+        XCTAssertEqual(BackupPushRestoreState(.reconnected(remaining: 0)), .on)
+        XCTAssertEqual(BackupPushRestoreState(.reconnected(remaining: 2)), .waitingForSync)
+        XCTAssertEqual(BackupPushRestoreState(.waitingForIdentity), .waitingForPermission)
+        XCTAssertEqual(BackupPushRestoreState(.waitingForSubscription), .waitingForSubscription)
+        XCTAssertEqual(BackupPushRestoreState(.waitingForService), .waitingForService)
+    }
+
+    func testRestoringPurchasesSendsWhatWaitedForTheSubscription() async {
+        var report = BackupImportReport()
+        report.hasPendingPush = true
+        restorer.report = report
+        reconnector.outcome = .waitingForSubscription
+        let sut = makeSUT()
+        await sut.start()
+        XCTAssertEqual(sut.uiState.push, .waitingForSubscription)
+
+        reconnector.outcome = .reconnected(remaining: 0)
+        purchasing.restoreOutcome = .restored(PushEntitlement(plan: .yearly, source: .purchase))
+        await sut.restorePurchases()
+
+        XCTAssertEqual(sut.uiState.push, .on)
+    }
+
+    func testItemsWaitingForTheFirstSyncAreTriedAgainAfterIt() async {
+        var report = BackupImportReport()
+        report.hasPendingPush = true
+        report.accounts = [account(northwind, .imported)]
+        restorer.report = report
+        reconnector.outcome = .reconnected(remaining: 1)
+        let sut = makeSUT()
+
+        await sut.start()
+
+        XCTAssertEqual(reconnector.reconnectCalls, 2, "once after the restore, once after the first sync")
+        XCTAssertEqual(sut.uiState.push, .waitingForSync)
+    }
+
+    func testARegistrationWhileTheScreenShowsUpdatesThePushRow() async {
+        var report = BackupImportReport()
+        report.hasPendingPush = true
+        restorer.report = report
+        reconnector.outcome = .waitingForIdentity
+        let center = NotificationCenter()
+        let sut = makeSUT(center: center)
+        await sut.start()
+
+        reconnector.outcome = .reconnected(remaining: 0)
+        center.post(name: .pushRelayDeviceRegistered, object: nil)
+        for _ in 0..<20 where sut.uiState.push != .on { await Task.yield(); try? await Task.sleep(for: .milliseconds(10)) }
+
+        XCTAssertEqual(sut.uiState.push, .on)
     }
 
     func testRefusedNotificationsReconnectNothing() async {
@@ -220,10 +443,14 @@ final class BackupImportResultViewModelTests: XCTestCase {
 @MainActor
 final class StubBackupRestorer: BackupRestoring {
     var report = BackupImportReport()
+    /// Reported before the report, in order.
+    var events: [BackupRestoreEvent] = []
     private(set) var calls = 0
 
-    func restore(_ preview: BackupPreview, selection: BackupImportSelection) async -> BackupImportReport {
+    func restore(_ preview: BackupPreview, selection: BackupImportSelection,
+                 progress: BackupRestoreProgressHandler?) async -> BackupImportReport {
         calls += 1
+        for event in events { progress?(event) }
         return report
     }
 }

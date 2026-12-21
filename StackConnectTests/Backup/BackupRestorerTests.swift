@@ -66,6 +66,7 @@ final class BackupRestorerTests: XCTestCase {
             pendingAppFlags: BackupPendingAppFlagsStore(storage: storage ?? self.storage, now: { [date] in date }),
             pushReconnector: push,
             restoredAccounts: restored,
+            userProperties: analytics,
             postAccountsChange: { [weak self] in self?.accountsChanges += 1 }
         )
     }
@@ -282,6 +283,35 @@ final class BackupRestorerTests: XCTestCase {
         XCTAssertTrue(keychain.storedKeys.contains("credentials.file-2"))
     }
 
+    // MARK: - Progress
+
+    func testTheRestoreReportsItsStepsAndAccountsInOrder() async throws {
+        let failing = FailingFirstAccountStorage(base: storage)
+        let sections = BackupSections(
+            projects: BackupProjectsDTO(groups: [], projects: [], icons: [:]),
+            home: BackupHomeDTO(nowLayout: nil, widgetConfigurations: [], collapsedAccountGroupIds: [])
+        )
+        var events: [BackupRestoreEvent] = []
+
+        _ = await makeSUT(storage: failing).restore(
+            preview([new(apple("file-1", "Northwind", key: "PEM-1")), new(apple("file-2", "Contoso", key: "PEM-2"))], sections: sections),
+            selection: selection(["file-1", "file-2"], data: [.projects]),
+            progress: { events.append($0) }
+        )
+
+        let names = events.map { event -> String in
+            switch event {
+            case .started(let step): return "start \(step.rawValue)"
+            case .finished(let step, let succeeded): return "end \(step.rawValue) \(succeeded)"
+            case .accountStarted(let id): return "account \(id)"
+            case .accountFinished(let account): return "done \(account.fileId)"
+            }
+        }
+        XCTAssertEqual(names, ["start preparing", "end preparing true", "start accounts",
+                               "account file-1", "done file-1", "account file-2", "done file-2", "end accounts false",
+                               "start projects", "end projects true"], "the Home is not selected; a failing account is a warning")
+    }
+
     // MARK: - Remapping and dependent items
 
     func testIdsAreRemappedEverywhere() async throws {
@@ -358,6 +388,39 @@ final class BackupRestorerTests: XCTestCase {
         XCTAssertEqual(report.droppedWidgets, 2)
         XCTAssertEqual(report.droppedWatchedRepositories, 1)
         XCTAssertTrue(push.saved.allSatisfy { $0.watchedRepositories.isEmpty })
+    }
+
+    func testStoreHooksAreRemappedAndQueuedWithTheRepositories() async throws {
+        let sections = BackupSections(push: BackupPushDTO(
+            appStoreApps: [BackupPushAppDTO(accountId: "file-nw", appId: "100"), BackupPushAppDTO(accountId: "file-gone", appId: "200")],
+            appStoreRevenueApps: [BackupPushAppDTO(accountId: "file-nw", appId: "100")],
+            googlePlayRevenue: [BackupGooglePlayRevenueDTO(accountId: "file-nw", apps: [.init(packageName: "com.northwind.app", name: "")],
+                                                           categories: ["refund": false]),
+                                BackupGooglePlayRevenueDTO(accountId: "file-gone", apps: [], categories: [:])]
+        ))
+        // Keep both: the file's account gets a new id here.
+        let existing = AccountModel(id: "local-nw", name: "Northwind", providerType: .apple, createdAt: date)
+        try await storage.save(existing, id: existing.id)
+        let entry = BackupPreviewAccount(entry: apple("file-nw", "Northwind", key: "PEM-NW"), existingAccount: existing, isUnusable: false)
+
+        let report = await makeSUT().restore(preview([entry], sections: sections),
+                                             selection: selection(["file-nw"], choices: ["file-nw": .keepBoth], data: [.push]))
+
+        let newId = try XCTUnwrap(report.accounts.first?.account?.id)
+        XCTAssertNotEqual(newId, "file-nw")
+        let pending = try XCTUnwrap(push.saved.last)
+        XCTAssertEqual(pending.appStoreApps, [BackupPushAppDTO(accountId: newId, appId: "100")], "the gone account's app is dropped")
+        XCTAssertEqual(pending.appStoreRevenueApps, [BackupPushAppDTO(accountId: newId, appId: "100")])
+        XCTAssertEqual(pending.googlePlayRevenue.map(\.accountId), [newId])
+        XCTAssertEqual(pending.googlePlayRevenue.first?.categories, ["refund": false])
+        XCTAssertTrue(report.hasPendingPush)
+        XCTAssertEqual(push.reconnectCalls, 0, "the result screen sends them")
+    }
+
+    func testNoPushSettingsMeansNothingPending() async {
+        let report = await makeSUT().restore(preview([], sections: BackupSections(push: BackupPushDTO())), selection: selection([], data: [.push]))
+        XCTAssertFalse(report.hasPendingPush)
+        XCTAssertTrue(push.saved.isEmpty)
     }
 
     func testRecordIdsFollowTheirAccount() {
@@ -481,6 +544,42 @@ final class BackupRestorerTests: XCTestCase {
         XCTAssertEqual(preferences.string(forKey: OnboardingProfile.storageKey), "developer")
         XCTAssertEqual(analytics.setEnabledCalls, [false], "through the analytics service")
         XCTAssertFalse(report.appLockNotApplied)
+    }
+
+    // MARK: - Profile
+
+    func testTheProfileIsRestoredWithPreferencesUnchecked() async throws {
+        var payload = preview([]).payload
+        payload.profile = "support"
+        let file = BackupPreview(payload: payload, accounts: [], hiddenAccountCount: 0)
+
+        let report = await makeSUT().restore(file, selection: selection([], data: [.home]))
+
+        XCTAssertEqual(preferences.string(forKey: OnboardingProfile.storageKey), "support")
+        XCTAssertEqual(report.restoredProfile, "support", "the onboarding preselects it")
+        XCTAssertEqual(analytics.userPropertyUpdates, [[.userProfile: "support"]])
+        XCTAssertEqual(report.totalCount, 0, "not an item of the report")
+    }
+
+    func testAProfileInTheOldPreferencesPlaceIsRestoredToo() async throws {
+        let sections = BackupSections(preferences: BackupPreferencesDTO(onboardingProfile: "admin"))
+
+        let report = await makeSUT().restore(preview([], sections: sections), selection: selection([], data: []))
+
+        XCTAssertEqual(preferences.string(forKey: OnboardingProfile.storageKey), "admin")
+        XCTAssertEqual(report.restoredProfile, "admin")
+    }
+
+    func testAnUnknownProfileIsIgnored() async throws {
+        var payload = preview([]).payload
+        payload.profile = "astronaut"
+        let file = BackupPreview(payload: payload, accounts: [], hiddenAccountCount: 0)
+
+        let report = await makeSUT().restore(file, selection: selection([], data: [.preferences]))
+
+        XCTAssertNil(preferences.string(forKey: OnboardingProfile.storageKey))
+        XCTAssertNil(report.restoredProfile)
+        XCTAssertTrue(analytics.userPropertyUpdates.isEmpty)
     }
 
     func testTheAppLockStaysOffWithoutAPasscode() async throws {

@@ -197,6 +197,10 @@ struct BackupExportUiState: Equatable {
     var alert: BackupExportAlert?
     var shareRequest: BackupShareRequest?
     var shareState: BackupShareState = .sharing
+    /// The onboarding profile: always in the backup when set, shown read-only.
+    var profile: OnboardingProfile?
+    /// The app-blocking progress while `phase == .exporting`.
+    var progress: BackupProgressUiState?
 
     var selectedAccountCount: Int { accounts.filter(\.isSelected).count }
     var allAccountsSelected: Bool { !accounts.isEmpty && accounts.allSatisfy(\.isSelected) }
@@ -228,10 +232,14 @@ final class BackupExportViewModel: BackupExportViewModelProtocol {
     private let credentialsReader: BackupCredentialsReading
     private let exporter: BackupExporting
     private let lastExportStore: BackupLastExportStoring
+    /// The app's preferences, for the profile line.
+    private let preferences: KeyStorable
     private let analytics: AnalyticsTracking
     private let passwordGenerator: () -> String
     private let removeFile: (URL) -> Void
     private let now: () -> Date
+    private let stepPause: TimeInterval
+    private let sleep: @MainActor (TimeInterval) async -> Void
 
     /// Accounts left out by "Export without them" (kept for Try again).
     private var excludedAccountIds: Set<String> = []
@@ -247,26 +255,33 @@ final class BackupExportViewModel: BackupExportViewModelProtocol {
         credentialsReader: BackupCredentialsReading? = nil,
         exporter: BackupExporting? = nil,
         lastExportStore: BackupLastExportStoring? = nil,
+        preferences: KeyStorable? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         passwordGenerator: @escaping () -> String = { AccountCrypto.generateStrongPassword() },
         removeFile: @escaping (URL) -> Void = { try? FileManager.default.removeItem(at: $0) },
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        stepPause: TimeInterval = BackupProgressPacing.stepPause,
+        sleep: @escaping @MainActor (TimeInterval) async -> Void = BackupProgressPacing.sleep
     ) {
         let resolvedStorage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.storage = resolvedStorage
         self.credentialsReader = credentialsReader ?? BackupExporter.liveCredentialsReader()
         self.exporter = exporter ?? BackupExporter.live(storage: resolvedStorage)
         self.lastExportStore = lastExportStore ?? BackupLastExportStore()
+        self.preferences = preferences ?? UserDefaultsStorable()
         self.analytics = analytics
         self.passwordGenerator = passwordGenerator
         self.removeFile = removeFile
         self.now = now
+        self.stepPause = stepPause
+        self.sleep = sleep
     }
 
     // MARK: Load and selection
 
     func load() async {
         guard uiState.phase == .loading else { return }
+        uiState.profile = preferences.string(forKey: OnboardingProfile.storageKey).flatMap(OnboardingProfile.init(rawValue:))
         do {
             let accounts = try await storage.fetchAll(AccountModel.self)
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -392,9 +407,11 @@ final class BackupExportViewModel: BackupExportViewModelProtocol {
             uiState.phase = .form
             return
         }
+        uiState.progress = makeProgress(for: request, dataItemCount: dataItems.count)
         uiState.phase = .exporting
         do {
-            let result = try await exporter.export(request)
+            let result = try await exportShowingProgress(request)
+            uiState.progress = nil
             pendingFileURL = result.fileURL
             let done = BackupExportDone(
                 fileURL: result.fileURL,
@@ -409,12 +426,70 @@ final class BackupExportViewModel: BackupExportViewModelProtocol {
             analytics.track(.action(.exportBackup, on: .backupExport, result: .success,
                                     parameters: parameters(for: request, accountCount: done.accountCount)))
         } catch {
+            uiState.progress = nil
             uiState.phase = .form
             uiState.alert = .writeFailed
             var parameters = parameters(for: request, accountCount: request.selection.accountIds?.count ?? 0)
             parameters[AnalyticsParameterKey.errorCategory] = .string(Self.errorCategory(for: error).rawValue)
             analytics.track(.action(.exportBackup, on: .backupExport, result: .failure, parameters: parameters))
         }
+    }
+
+    // MARK: Progress
+
+    /// Runs the export and moves the progress screen with its events, each
+    /// finished step shown at least `stepPause`.
+    private func exportShowingProgress(_ request: BackupExportRequest) async throws -> BackupExportResult {
+        let (events, continuation) = AsyncStream.makeStream(of: BackupExportEvent.self)
+        let exporter = self.exporter
+        let task = Task { @MainActor () -> Result<BackupExportResult, Error> in
+            defer { continuation.finish() }
+            do {
+                return .success(try await exporter.export(request, progress: { continuation.yield($0) }))
+            } catch {
+                return .failure(error)
+            }
+        }
+        for await event in events {
+            await show(event)
+        }
+        return try await task.value.get()
+    }
+
+    private func show(_ event: BackupExportEvent) async {
+        switch event {
+        case .started(let step):
+            uiState.progress?.update(step.rawValue, state: .active)
+        case .finished(let step, let count, _):
+            let detail = step == .accounts
+                ? BackupProgressCopy.exportDetail(of: .accounts, accountCount: count, fileName: "")
+                : nil
+            uiState.progress?.update(step.rawValue, state: .done, detail: detail)
+            await sleep(stepPause)
+        }
+    }
+
+    private func makeProgress(for request: BackupExportRequest, dataItemCount: Int) -> BackupProgressUiState {
+        let accountCount = request.selection.sections.contains(.accounts) ? (request.selection.accountIds?.count ?? 0) : 0
+        let fileName = BackupFileType.fileName(for: now())
+        let steps = BackupExportStep.steps(for: request.selection.sections).map { step in
+            StackBlockingTaskStep(
+                id: step.rawValue,
+                title: BackupProgressCopy.exportTitle(of: step, passwordProtected: request.isPasswordProtected),
+                detail: BackupProgressCopy.exportDetail(of: step, accountCount: accountCount, fileName: fileName)
+            )
+        }
+        var parts: [String] = []
+        if accountCount > 0 { parts.append(BackupProgressCopy.accountCount(accountCount)) }
+        if dataItemCount > 0 { parts.append(BackupProgressCopy.itemCount(dataItemCount)) }
+        parts.append(request.isPasswordProtected ? BackupProgressCopy.passwordProtected : BackupProgressCopy.noPassword)
+        return BackupProgressUiState(
+            kind: .export,
+            eyebrow: BackupProgressCopy.eyebrow,
+            title: BackupProgressCopy.exportTitle,
+            subtitle: parts.joined(separator: " · "),
+            steps: steps
+        )
     }
 
     /// The accounts to export (minus those left out), or every account when

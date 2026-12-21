@@ -51,6 +51,14 @@ final class BackupImportPreviewViewModelTests: XCTestCase {
         return BackupImportPreviewViewModel(preview: preview, analytics: analytics)
     }
 
+    func testTheProfileIsShownWhenTheFileHasOne() {
+        XCTAssertNil(makeSUT().uiState.profile)
+
+        let payload = BackupPayload(createdAt: date, appVersion: "3.1.0", passwordProtected: false, sections: BackupSections(), profile: "manager")
+        let sut = BackupImportPreviewViewModel(preview: BackupPreview(payload: payload, accounts: [], hiddenAccountCount: 0), analytics: analytics)
+        XCTAssertEqual(sut.uiState.profile, .manager)
+    }
+
     func testTheHeaderComesFromTheFile() {
         let sut = makeSUT()
         XCTAssertEqual(sut.uiState.createdAt, date)

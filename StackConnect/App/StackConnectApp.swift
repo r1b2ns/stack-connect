@@ -159,6 +159,12 @@ struct StackConnectApp: App {
             // doesn't know yet, is sent again. After the fake data mode
             // swapped the relay (`makeModelContainer`).
             PushEntitlementSync.shared.start()
+            // A restored backup's push settings (followed repositories, App
+            // Store Connect and Google Play alerts): sent once this device has
+            // a push identity and an active subscription; tried again when
+            // notifications are allowed, the device (re-)registers, a sync
+            // ends and the app comes back. Nothing to do without a backup.
+            BackupPushReconnector.shared.startObservingTriggers()
             FirstAppsLoadedTracker.shared.seedForExistingInstall(storage: SwiftDataStorable.shared)
             // The user's apps in Spotlight, rebuilt after every sync and
             // account change. Never the demo apps of the fake data mode.

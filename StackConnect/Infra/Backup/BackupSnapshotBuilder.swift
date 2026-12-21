@@ -46,11 +46,43 @@ enum BackupSnapshotError: Error, Equatable {
     case readFailed
 }
 
+// MARK: - Push hooks
+
+/// Where the builder reads the hooks turned on in Settings › Push (the App
+/// Group directories). Only account + app ids (and Google Play's apps and
+/// categories) are taken from them: never a hook id, URL or secret.
+@MainActor
+struct BackupPushHookSources {
+    var appStore: () async -> [AppStoreHookEntry]
+    var appStoreRevenue: () async -> [AppStoreRevenueHookEntry]
+    var googlePlayRevenue: () async -> [GooglePlayRevenueHookEntry]
+
+    /// No hooks (the unit tests' default).
+    static let none = BackupPushHookSources(appStore: { [] }, appStoreRevenue: { [] }, googlePlayRevenue: { [] })
+
+    /// The app's directories.
+    static var live: BackupPushHookSources {
+        BackupPushHookSources(
+            appStore: { await AppStoreHookStore().entries() },
+            appStoreRevenue: { await AppStoreRevenueHookStore().entries() },
+            googlePlayRevenue: { await GooglePlayRevenueHookStore().entries() }
+        )
+    }
+}
+
 // MARK: - Protocol
 
 @MainActor
 protocol BackupSnapshotBuilding {
-    func build(_ selection: BackupSelection, passwordProtected: Bool) async throws -> BackupSnapshot
+    /// Reports each step it reads (`BackupExportStep`, the reading ones).
+    func build(_ selection: BackupSelection, passwordProtected: Bool,
+               progress: BackupExportProgressHandler?) async throws -> BackupSnapshot
+}
+
+extension BackupSnapshotBuilding {
+    func build(_ selection: BackupSelection, passwordProtected: Bool) async throws -> BackupSnapshot {
+        try await build(selection, passwordProtected: passwordProtected, progress: nil)
+    }
 }
 
 // MARK: - Implementation
@@ -75,6 +107,7 @@ struct BackupSnapshotBuilder: BackupSnapshotBuilding {
     private let collapseStore: AccountGroupCollapseStoring
     private let iconStore: StackProjectIconFileStoring
     private let authenticatorStore: AuthenticatorStoring
+    private let pushHooks: BackupPushHookSources
     private let appVersion: String
     private let now: () -> Date
 
@@ -85,6 +118,7 @@ struct BackupSnapshotBuilder: BackupSnapshotBuilding {
         collapseStore: AccountGroupCollapseStoring,
         iconStore: StackProjectIconFileStoring,
         authenticatorStore: AuthenticatorStoring,
+        pushHooks: BackupPushHookSources = .none,
         appVersion: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0",
         now: @escaping () -> Date = Date.init
     ) {
@@ -94,11 +128,13 @@ struct BackupSnapshotBuilder: BackupSnapshotBuilding {
         self.collapseStore = collapseStore
         self.iconStore = iconStore
         self.authenticatorStore = authenticatorStore
+        self.pushHooks = pushHooks
         self.appVersion = appVersion
         self.now = now
     }
 
-    func build(_ selection: BackupSelection, passwordProtected: Bool) async throws -> BackupSnapshot {
+    func build(_ selection: BackupSelection, passwordProtected: Bool,
+               progress: BackupExportProgressHandler?) async throws -> BackupSnapshot {
         let wants = selection.sections
         var summary = BackupExportSummary()
 
@@ -112,46 +148,66 @@ struct BackupSnapshotBuilder: BackupSnapshotBuilding {
         // account-scoped data of the other sections.
         var scopeAccounts = selectedAccounts
         if wants.contains(.accounts) {
+            progress?(.started(.accounts))
             let accounts = buildAccounts(selectedAccounts, summary: &summary)
             sections.accounts = accounts
             let exported = Set(accounts.map(\.account.id))
             scopeAccounts = selectedAccounts.filter { exported.contains($0.id) }
+            progress?(.finished(.accounts, count: accounts.count))
         }
         let scopeIds = Set(scopeAccounts.map(\.id))
 
-        var repositoryAnnotations: [BackupCodeRepositoryDTO] = []
-        var recordAnnotations: [BackupRecordAnnotationDTO] = []
-        if wants.contains(.annotations) || wants.contains(.codeRepositories) {
-            (recordAnnotations, repositoryAnnotations) = try await readRecordAnnotations(accounts: scopeAccounts)
-        }
-
+        // In the order of `BackupExportStep`.
         if wants.contains(.projects) {
-            sections.projects = try await buildProjects(summary: &summary)
+            progress?(.started(.projects))
+            let projects = try await buildProjects(summary: &summary)
+            sections.projects = projects
+            progress?(.finished(.projects, count: projects.projects.count, secondCount: projects.groups.count))
         }
         if wants.contains(.home) {
-            sections.home = try await buildHome()
+            progress?(.started(.home))
+            let home = try await buildHome()
+            sections.home = home
+            progress?(.finished(.home, count: (home.nowLayout?.widgets.count ?? 0) + (home.widgetConfigurations?.count ?? 0)))
         }
-        if wants.contains(.annotations) {
-            sections.annotations = try await buildAnnotations(records: recordAnnotations, accounts: scopeAccounts)
+        if wants.contains(.annotations) || wants.contains(.codeRepositories) {
+            progress?(.started(.favorites))
+            let (recordAnnotations, repositoryAnnotations) = try await readRecordAnnotations(accounts: scopeAccounts)
+            if wants.contains(.annotations) {
+                sections.annotations = try await buildAnnotations(records: recordAnnotations, accounts: scopeAccounts)
+            }
+            if wants.contains(.codeRepositories) {
+                sections.codeRepositories = repositoryAnnotations
+            }
+            progress?(.finished(.favorites, count: BackupPreviewCounts(sections: sections).favorites))
         }
         if wants.contains(.push) {
-            sections.push = try await buildPush(scopeIds: scopeIds)
-        }
-        if wants.contains(.codeRepositories) {
-            sections.codeRepositories = repositoryAnnotations
+            progress?(.started(.push))
+            let push = try await buildPush(scopeIds: scopeIds)
+            sections.push = push
+            progress?(.finished(.push, count: push.watchedRepositories.count, secondCount: push.alertCategories?.count ?? 0))
         }
         if wants.contains(.authenticator) {
-            sections.authenticator = try buildAuthenticator()
+            progress?(.started(.authenticator))
+            let codes = try buildAuthenticator()
+            sections.authenticator = codes
+            progress?(.finished(.authenticator, count: codes.count))
         }
         if wants.contains(.preferences) {
-            sections.preferences = try await buildPreferences(scopeIds: scopeIds)
+            progress?(.started(.preferences))
+            let preferences = try await buildPreferences(scopeIds: scopeIds)
+            sections.preferences = preferences
+            progress?(.finished(.preferences, count: preferences.replyTemplates.count))
         }
 
         let payload = BackupPayload(
             createdAt: now(),
             appVersion: appVersion,
             passwordProtected: passwordProtected,
-            sections: sections
+            sections: sections,
+            // Always, whatever the selection (only a known value).
+            profile: preferences.string(forKey: OnboardingProfile.storageKey)
+                .flatMap(OnboardingProfile.init(rawValue:))?.rawValue
         )
         let sectionCount = payload.includedSections.count
         let exportedCount = summary.exportedAccountIds.count
@@ -309,8 +365,9 @@ struct BackupSnapshotBuilder: BackupSnapshotBuilding {
 
     // MARK: - Push
 
-    /// Repository + scope and project ids only: hook ids, hook URLs and
-    /// everything about the relay stay on this device.
+    /// Repository + scope, app ids, Google Play apps and categories only:
+    /// hook ids, hook URLs and everything about the relay stay on this
+    /// device.
     private func buildPush(scopeIds: Set<String>) async throws -> BackupPushDTO {
         let alertPreferences = try await read {
             try await storage.fetch(PushAlertPreferencesRecord.self, id: PushAlertPreferencesStore.storageId)
@@ -324,14 +381,30 @@ struct BackupSnapshotBuilder: BackupSnapshotBuilding {
             .filter { scopeIds.contains($0.accountId) }
             .sorted { ($0.accountId, $0.repositoryId) < ($1.accountId, $1.repositoryId) }
             .map(BackupWatchedRepositoryDTO.init) ?? []
-        let azureProjects = try await read { try await storage.fetch(AzureProjectHookRecordList.self, id: AzureProjectHookStore.storageId) }?
-            .items.map(\.projectId).sorted() ?? []
+        let appStoreApps = await pushHooks.appStore()
+            .filter { scopeIds.contains($0.accountId) }
+            .map { BackupPushAppDTO(accountId: $0.accountId, appId: $0.appId) }
+        let revenueApps = await pushHooks.appStoreRevenue()
+            .filter { scopeIds.contains($0.accountId) }
+            .map { BackupPushAppDTO(accountId: $0.accountId, appId: $0.appId) }
+        let playRevenue = await pushHooks.googlePlayRevenue()
+            .filter { scopeIds.contains($0.accountId) }
+            .sorted { $0.accountId < $1.accountId }
+            .map { entry in
+                BackupGooglePlayRevenueDTO(
+                    accountId: entry.accountId,
+                    apps: entry.apps.map { BackupGooglePlayRevenueDTO.App(packageName: $0.packageName, name: $0.name) },
+                    categories: entry.categories
+                )
+            }
 
         return BackupPushDTO(
             alertCategories: alertPreferences?.categories,
             googlePlayReleaseAlerts: releaseAlerts,
             watchedRepositories: watched,
-            azureProjectIds: azureProjects
+            appStoreApps: Self.uniqueSorted(appStoreApps),
+            appStoreRevenueApps: Self.uniqueSorted(revenueApps),
+            googlePlayRevenue: playRevenue
         )
     }
 
@@ -362,12 +435,15 @@ struct BackupSnapshotBuilder: BackupSnapshotBuilding {
             authenticatorGroupByLinkedAccount: preferences.bool(forKey: AuthenticatorPreferences.Key.groupByLinkedAccount),
             networkAuditRetentionDays: preferences.int(forKey: NetworkAuditSettings.Key.retention),
             networkAuditFullBodies: preferences.bool(forKey: NetworkAuditSettings.Key.fullBodies),
-            onboardingProfile: preferences.string(forKey: OnboardingProfile.storageKey),
             replyTemplates: templates
         )
     }
 
     // MARK: - Helpers
+
+    private static func uniqueSorted(_ apps: [BackupPushAppDTO]) -> [BackupPushAppDTO] {
+        Array(Set(apps)).sorted { ($0.accountId, $0.appId) < ($1.accountId, $1.appId) }
+    }
 
     /// Runs a storage read; any failure becomes `BackupSnapshotError.readFailed`
     /// (logged without values).

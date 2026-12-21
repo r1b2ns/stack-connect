@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackProtocols
 
@@ -58,6 +59,33 @@ struct BackupImportResultLine: Identifiable, Equatable {
     let detail: String?
 }
 
+/// "To finish on this iPhone": where the restored push alerts stand
+/// (`BackupPushReconnector`). Raw values are accessibility values: never
+/// rename one.
+enum BackupPushRestoreState: String, Equatable {
+    /// Every hook was made again: alerts work on this iPhone.
+    case on
+    /// Some hooks wait for their account's first sync (or failed once):
+    /// they come back on their own.
+    case waitingForSync
+    /// This iPhone isn't registered for notifications yet.
+    case waitingForPermission
+    /// The push service says there is no active subscription.
+    case waitingForSubscription
+    /// The subscription couldn't be checked (offline).
+    case waitingForService
+
+    init(_ outcome: BackupPushReconnectOutcome) {
+        switch outcome {
+        case .nothingPending, .reconnected(remaining: 0): self = .on
+        case .reconnected:                                 self = .waitingForSync
+        case .waitingForIdentity:                          self = .waitingForPermission
+        case .waitingForSubscription:                      self = .waitingForSubscription
+        case .waitingForService:                           self = .waitingForService
+        }
+    }
+}
+
 /// "To finish on this iPhone": Restore purchases.
 enum BackupRestorePurchasesState: Equatable {
     case idle
@@ -81,6 +109,11 @@ struct BackupImportResultUiState {
     var restorePurchases: BackupRestorePurchasesState = .idle
     /// `nil` until read; the row shows while not authorized.
     var notifications: PushNotificationAuthorization?
+    /// `nil` when the backup brought no push settings (or before the first
+    /// check).
+    var push: BackupPushRestoreState?
+    /// The app-blocking progress while `phase == .importing`.
+    var progress: BackupProgressUiState?
 
     var showsAllowNotifications: Bool { notifications != nil && notifications != .authorized }
 }
@@ -113,6 +146,12 @@ final class BackupImportResultViewModel: BackupImportResultViewModelProtocol {
     private var report: BackupImportReport?
     /// Accounts whose first sync failed.
     private var failedSyncIds: Set<String> = []
+    private var cancellables: Set<AnyCancellable> = []
+    private let stepPause: TimeInterval
+    private let sleep: @MainActor (TimeInterval) async -> Void
+    /// The accounts of the running restore, in order (the accounts step).
+    private var progressAccountIds: [String] = []
+    private var failedAccounts: [BackupImportedAccount] = []
 
     init(
         preview: BackupPreview,
@@ -123,6 +162,9 @@ final class BackupImportResultViewModel: BackupImportResultViewModelProtocol {
         dependencies: PushOnboardingDependencies? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
+        notificationCenter: NotificationCenter = .default,
+        stepPause: TimeInterval = BackupProgressPacing.stepPause,
+        sleep: @escaping @MainActor (TimeInterval) async -> Void = BackupProgressPacing.sleep,
         onImported: ((BackupImportReport) -> Void)? = nil
     ) {
         let dependencies = dependencies ?? PushOnboardingDependencies.current()
@@ -131,13 +173,26 @@ final class BackupImportResultViewModel: BackupImportResultViewModelProtocol {
         self.selection = selection
         self.restorer = restorer ?? BackupRestorer.live()
         self.syncChecker = syncChecker ?? BackupImportSyncChecker.live()
-        self.pushReconnector = pushReconnector ?? BackupPushReconnector.shared
+        self.pushReconnector = pushReconnector ?? BackupPushReconnector.live
         self.purchasing = dependencies.purchasing
         self.entitlementReporter = dependencies.entitlementReporter
         self.subscriptions = dependencies.subscriptions
         self.permission = dependencies.permission
         self.keychain = keychain
         self.analytics = analytics
+        self.stepPause = stepPause
+        self.sleep = sleep
+        // What the push alerts wait for may arrive while the screen shows:
+        // the device registered (after Allow), a subscription became active.
+        Publishers.Merge(
+            notificationCenter.publisher(for: .pushRelayDeviceRegistered),
+            notificationCenter.publisher(for: .pushEntitlementActivated)
+        )
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] _ in
+            Task { await self?.refreshPush() }
+        }
+        .store(in: &cancellables)
     }
 
     // MARK: Restore
@@ -159,10 +214,12 @@ final class BackupImportResultViewModel: BackupImportResultViewModelProtocol {
 
     private func runRestore() async {
         uiState.phase = .importing
-        let report = await restorer.restore(preview, selection: selection)
+        uiState.progress = makeProgress()
+        let report = await restoreShowingProgress()
         self.report = report
         track(report)
         guard !report.stoppedWithoutChanges else {
+            uiState.progress = nil
             uiState.phase = .stopped
             return
         }
@@ -172,10 +229,121 @@ final class BackupImportResultViewModel: BackupImportResultViewModelProtocol {
         uiState.notImported = Self.notImportedLines(report)
         uiState.notes = Self.notes(report)
         uiState.attention = attentionRows(report)
+
+        // "Updating StackConnect": the push settings go, the accounts start
+        // syncing (`AccountsChange`, posted by the restorer).
+        let finishing = BackupImportStep.finishing.rawValue
+        uiState.progress?.update(finishing, state: .active)
+        uiState.notifications = await permission.authorizationStatus()
+        await refreshPush()
+        uiState.progress?.update(finishing, state: .done)
+        await sleep(stepPause)
+
+        uiState.progress = nil
         uiState.phase = .done
         if report.importedCount > 0 { onImported(report) }
-        uiState.notifications = await permission.authorizationStatus()
         await checkFirstSync(report)
+        // The first sync stored the apps the store hooks wait for.
+        if uiState.push == .waitingForSync { await refreshPush() }
+    }
+
+    /// Sends the restored push settings that can go now and shows where
+    /// they stand (on the progress screen's push step too while it shows).
+    private func refreshPush() async {
+        guard report?.hasPendingPush == true else { return }
+        let state = BackupPushRestoreState(await pushReconnector.reconnect())
+        uiState.push = state
+        uiState.progress?.update(BackupImportStep.push.rawValue, state: state == .on ? .done : .warning,
+                                 detail: BackupProgressCopy.pushDetail(state))
+    }
+
+    // MARK: Progress
+
+    /// Runs the restore and moves the progress screen with its events, each
+    /// finished step (and account) shown at least `stepPause`.
+    private func restoreShowingProgress() async -> BackupImportReport {
+        let (events, continuation) = AsyncStream.makeStream(of: BackupRestoreEvent.self)
+        let restorer = self.restorer
+        let preview = self.preview
+        let selection = self.selection
+        let task = Task { @MainActor () -> BackupImportReport in
+            defer { continuation.finish() }
+            return await restorer.restore(preview, selection: selection, progress: { continuation.yield($0) })
+        }
+        for await event in events {
+            await show(event)
+        }
+        return await task.value
+    }
+
+    private func show(_ event: BackupRestoreEvent) async {
+        switch event {
+        case .started(let step):
+            uiState.progress?.update(step.rawValue, state: .active)
+        case .accountStarted(let fileId):
+            let total = progressAccountIds.count
+            let index = (progressAccountIds.firstIndex(of: fileId) ?? 0) + 1
+            uiState.progress?.eyebrow = BackupProgressCopy.importAccountsEyebrow(index, of: total)
+            uiState.progress?.update(BackupImportStep.accounts.rawValue, state: .active,
+                                     detail: BackupProgressCopy.importingAccount(index, of: total))
+            uiState.progress?.activeFraction = total > 0 ? Double(index - 1) / Double(total) : 0
+            uiState.progress?.updateAccount(fileId, status: .importing)
+        case .accountFinished(let account):
+            let total = progressAccountIds.count
+            let index = (progressAccountIds.firstIndex(of: account.fileId) ?? 0) + 1
+            uiState.progress?.activeFraction = total > 0 ? Double(index) / Double(total) : 1
+            uiState.progress?.updateAccount(account.fileId, status: Self.status(of: account))
+            if case .failed = account.outcome { failedAccounts.append(account) }
+            await sleep(stepPause)
+        case .finished(let step, let succeeded):
+            var detail: String?
+            switch step {
+            case .accounts:
+                uiState.progress?.eyebrow = BackupProgressCopy.eyebrow
+                if let failed = failedAccounts.first, case .failed(let failure) = failed.outcome {
+                    detail = failedAccounts.count == 1 ? BackupProgressCopy.notImported(failed.name, failure: failure) : BackupProgressCopy.someNotImported
+                } else {
+                    detail = BackupProgressCopy.accountCount(progressAccountIds.count)
+                }
+            default:
+                if !succeeded { detail = BackupProgressCopy.sectionFailed }
+            }
+            uiState.progress?.update(step.rawValue, state: succeeded ? .done : .warning, detail: detail)
+            await sleep(stepPause)
+        }
+    }
+
+    static func status(of account: BackupImportedAccount) -> BackupProgressAccount.Status {
+        switch account.outcome {
+        case .imported:
+            if account.needsSignIn { return .importedSignIn }
+            return account.choice == .replace ? .replaced : .imported
+        case .skipped:
+            return .skipped
+        case .failed(let failure):
+            return .failed(failure)
+        }
+    }
+
+    private func makeProgress() -> BackupProgressUiState {
+        let selected = preview.accounts.filter { selection.accountIds.contains($0.id) }
+        progressAccountIds = selected.map(\.id)
+        failedAccounts = []
+        let steps = BackupImportStep.steps(for: selection, present: Set(preview.dataItems)).map { step in
+            StackBlockingTaskStep(id: step.rawValue, title: BackupProgressCopy.importTitle(of: step), detail: BackupProgressCopy.importDetail(of: step))
+        }
+        let date = preview.createdAt.formatted(date: .abbreviated, time: .omitted)
+        return BackupProgressUiState(
+            kind: .import,
+            eyebrow: BackupProgressCopy.eyebrow,
+            title: BackupProgressCopy.importTitle,
+            subtitle: [BackupProgressCopy.backupFrom(date), BackupProgressCopy.itemCount(selection.itemCount)].joined(separator: " · "),
+            steps: steps,
+            // One account: the steps say it all; several: one row each.
+            accounts: selected.count > 1
+                ? selected.map { BackupProgressAccount(id: $0.id, name: $0.account.name, provider: $0.account.providerType) }
+                : []
+        )
     }
 
     /// The first sync of the accounts that came with their keys.
@@ -230,6 +398,8 @@ final class BackupImportResultViewModel: BackupImportResultViewModelProtocol {
             await entitlementReporter.report(entitlement)
             await subscriptions?.refreshSupporterState()
             uiState.restorePurchases = .restored
+            // The subscription is back: the alerts waiting for it go now.
+            await refreshPush()
         case .nothingToRestore:
             uiState.restorePurchases = .message(PushOnboardingCopy.nothingToRestore)
         case .failed:
@@ -242,9 +412,9 @@ final class BackupImportResultViewModel: BackupImportResultViewModelProtocol {
         let allowed = await permission.requestAuthorization()
         uiState.notifications = await permission.authorizationStatus()
         if allowed {
-            // The device is on the relay now: the followed repositories and
-            // alert categories of the backup go there.
-            await pushReconnector.reconnect()
+            // The device is on the relay now: the push settings of the
+            // backup go there (once the subscription is active).
+            await refreshPush()
         }
     }
 

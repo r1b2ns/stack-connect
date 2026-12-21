@@ -41,6 +41,7 @@ final class BackupExportViewModelTests: XCTestCase {
             credentialsReader: credentials,
             exporter: exporter,
             lastExportStore: lastExport,
+            preferences: MockKeyStorable(),
             analytics: analytics,
             passwordGenerator: { "Generated-Strong-Pass-0042" },
             removeFile: { [unowned self] in self.removedFiles.append($0) },
@@ -71,6 +72,17 @@ final class BackupExportViewModelTests: XCTestCase {
     }
 
     // MARK: - Defaults and selection
+
+    func testTheProfileLineShowsOnlyWhenAProfileIsSet() async {
+        XCTAssertNil(sut.uiState.profile)
+
+        let preferences = MockKeyStorable()
+        preferences.set("developer", forKey: OnboardingProfile.storageKey)
+        let withProfile = BackupExportViewModel(storage: storage, credentialsReader: credentials, exporter: exporter,
+                                                lastExportStore: lastExport, preferences: preferences, analytics: analytics)
+        await withProfile.load()
+        XCTAssertEqual(withProfile.uiState.profile, .developer)
+    }
 
     func testEveryAccountAndAllDataButTheAuthenticatorAreSelectedByDefault() {
         XCTAssertEqual(sut.uiState.phase, .form)
@@ -182,6 +194,69 @@ final class BackupExportViewModelTests: XCTestCase {
         XCTAssertEqual(done.dataItems, [.projects, .home, .favorites, .push, .preferences])
         XCTAssertEqual(sut.uiState.shareRequest?.fileURL, fileURL)
         XCTAssertEqual(sut.uiState.shareState, .sharing)
+    }
+
+    // MARK: - Progress
+
+    /// The export VM over the stub exporter, recording the progress screen
+    /// at each pause (one per finished step).
+    private func makeProgressSUT(paused: @escaping (BackupProgressUiState?) -> Void) async -> BackupExportViewModel {
+        var holder: BackupExportViewModel?
+        let sut = BackupExportViewModel(
+            storage: storage, credentialsReader: credentials, exporter: exporter, lastExportStore: lastExport,
+            preferences: MockKeyStorable(), analytics: analytics, passwordGenerator: { "Generated-Strong-Pass-0042" },
+            removeFile: { _ in }, now: { [now] in now }, stepPause: 0.5,
+            sleep: { _ in paused(holder?.uiState.progress) }
+        )
+        holder = sut
+        await sut.load()
+        return sut
+    }
+
+    func testTheProgressStepsFollowTheSelectionAndTheExporter() async throws {
+        var snapshots: [BackupProgressUiState?] = []
+        let sut = await makeProgressSUT { snapshots.append($0) }
+        sut.uiState.selectedData = [.projects, .preferences]
+        sut.uiState.password = "Northwind-Backup-2026"
+        sut.uiState.confirmPassword = "Northwind-Backup-2026"
+        exporter.events = [.started(.accounts), .finished(.accounts, count: 3), .started(.projects), .finished(.projects, count: 2, secondCount: 1),
+                           .started(.preferences), .finished(.preferences), .started(.encrypting), .finished(.encrypting),
+                           .started(.saving), .finished(.saving)]
+
+        await sut.export()
+
+        let first = try XCTUnwrap(snapshots.first ?? nil)
+        XCTAssertEqual(first.kind, .export)
+        XCTAssertEqual(first.steps.map(\.id), ["accounts", "projects", "preferences", "encrypting", "saving"], "only the selected steps")
+        XCTAssertEqual(first.steps.first?.state, .done)
+        XCTAssertEqual(first.steps[1].state, .pending)
+        XCTAssertEqual(first.steps[3].title, BackupProgressCopy.exportTitle(of: .encrypting, passwordProtected: true))
+        XCTAssertEqual(first.steps.last?.detail, "StackConnect-2026-12-11.scbackup")
+        XCTAssertTrue(first.subtitle.hasSuffix(BackupProgressCopy.passwordProtected))
+        XCTAssertEqual(first.progress, 0.2, accuracy: 0.001)
+        XCTAssertEqual(snapshots.count, 5, "one pause per finished step")
+        let last = try XCTUnwrap(snapshots.last ?? nil)
+        XCTAssertTrue(last.steps.allSatisfy { $0.state == .done })
+        XCTAssertEqual(last.progress, 1)
+        guard case .done = sut.uiState.phase else { return XCTFail("hands off to Done + share") }
+        XCTAssertNil(sut.uiState.progress)
+    }
+
+    func testAFailedExportLeavesTheProgressForTheAlert() async throws {
+        var snapshots: [BackupProgressUiState?] = []
+        let sut = await makeProgressSUT { snapshots.append($0) }
+        sut.setPasswordProtection(false)
+        exporter.events = [.started(.accounts), .finished(.accounts, count: 3), .started(.projects)]
+        exporter.error = BackupExportError.readFailed
+
+        await sut.export()
+
+        XCTAssertEqual(snapshots.count, 1)
+        XCTAssertEqual(snapshots.first??.steps.first(where: { $0.id == "encrypting" })?.title,
+                       BackupProgressCopy.exportTitle(of: .encrypting, passwordProtected: false))
+        XCTAssertEqual(sut.uiState.phase, .form)
+        XCTAssertEqual(sut.uiState.alert, .writeFailed)
+        XCTAssertNil(sut.uiState.progress)
     }
 
     func testWithoutPasswordTheRequestHasNone() async throws {
@@ -376,14 +451,17 @@ private final class StubCredentialsReader: BackupCredentialsReading {
 private final class StubBackupExporter: BackupExporting {
     let result: BackupExportResult
     var error: Error?
+    /// Reported before the result (or the error), in order.
+    var events: [BackupExportEvent] = []
     private(set) var requests: [BackupExportRequest] = []
 
     init(result: BackupExportResult) {
         self.result = result
     }
 
-    func export(_ request: BackupExportRequest) async throws -> BackupExportResult {
+    func export(_ request: BackupExportRequest, progress: BackupExportProgressHandler?) async throws -> BackupExportResult {
         requests.append(request)
+        for event in events { progress?(event) }
         if let error { throw error }
         return result
     }

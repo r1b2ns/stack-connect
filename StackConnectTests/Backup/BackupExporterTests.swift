@@ -64,6 +64,25 @@ final class BackupExporterTests: XCTestCase {
         XCTAssertNoThrow(try readPayload(result.fileURL, password: "Northwind-Backup-2026"))
     }
 
+    func testEncryptingAndSavingAreReportedAfterTheReading() async throws {
+        builder.events = [.started(.preferences), .finished(.preferences)]
+        var events: [BackupExportEvent] = []
+
+        let result = try await makeSUT().export(BackupExportRequest(selection: .everything, password: nil)) { events.append($0) }
+
+        XCTAssertEqual(events, [.started(.preferences), .finished(.preferences), .started(.encrypting), .finished(.encrypting),
+                                .started(.saving), .finished(.saving, count: result.byteCount)])
+    }
+
+    func testAnEncryptionFailureStopsAtItsStep() async throws {
+        var events: [BackupExportEvent] = []
+        let sut = makeSUT(encrypt: { _, _ in throw AccountCryptoError.invalidPassword })
+
+        _ = try? await sut.export(BackupExportRequest(selection: .everything, password: nil)) { events.append($0) }
+
+        XCTAssertEqual(events, [.started(.encrypting)])
+    }
+
     func testTheFileIsNamedByDateInTheDirectory() async throws {
         let result = try await makeSUT().export(BackupExportRequest(selection: .everything, password: nil))
 
@@ -134,14 +153,17 @@ final class BackupExporterTests: XCTestCase {
 private final class StubSnapshotBuilder: BackupSnapshotBuilding {
     let snapshot: BackupSnapshot
     var error: Error?
+    var events: [BackupExportEvent] = []
     private(set) var passwordProtectedValues: [Bool] = []
 
     init(snapshot: BackupSnapshot) {
         self.snapshot = snapshot
     }
 
-    func build(_ selection: BackupSelection, passwordProtected: Bool) async throws -> BackupSnapshot {
+    func build(_ selection: BackupSelection, passwordProtected: Bool,
+               progress: BackupExportProgressHandler?) async throws -> BackupSnapshot {
         passwordProtectedValues.append(passwordProtected)
+        for event in events { progress?(event) }
         if let error { throw error }
         return snapshot
     }

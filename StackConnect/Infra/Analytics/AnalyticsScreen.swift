@@ -111,6 +111,10 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case backupImportPreview = "backup_import_preview"
     /// Backup import: what was imported and what needs attention.
     case backupImportResult = "backup_import_result"
+    /// Backup export: the app-blocking progress while the file is made.
+    case backupExportProgress = "backup_export_progress"
+    /// Backup import: the app-blocking progress while the backup is written.
+    case backupImportProgress = "backup_import_progress"
     case permissionPicker = "permission_picker"
     case appsPermissionPicker = "apps_permission_picker"
     case license = "license"

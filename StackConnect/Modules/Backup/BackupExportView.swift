@@ -83,7 +83,14 @@ struct BackupExportView<ViewModel: BackupExportViewModelProtocol>: View {
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .form, .exporting:
+        case .exporting:
+            if let progress = viewModel.uiState.progress {
+                BackupProgressView(state: progress, identifier: "backup.export.progress")
+                    .trackScreen(.backupExportProgress)
+            } else {
+                buildForm()
+            }
+        case .form:
             buildForm()
         case .done(let done):
             BackupExportDoneView(
@@ -174,6 +181,14 @@ struct BackupExportView<ViewModel: BackupExportViewModelProtocol>: View {
                     }
                 }
                 .accessibilityIdentifier("backup.export.data.\(item.rawValue)")
+            }
+            if let profile = viewModel.uiState.profile {
+                BackupProfileRow(
+                    profile: profile,
+                    subtitle: String(localized: "backup.export.profile.summary", defaultValue: "Always included in the backup",
+                                     comment: "Backup export: caption of the read-only profile line; the profile goes in every backup.")
+                )
+                .accessibilityIdentifier("backup.export.profile")
             }
         } header: {
             Text(String(localized: "backup.export.data.header", defaultValue: "Data and Settings", comment: "Backup export: header of the data sections list."))

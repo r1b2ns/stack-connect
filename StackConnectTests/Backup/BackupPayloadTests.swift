@@ -81,7 +81,11 @@ final class BackupPayloadTests: XCTestCase {
                         accountId: "acc-gh", host: .github, repositoryId: "github:northwind/app", repositoryName: "northwind/app",
                         scope: .all, hookId: "hook-1", hookURL: "https://relay.invalid/hook", enabledAt: createdAt
                     ))],
-                    azureProjectIds: ["0f1e2d3c-0000-4000-8000-000000000001"]
+                    appStoreApps: [BackupPushAppDTO(accountId: "acc-nw", appId: "100")],
+                    appStoreRevenueApps: [BackupPushAppDTO(accountId: "acc-nw", appId: "100")],
+                    googlePlayRevenue: [BackupGooglePlayRevenueDTO(accountId: "acc-contoso-play",
+                                                                   apps: [.init(packageName: "com.contoso.app", name: "Contoso")],
+                                                                   categories: ["renewal": true])]
                 ),
                 codeRepositories: [BackupCodeRepositoryDTO(accountId: "acc-gh", repositoryId: "github:northwind/app", isFavorite: true, isArchived: false, sortIndex: nil)],
                 authenticator: [BackupAuthenticatorAccountDTO(AuthenticatorAccount(
@@ -152,6 +156,72 @@ final class BackupPayloadTests: XCTestCase {
     func testImageTypeIsDetectedFromTheSignature() {
         XCTAssertEqual(BackupProjectPhotoDTO.ImageType.detect(Data([0x89, 0x50, 0x4E, 0x47, 0x0D])), .png)
         XCTAssertEqual(BackupProjectPhotoDTO.ImageType.detect(Data([0xFF, 0xD8, 0xFF])), .jpeg)
+    }
+
+    // MARK: - Push
+
+    func testAnEarlierPushSectionStillDecodes() throws {
+        let json = #"""
+        {"kind":"stackconnect.backup","schemaVersion":1,"createdAt":"2026-12-10T10:00:00Z","appVersion":"3.1.0",
+         "passwordProtected":false,"sections":{"push":{"alertCategories":{"star":true},"googlePlayReleaseAlerts":[],
+         "watchedRepositories":[],"azureProjectIds":["0f1e2d3c-0000-4000-8000-000000000001"]}}}
+        """#
+
+        let push = try XCTUnwrap(BackupPayload.decode(from: Data(json.utf8)).sections.push)
+
+        XCTAssertEqual(push.alertCategories, ["star": true])
+        XCTAssertTrue(push.appStoreApps.isEmpty)
+        XCTAssertTrue(push.appStoreRevenueApps.isEmpty)
+        XCTAssertTrue(push.googlePlayRevenue.isEmpty)
+    }
+
+    func testAnUnreadableStoreHookIsDroppedNotTheSection() throws {
+        let json = #"""
+        {"kind":"stackconnect.backup","schemaVersion":1,"createdAt":"2026-12-10T10:00:00Z","appVersion":"3.1.0",
+         "passwordProtected":false,"sections":{"push":{"appStoreApps":[{"accountId":"a","appId":"1"},{"accountId":"b"}]}}}
+        """#
+
+        let push = try XCTUnwrap(BackupPayload.decode(from: Data(json.utf8)).sections.push)
+
+        XCTAssertEqual(push.appStoreApps, [BackupPushAppDTO(accountId: "a", appId: "1")])
+    }
+
+    func testAPendingPushStoredByAnEarlierBuildStillDecodes() throws {
+        let json = #"{"alertCategories":{"star":false},"watchedRepositories":[]}"#
+        let pending = try JSONDecoder().decode(BackupPendingPush.self, from: Data(json.utf8))
+        XCTAssertEqual(pending.alertCategories, ["star": false])
+        XCTAssertTrue(pending.appStoreApps.isEmpty)
+        XCTAssertFalse(pending.isEmpty)
+    }
+
+    // MARK: - Profile
+
+    func testTheProfileRoundTripsAtTheTopOfThePayload() throws {
+        let payload = BackupPayload(createdAt: Date(timeIntervalSince1970: 1_797_000_000), appVersion: "3.1.0",
+                                    passwordProtected: false, sections: BackupSections(), profile: "developer")
+
+        let decoded = try BackupPayload.decode(from: payload.encoded())
+
+        XCTAssertEqual(decoded.profile, "developer")
+        XCTAssertEqual(decoded.onboardingProfile, .developer)
+    }
+
+    func testAnEarlierFileKeepsItsProfileInsideThePreferences() throws {
+        let json = #"""
+        {"kind":"stackconnect.backup","schemaVersion":1,"createdAt":"2026-12-10T10:00:00Z","appVersion":"3.1.0",
+         "passwordProtected":false,"sections":{"preferences":{"onboardingProfile":"marketing","replyTemplates":[]}}}
+        """#
+
+        let decoded = try BackupPayload.decode(from: Data(json.utf8))
+
+        XCTAssertNil(decoded.profile)
+        XCTAssertEqual(decoded.onboardingProfile, .marketing, "read from the old place")
+    }
+
+    func testAnUnknownProfileIsIgnoredWhenRead() throws {
+        let payload = BackupPayload(createdAt: Date(timeIntervalSince1970: 1_797_000_000), appVersion: "3.1.0",
+                                    passwordProtected: false, sections: BackupSections(), profile: "astronaut")
+        XCTAssertNil(try BackupPayload.decode(from: payload.encoded()).onboardingProfile)
     }
 
     // MARK: - Forward compatibility

@@ -53,6 +53,8 @@ final class BackupSnapshotBuilderTests: XCTestCase {
         try await super.tearDown()
     }
 
+    private var pushHooks = BackupPushHookSources.none
+
     private func makeSUT() -> BackupSnapshotBuilder {
         BackupSnapshotBuilder(
             storage: storage,
@@ -61,6 +63,7 @@ final class BackupSnapshotBuilderTests: XCTestCase {
             collapseStore: AccountGroupCollapseStore(defaults: collapseDefaults),
             iconStore: iconStore,
             authenticatorStore: authenticator,
+            pushHooks: pushHooks,
             appVersion: "3.1.0",
             now: { [now] in now }
         )
@@ -321,7 +324,44 @@ final class BackupSnapshotBuilderTests: XCTestCase {
         XCTAssertEqual(push.googlePlayReleaseAlerts, [BackupGooglePlayReleaseAlertsDTO(accountId: contosoPlay.id, isOn: false)])
         XCTAssertEqual(push.watchedRepositories.map(\.repositoryId), ["github:northwind/app"])
         XCTAssertEqual(push.watchedRepositories.first?.scope, .mine)
-        XCTAssertEqual(push.azureProjectIds, ["0f1e2d3c-0000-4000-8000-000000000001"])
+    }
+
+    func testStoreHooksGoAsAccountAndAppOnly() async throws {
+        try await seedDevice()
+        let enabledAt = Date(timeIntervalSince1970: 1_797_000_000)
+        pushHooks = BackupPushHookSources(
+            appStore: { [northwind, fabrikam] in [
+                AppStoreHookEntry(hookId: "ASC-HOOK-SECRET", accountId: northwind.id, appId: "100", appName: "Trailhead", bundleId: "com.northwind.app",
+                                  iconUrl: nil, webhookId: "WEBHOOK-ID-SECRET", isEnabled: true, eventTypes: [], versions: [:], enabledAt: enabledAt),
+                AppStoreHookEntry(hookId: "ASC-HOOK-2", accountId: fabrikam.id, appId: "300", appName: "Fab", bundleId: "com.fabrikam.app",
+                                  iconUrl: nil, webhookId: "WEBHOOK-2", isEnabled: true, eventTypes: [], versions: [:], enabledAt: enabledAt)
+            ] },
+            appStoreRevenue: { [northwind] in [
+                AppStoreRevenueHookEntry(hookId: "REVENUE-HOOK-SECRET", accountId: northwind.id, appId: "100", appName: "Trailhead",
+                                         url: "https://hooks.relay.invalid/REVENUE-URL-SECRET", enabledAt: enabledAt)
+            ] },
+            googlePlayRevenue: { [contosoPlay] in [
+                GooglePlayRevenueHookEntry(hookId: "PLAY-HOOK-SECRET", accountId: contosoPlay.id, projectId: "contoso-cloud",
+                                           subscriptionId: "PLAY-SUBSCRIPTION-SECRET", apps: [GooglePlayRevenueHookApp(packageName: "com.contoso.app", name: "Contoso")],
+                                           categories: ["renewal": true], enabledAt: enabledAt, testReceived: true, lastTestAt: nil)
+            ] }
+        )
+        sut = makeSUT()
+
+        let built = try await sut.build(BackupSelection(sections: [.accounts, .push], accountIds: [northwind.id, contosoPlay.id]),
+                                        passwordProtected: false)
+        let push = try XCTUnwrap(built.payload.sections.push)
+
+        XCTAssertEqual(push.appStoreApps, [BackupPushAppDTO(accountId: northwind.id, appId: "100")], "Fabrikam is not selected")
+        XCTAssertEqual(push.appStoreRevenueApps, [BackupPushAppDTO(accountId: northwind.id, appId: "100")])
+        XCTAssertEqual(push.googlePlayRevenue, [BackupGooglePlayRevenueDTO(accountId: contosoPlay.id,
+                                                                           apps: [.init(packageName: "com.contoso.app", name: "Contoso")],
+                                                                           categories: ["renewal": true])])
+        let json = try XCTUnwrap(String(data: built.payload.encoded(), encoding: .utf8))
+        for secret in ["ASC-HOOK-SECRET", "WEBHOOK-ID-SECRET", "REVENUE-HOOK-SECRET", "REVENUE-URL-SECRET", "PLAY-HOOK-SECRET",
+                       "PLAY-SUBSCRIPTION-SECRET", "contoso-cloud", "AZURE-HOOK-SECRET", "0f1e2d3c-0000-4000-8000-000000000001"] {
+            XCTAssertFalse(json.contains(secret), "\(secret) stays on this device")
+        }
     }
 
     // MARK: - Authenticator and preferences
@@ -349,7 +389,45 @@ final class BackupSnapshotBuilderTests: XCTestCase {
         XCTAssertEqual(preferences.authenticatorHideCodes, true)
         XCTAssertNil(preferences.authenticatorGroupByLinkedAccount)
         XCTAssertEqual(preferences.networkAuditRetentionDays, 30)
-        XCTAssertEqual(preferences.onboardingProfile, "marketing")
+        XCTAssertNil(preferences.onboardingProfile, "the profile moved to the top of the payload")
+    }
+
+    // MARK: - Progress
+
+    func testTheBuildReportsEachSelectedStepWithItsCounts() async throws {
+        try await seedDevice()
+        var events: [BackupExportEvent] = []
+
+        _ = try await sut.build(BackupSelection(sections: [.accounts, .projects, .push]), passwordProtected: false) { events.append($0) }
+
+        let started: [BackupExportStep] = events.compactMap { event in
+            if case .started(let step) = event { return step }
+            return nil
+        }
+        XCTAssertEqual(started, [.accounts, .projects, .push])
+        XCTAssertTrue(events.contains(.finished(.push, count: 1, secondCount: 1)))
+        XCTAssertTrue(events.contains(.finished(.accounts, count: 4)), "the one without credentials is left out")
+    }
+
+    // MARK: - Profile
+
+    func testTheProfileAlwaysGoesWhateverTheSelection() async throws {
+        try await seedDevice()
+
+        let built = try await sut.build(BackupSelection(sections: [.projects]), passwordProtected: false)
+
+        XCTAssertNil(built.payload.sections.preferences, "Preferences unchecked")
+        XCTAssertEqual(built.payload.profile, "marketing")
+        XCTAssertEqual(built.payload.onboardingProfile, .marketing)
+    }
+
+    func testNoProfileOrAnUnknownOneIsNotWritten() async throws {
+        let none = try await sut.build(.everything, passwordProtected: false)
+        XCTAssertNil(none.payload.profile)
+
+        preferences.set("astronaut", forKey: OnboardingProfile.storageKey)
+        let unknown = try await sut.build(.everything, passwordProtected: false)
+        XCTAssertNil(unknown.payload.profile)
     }
 
     // MARK: - Leaks

@@ -64,6 +64,8 @@ struct BackupImportPreviewUiState {
     var dataRows: [BackupImportDataRow]
     /// Accounts of a store this build doesn't offer, left out unnamed.
     let hiddenAccountCount: Int
+    /// The file's onboarding profile: always imported, shown read-only.
+    var profile: OnboardingProfile? = nil
 
     var selectableAccounts: [BackupImportAccountRow] { accounts.filter(\.isSelectable) }
     var selectedAccountCount: Int { accounts.filter(\.isSelected).count }
@@ -95,7 +97,8 @@ final class BackupImportPreviewViewModel: BackupImportPreviewViewModelProtocol {
             isPasswordProtected: preview.isPasswordProtected,
             accounts: preview.accounts.map { BackupImportAccountRow(preview: $0, isSelected: !$0.isUnusable) },
             dataRows: preview.dataItems.map { BackupImportDataRow(item: $0, summary: Self.summary(of: $0, counts: counts), isSelected: true) },
-            hiddenAccountCount: preview.hiddenAccountCount
+            hiddenAccountCount: preview.hiddenAccountCount,
+            profile: preview.payload.onboardingProfile
         )
     }
 

@@ -35,12 +35,17 @@ struct BackupPayload: Codable, Equatable, Sendable {
     /// empty password first.
     let passwordProtected: Bool
     var sections: BackupSections
+    /// The `OnboardingProfile` raw value of the old device ("What do you
+    /// do?"). Outside the sections: it always travels when it was set,
+    /// whatever the selection, so the new device starts like the old one.
+    var profile: String?
 
     init(
         createdAt: Date,
         appVersion: String,
         passwordProtected: Bool,
         sections: BackupSections,
+        profile: String? = nil,
         schemaVersion: Int = BackupPayload.currentSchemaVersion
     ) {
         self.kind = Self.kindValue
@@ -49,6 +54,14 @@ struct BackupPayload: Codable, Equatable, Sendable {
         self.appVersion = appVersion
         self.passwordProtected = passwordProtected
         self.sections = sections
+        self.profile = profile
+    }
+
+    /// The profile of the file: the top-level field, else the one earlier
+    /// files kept in `preferences.onboardingProfile`. A raw value this
+    /// version doesn't know is ignored.
+    var onboardingProfile: OnboardingProfile? {
+        (profile ?? sections.preferences?.onboardingProfile).flatMap(OnboardingProfile.init(rawValue:))
     }
 
     /// The sections present in the file, in display order.

@@ -328,24 +328,40 @@ struct BackupPushDTO: Codable, Equatable, Sendable {
     var alertCategories: [String: Bool]?
     var googlePlayReleaseAlerts: [BackupGooglePlayReleaseAlertsDTO]
     /// The repositories whose CI runs were followed (repository + scope).
+    /// An Azure DevOps repository brings its project hook back with it
+    /// (`CIWebhookRegistrar.ensureAzureProjectSet`), so the project ids an
+    /// earlier file carried (`azureProjectIds`) are no longer written nor
+    /// read.
     var watchedRepositories: [BackupWatchedRepositoryDTO]
-    /// The Azure DevOps projects that had a project hook (project only).
-    var azureProjectIds: [String]
+    /// App Store Connect apps with alerts on (Settings › Push › App Store
+    /// Connect): account + app only, never the webhook id, URL or secret.
+    var appStoreApps: [BackupPushAppDTO]
+    /// App Store Connect apps with revenue alerts on (App Store Server
+    /// Notifications): account + app only, never the hook URL.
+    var appStoreRevenueApps: [BackupPushAppDTO]
+    /// Google Play accounts with revenue alerts on: the apps and categories,
+    /// never the Pub/Sub subscription nor the hook.
+    var googlePlayRevenue: [BackupGooglePlayRevenueDTO]
 
     private enum CodingKeys: String, CodingKey {
-        case alertCategories, googlePlayReleaseAlerts, watchedRepositories, azureProjectIds
+        case alertCategories, googlePlayReleaseAlerts, watchedRepositories
+        case appStoreApps, appStoreRevenueApps, googlePlayRevenue
     }
 
     init(
         alertCategories: [String: Bool]? = nil,
         googlePlayReleaseAlerts: [BackupGooglePlayReleaseAlertsDTO] = [],
         watchedRepositories: [BackupWatchedRepositoryDTO] = [],
-        azureProjectIds: [String] = []
+        appStoreApps: [BackupPushAppDTO] = [],
+        appStoreRevenueApps: [BackupPushAppDTO] = [],
+        googlePlayRevenue: [BackupGooglePlayRevenueDTO] = []
     ) {
         self.alertCategories = alertCategories
         self.googlePlayReleaseAlerts = googlePlayReleaseAlerts
         self.watchedRepositories = watchedRepositories
-        self.azureProjectIds = azureProjectIds
+        self.appStoreApps = appStoreApps
+        self.appStoreRevenueApps = appStoreRevenueApps
+        self.googlePlayRevenue = googlePlayRevenue
     }
 
     init(from decoder: Decoder) throws {
@@ -355,7 +371,34 @@ struct BackupPushDTO: Codable, Equatable, Sendable {
             .decodeIfPresent(BackupLossyList<BackupGooglePlayReleaseAlertsDTO>.self, forKey: .googlePlayReleaseAlerts)?.elements ?? []
         watchedRepositories = try container
             .decodeIfPresent(BackupLossyList<BackupWatchedRepositoryDTO>.self, forKey: .watchedRepositories)?.elements ?? []
-        azureProjectIds = try container.decodeIfPresent([String].self, forKey: .azureProjectIds) ?? []
+        appStoreApps = try container.decodeIfPresent(BackupLossyList<BackupPushAppDTO>.self, forKey: .appStoreApps)?.elements ?? []
+        appStoreRevenueApps = try container
+            .decodeIfPresent(BackupLossyList<BackupPushAppDTO>.self, forKey: .appStoreRevenueApps)?.elements ?? []
+        googlePlayRevenue = try container
+            .decodeIfPresent(BackupLossyList<BackupGooglePlayRevenueDTO>.self, forKey: .googlePlayRevenue)?.elements ?? []
+    }
+}
+
+/// An App Store Connect app with an alert or revenue hook on: which account,
+/// which app. The hook itself is device-bound and made again on import.
+struct BackupPushAppDTO: Codable, Equatable, Hashable, Sendable {
+    var accountId: String
+    /// The App Store Connect app id (`AppModel.id`).
+    var appId: String
+}
+
+/// A Google Play account with revenue alerts on.
+struct BackupGooglePlayRevenueDTO: Codable, Equatable, Sendable {
+    var accountId: String
+    var apps: [App]
+    /// Raw `GooglePlayRevenueCategory` values; a missing one takes its
+    /// default, an unknown one is ignored on import.
+    var categories: [String: Bool]
+
+    struct App: Codable, Equatable, Hashable, Sendable {
+        var packageName: String
+        /// The app's title when known, else empty.
+        var name: String
     }
 }
 
@@ -442,7 +485,8 @@ struct BackupPreferencesDTO: Codable, Equatable, Sendable {
     var authenticatorGroupByLinkedAccount: Bool?
     var networkAuditRetentionDays: Int?
     var networkAuditFullBodies: Bool?
-    /// `OnboardingProfile` raw value.
+    /// `OnboardingProfile` raw value. Read only (files made before the
+    /// profile moved to `BackupPayload.profile`); never written again.
     var onboardingProfile: String?
     var replyTemplates: [BackupReplyTemplateDTO]
 

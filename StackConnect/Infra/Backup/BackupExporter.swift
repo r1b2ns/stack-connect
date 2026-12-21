@@ -47,8 +47,14 @@ enum BackupExportError: Error, Equatable {
 @MainActor
 protocol BackupExporting {
     /// Builds the payload of `request.selection`, encrypts it and writes the
-    /// `.scbackup` file.
-    func export(_ request: BackupExportRequest) async throws -> BackupExportResult
+    /// `.scbackup` file, reporting each step (`BackupExportStep`).
+    func export(_ request: BackupExportRequest, progress: BackupExportProgressHandler?) async throws -> BackupExportResult
+}
+
+extension BackupExporting {
+    func export(_ request: BackupExportRequest) async throws -> BackupExportResult {
+        try await export(request, progress: nil)
+    }
 }
 
 // MARK: - Implementation
@@ -79,12 +85,12 @@ struct BackupExporter: BackupExporting {
         self.encrypt = encrypt
     }
 
-    func export(_ request: BackupExportRequest) async throws -> BackupExportResult {
+    func export(_ request: BackupExportRequest, progress: BackupExportProgressHandler?) async throws -> BackupExportResult {
         guard !request.selection.sections.isEmpty else { throw BackupExportError.nothingSelected }
 
         let snapshot: BackupSnapshot
         do {
-            snapshot = try await snapshotBuilder.build(request.selection, passwordProtected: request.isPasswordProtected)
+            snapshot = try await snapshotBuilder.build(request.selection, passwordProtected: request.isPasswordProtected, progress: progress)
         } catch {
             throw BackupExportError.readFailed
         }
@@ -95,6 +101,7 @@ struct BackupExporter: BackupExporting {
             throw BackupExportError.serializationFailed
         }
 
+        progress?(.started(.encrypting))
         // An unprotected backup is encrypted with an empty password (D1).
         let password = request.isPasswordProtected ? (request.password ?? "") : ""
         let encrypt = self.encrypt
@@ -108,6 +115,9 @@ struct BackupExporter: BackupExporting {
             throw BackupExportError.encryptionFailed
         }
 
+        progress?(.finished(.encrypting))
+
+        progress?(.started(.saving))
         let fileURL = directory.appendingPathComponent(BackupFileType.fileName(for: now()))
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -117,6 +127,7 @@ struct BackupExporter: BackupExporting {
             throw BackupExportError.writeFailed
         }
 
+        progress?(.finished(.saving, count: encrypted.count))
         Log.print.info("[Backup] Wrote a backup file (\(encrypted.count) bytes, password: \(request.isPasswordProtected, privacy: .public))")
         return BackupExportResult(fileURL: fileURL, summary: snapshot.summary, byteCount: encrypted.count)
     }
@@ -136,7 +147,8 @@ extension BackupExporter {
             preferences: UserDefaultsStorable(),
             collapseStore: AccountGroupCollapseStore(defaults: UserDefaultsStorable.sharedDefaults),
             iconStore: StackProjectIconFileStore.shared,
-            authenticatorStore: AuthenticatorStore.shared
+            authenticatorStore: AuthenticatorStore.shared,
+            pushHooks: .live
         ))
         #if DEBUG
         if FakeBackupScenario.current == .writeFailure {

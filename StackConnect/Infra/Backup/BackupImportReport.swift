@@ -62,6 +62,9 @@ struct BackupImportReport: Equatable {
     /// The projects written (new or replaced), for the onboarding's "Your
     /// projects are back".
     var importedProjectIds: [UUID] = []
+    /// Push settings were queued for `BackupPushReconnector` (hooks or alert
+    /// categories to send): the result screen shows where they stand.
+    var hasPendingPush = false
     /// The onboarding profile the file set (`onboarding.profile`), if any.
     var restoredProfile: String?
     /// The file turned the app lock on here (the onboarding skips its step).

@@ -21,6 +21,16 @@ import Foundation
 ///   first sync: "Needs attention" with Reconnect (or "check it in
 ///   Settings › Accounts" for a key file).
 ///
+/// `-StackFakeBackupPush on|sync|permission|subscription|service`
+/// (`FakeBackupPushState`): every import result says the backup brought push
+/// settings and the reconnector answers that state ("Alerts come back when
+/// your subscription is active"…). Nothing reaches the push service.
+///
+/// `-StackFakeBackupStepPause <seconds>` (`FakeBackupStepPause`): each
+/// finished step (and account) of the export and import progress screens
+/// stays that long, so the screens can be watched (with `itemFailure`: a
+/// failing account).
+///
 /// `-StackFakeBackupIncoming plain|protected` (`FakeBackupIncomingFile`):
 /// at launch, exports the fake data to a backup (`protected`: password
 /// `Northwind-Backup-2026`) and opens it as if it came from Files, so the
@@ -163,13 +173,13 @@ final class FakeBackupExporter: BackupExporting {
         self.base = base
     }
 
-    func export(_ request: BackupExportRequest) async throws -> BackupExportResult {
+    func export(_ request: BackupExportRequest, progress: BackupExportProgressHandler?) async throws -> BackupExportResult {
         if !Self.hasFailed {
             Self.hasFailed = true
             Log.print.notice("[FakeData] Backup export: scripted write failure")
             throw BackupExportError.writeFailed
         }
-        return try await base.export(request)
+        return try await base.export(request, progress: progress)
     }
 }
 
@@ -206,8 +216,9 @@ final class FakeBackupRestorer: BackupRestoring {
         self.base = base
     }
 
-    func restore(_ preview: BackupPreview, selection: BackupImportSelection) async -> BackupImportReport {
-        guard !Self.hasFailed else { return await base.restore(preview, selection: selection) }
+    func restore(_ preview: BackupPreview, selection: BackupImportSelection,
+                 progress: BackupRestoreProgressHandler?) async -> BackupImportReport {
+        guard !Self.hasFailed else { return await base.restore(preview, selection: selection, progress: progress) }
         Self.hasFailed = true
         Log.print.notice("[FakeData] Backup import: scripted storage failure, nothing written")
         var report = BackupImportReport()
@@ -287,5 +298,91 @@ struct FakeBackupSyncChecker: BackupImportSyncChecking {
         }
         return failed
     }
+}
+
+// MARK: - Push
+
+/// `-StackFakeBackupPush <state>`: the push state of the import result.
+enum FakeBackupPushState: String, CaseIterable, Sendable {
+    case on
+    case sync
+    case permission
+    case subscription
+    case service
+
+    static let argumentKey = "StackFakeBackupPush"
+
+    /// `nil` outside the fake data mode or without (or with an unknown)
+    /// argument.
+    static let current: FakeBackupPushState? = {
+        guard FakeDataMode.current.isEnabled else { return nil }
+        let arguments = ProcessInfo.processInfo.arguments
+        var raw: String?
+        for (index, argument) in arguments.enumerated() where argument == "-\(argumentKey)" {
+            let next = arguments.index(after: index)
+            if next < arguments.endIndex { raw = arguments[next].lowercased() }
+        }
+        return raw.flatMap(FakeBackupPushState.init(rawValue:))
+    }()
+
+    var outcome: BackupPushReconnectOutcome {
+        switch self {
+        case .on:           return .reconnected(remaining: 0)
+        case .sync:         return .reconnected(remaining: 2)
+        case .permission:   return .waitingForIdentity
+        case .subscription: return .waitingForSubscription
+        case .service:      return .waitingForService
+        }
+    }
+}
+
+/// Answers `FakeBackupPushState.current`; stores nothing.
+@MainActor
+final class FakeBackupPushReconnector: BackupPushReconnecting {
+    private let state: FakeBackupPushState
+
+    init(state: FakeBackupPushState) {
+        self.state = state
+    }
+
+    func save(_ pending: BackupPendingPush) async {}
+
+    func reconnect() async -> BackupPushReconnectOutcome {
+        Log.print.notice("[FakeData] Backup push: scripted \(self.state.rawValue, privacy: .public)")
+        return state.outcome
+    }
+}
+
+/// With `FakeBackupPushState`: every report says push settings were queued.
+@MainActor
+struct FakeBackupPushRestorer: BackupRestoring {
+    let base: BackupRestoring
+
+    func restore(_ preview: BackupPreview, selection: BackupImportSelection,
+                 progress: BackupRestoreProgressHandler?) async -> BackupImportReport {
+        var report = await base.restore(preview, selection: selection, progress: progress)
+        if !report.stoppedWithoutChanges { report.hasPendingPush = true }
+        return report
+    }
+}
+
+// MARK: - Progress pacing
+
+/// `-StackFakeBackupStepPause <seconds>`.
+enum FakeBackupStepPause {
+    static let argumentKey = "StackFakeBackupStepPause"
+
+    /// `nil` outside the fake data mode or without a valid argument.
+    static let current: TimeInterval? = {
+        guard FakeDataMode.current.isEnabled else { return nil }
+        let arguments = ProcessInfo.processInfo.arguments
+        var raw: String?
+        for (index, argument) in arguments.enumerated() where argument == "-\(argumentKey)" {
+            let next = arguments.index(after: index)
+            if next < arguments.endIndex { raw = arguments[next] }
+        }
+        guard let raw, let seconds = TimeInterval(raw), seconds >= 0 else { return nil }
+        return min(seconds, 10)
+    }()
 }
 #endif

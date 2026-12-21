@@ -9,7 +9,14 @@ protocol BackupRestoring {
     /// accounts → code repositories → projects → annotations → home → push
     /// → authenticator → preferences. Never deletes what the file doesn't
     /// hold (D6); never throws: every item gets its outcome in the report.
-    func restore(_ preview: BackupPreview, selection: BackupImportSelection) async -> BackupImportReport
+    func restore(_ preview: BackupPreview, selection: BackupImportSelection,
+                 progress: BackupRestoreProgressHandler?) async -> BackupImportReport
+}
+
+extension BackupRestoring {
+    func restore(_ preview: BackupPreview, selection: BackupImportSelection) async -> BackupImportReport {
+        await restore(preview, selection: selection, progress: nil)
+    }
 }
 
 // MARK: - Implementation
@@ -49,6 +56,8 @@ struct BackupRestorer: BackupRestoring {
     private let pendingAppFlags: BackupPendingAppFlagsStoring
     private let pushReconnector: BackupPushReconnecting
     private let restoredAccounts: BackupRestoredAccountsStoring
+    /// Gets the restored profile, like the onboarding's choice does.
+    private let userProperties: AnalyticsUserPropertySetting?
     private let postAccountsChange: () -> Void
 
     init(
@@ -63,6 +72,7 @@ struct BackupRestorer: BackupRestoring {
         pendingAppFlags: BackupPendingAppFlagsStoring,
         pushReconnector: BackupPushReconnecting,
         restoredAccounts: BackupRestoredAccountsStoring,
+        userProperties: AnalyticsUserPropertySetting? = nil,
         postAccountsChange: @escaping () -> Void = { AccountsChange.post() }
     ) {
         self.storage = storage
@@ -76,14 +86,16 @@ struct BackupRestorer: BackupRestoring {
         self.pendingAppFlags = pendingAppFlags
         self.pushReconnector = pushReconnector
         self.restoredAccounts = restoredAccounts
+        self.userProperties = userProperties
         self.postAccountsChange = postAccountsChange
     }
 
-    func restore(_ preview: BackupPreview, selection: BackupImportSelection) async -> BackupImportReport {
+    func restore(_ preview: BackupPreview, selection: BackupImportSelection,
+                 progress: BackupRestoreProgressHandler?) async -> BackupImportReport {
         var run = Run()
         let sections = preview.payload.sections
 
-        await restoreAccounts(preview, selection: selection, run: &run)
+        await restoreAccounts(preview, selection: selection, run: &run, progress: progress)
         let wants = selection.dataItems
         let present = Set(preview.dataItems)
 
@@ -98,27 +110,48 @@ struct BackupRestorer: BackupRestoring {
             return run.report
         }
 
+        // The profile travels with every backup that has one, whatever the
+        // selection: the new device starts like the old one.
+        restoreProfile(preview.payload.onboardingProfile, run: &run)
+
         if wants.contains(.favorites), present.contains(.favorites) {
+            progress?(.started(.favorites))
             // Code repositories first (they are account data), then the rest
             // of the marks with the annotations below.
             let repositories = await restoreCodeRepositories(sections.codeRepositories ?? [], run: &run)
             let annotations = await restoreAnnotations(sections.annotations, run: &run)
             run.section(.favorites, repositories && annotations)
+            progress?(.finished(.favorites, succeeded: repositories && annotations))
         }
         if wants.contains(.projects), present.contains(.projects), let projects = sections.projects {
-            run.section(.projects, await restoreProjects(projects, run: &run))
+            progress?(.started(.projects))
+            let succeeded = await restoreProjects(projects, run: &run)
+            run.section(.projects, succeeded)
+            progress?(.finished(.projects, succeeded: succeeded))
         }
         if wants.contains(.home), present.contains(.home), let home = sections.home {
-            run.section(.home, await restoreHome(home, run: &run))
+            progress?(.started(.home))
+            let succeeded = await restoreHome(home, run: &run)
+            run.section(.home, succeeded)
+            progress?(.finished(.home, succeeded: succeeded))
         }
         if wants.contains(.push), present.contains(.push), let push = sections.push {
-            run.section(.push, await restorePush(push, run: &run))
+            progress?(.started(.push))
+            let succeeded = await restorePush(push, run: &run)
+            run.section(.push, succeeded)
+            progress?(.finished(.push, succeeded: succeeded))
         }
         if wants.contains(.authenticator), present.contains(.authenticator), let codes = sections.authenticator {
-            run.section(.authenticator, restoreAuthenticator(codes, run: &run))
+            progress?(.started(.authenticator))
+            let succeeded = restoreAuthenticator(codes, run: &run)
+            run.section(.authenticator, succeeded)
+            progress?(.finished(.authenticator, succeeded: succeeded))
         }
         if wants.contains(.preferences), present.contains(.preferences), let preferences = sections.preferences {
-            run.section(.preferences, await restorePreferences(preferences, run: &run))
+            progress?(.started(.preferences))
+            let succeeded = await restorePreferences(preferences, run: &run)
+            run.section(.preferences, succeeded)
+            progress?(.finished(.preferences, succeeded: succeeded))
         }
 
         // Display order of the rows, whatever the write order.
@@ -127,10 +160,8 @@ struct BackupRestorer: BackupRestoring {
         }
         run.report.stoppedWithoutChanges = run.writes == 0 && run.report.failedCount > 0 && run.storageFailures > 0
         if run.accountsWritten { postAccountsChange() }
-        if run.writes > 0 {
-            // Sends the push settings when this device can already.
-            Task { await pushReconnector.reconnect() }
-        }
+        // The pending push settings are sent by the result screen
+        // (`BackupImportResultViewModel`), which shows what happened.
         let report = run.report
         Log.print.info("[Backup] Restore finished: \(report.importedCount, privacy: .public) of \(report.totalCount, privacy: .public) imported, \(report.failedCount, privacy: .public) failed")
         return report
@@ -161,8 +192,14 @@ struct BackupRestorer: BackupRestoring {
 
     // MARK: - Accounts
 
-    private func restoreAccounts(_ preview: BackupPreview, selection: BackupImportSelection, run: inout Run) async {
+    private func restoreAccounts(_ preview: BackupPreview, selection: BackupImportSelection, run: inout Run,
+                                 progress: BackupRestoreProgressHandler?) async {
+        // What is on this iPhone already.
+        progress?(.started(.preparing))
         var stored = (try? await storage.fetchAll(AccountModel.self)) ?? []
+        progress?(.finished(.preparing, succeeded: true))
+        let selected = preview.accounts.filter { selection.accountIds.contains($0.id) }
+        if !selected.isEmpty { progress?(.started(.accounts)) }
 
         // An account already here that is skipped or left unselected: the
         // file's data that points at it goes to the local one.
@@ -170,14 +207,15 @@ struct BackupRestorer: BackupRestoring {
             if let existing = account.existingAccount { run.idMap[account.id] = existing.id }
         }
 
-        for account in preview.accounts where selection.accountIds.contains(account.id) {
+        for account in selected {
+            progress?(.accountStarted(fileId: account.id))
             let choice: BackupConflictChoice? = account.existingAccount != nil ? selection.choice(for: account.id) : nil
             let result = await restoreAccount(account, choice: choice, stored: stored, run: &run)
             if let saved = result.account, result.outcome == .imported {
                 stored.removeAll { $0.id == saved.id }
                 stored.append(saved)
             }
-            run.report.accounts.append(BackupImportedAccount(
+            let imported = BackupImportedAccount(
                 fileId: account.id,
                 name: result.account?.name ?? account.account.name,
                 provider: account.account.providerType,
@@ -185,9 +223,17 @@ struct BackupRestorer: BackupRestoring {
                 account: result.account,
                 needsSignIn: account.needsSignIn,
                 choice: choice
-            ))
+            )
+            run.report.accounts.append(imported)
+            progress?(.accountFinished(imported))
         }
         run.localAccountIds = Set(stored.map(\.id))
+        if !selected.isEmpty {
+            // A failing account never stops the import: the step ends with a
+            // warning.
+            let failed = run.report.accounts.contains { if case .failed = $0.outcome { return true } else { return false } }
+            progress?(.finished(.accounts, succeeded: !failed))
+        }
     }
 
     private func restoreAccount(
@@ -576,12 +622,37 @@ struct BackupRestorer: BackupRestoring {
             mapped.accountId = accountId
             watched.append(mapped)
         }
-        let pending = BackupPendingPush(alertCategories: push.alertCategories, watchedRepositories: watched)
+        // Store hooks (App Store Connect alerts and revenue, Google Play
+        // revenue): their account must be on this device; the reconnector
+        // keeps only accounts created with their own key.
+        let appStoreApps = remapApps(push.appStoreApps, run: run)
+        let revenueApps = remapApps(push.appStoreRevenueApps, run: run)
+        let playRevenue = push.googlePlayRevenue.compactMap { revenue -> BackupGooglePlayRevenueDTO? in
+            guard let accountId = run.map(revenue.accountId), run.localAccountIds.contains(accountId) else { return nil }
+            var mapped = revenue
+            mapped.accountId = accountId
+            return mapped
+        }
+        let pending = BackupPendingPush(
+            alertCategories: push.alertCategories,
+            watchedRepositories: watched,
+            appStoreApps: appStoreApps,
+            appStoreRevenueApps: revenueApps,
+            googlePlayRevenue: playRevenue
+        )
         if !pending.isEmpty {
             await pushReconnector.save(pending)
+            run.report.hasPendingPush = true
             run.writes += 1
         }
         return succeeded
+    }
+
+    private func remapApps(_ apps: [BackupPushAppDTO], run: Run) -> [BackupPushAppDTO] {
+        apps.compactMap { app in
+            guard let accountId = run.map(app.accountId), run.localAccountIds.contains(accountId) else { return nil }
+            return BackupPushAppDTO(accountId: accountId, appId: app.appId)
+        }
     }
 
     // MARK: - Authenticator
@@ -613,6 +684,17 @@ struct BackupRestorer: BackupRestoring {
         }
     }
 
+    // MARK: - Profile
+
+    /// Writes the profile and its analytics user property. Not an item of
+    /// the report (never counted, never "failed").
+    private func restoreProfile(_ profile: OnboardingProfile?, run: inout Run) {
+        guard let profile else { return }
+        preferences.set(profile.rawValue, forKey: OnboardingProfile.storageKey)
+        userProperties?.setUserProperties([.userProfile: profile.rawValue])
+        run.report.restoredProfile = profile.rawValue
+    }
+
     // MARK: - Preferences
 
     private func restorePreferences(_ section: BackupPreferencesDTO, run: inout Run) async -> Bool {
@@ -632,10 +714,6 @@ struct BackupRestorer: BackupRestoring {
         if let value = section.authenticatorGroupByLinkedAccount { preferences.set(value, forKey: AuthenticatorPreferences.Key.groupByLinkedAccount) }
         if let value = section.networkAuditRetentionDays { preferences.set(value, forKey: NetworkAuditSettings.Key.retention) }
         if let value = section.networkAuditFullBodies { preferences.set(value, forKey: NetworkAuditSettings.Key.fullBodies) }
-        if let value = section.onboardingProfile {
-            preferences.set(value, forKey: OnboardingProfile.storageKey)
-            run.report.restoredProfile = value
-        }
         run.writes += 1
 
         var succeeded = true
@@ -727,12 +805,16 @@ extension BackupRestorer {
             deviceAuthentication: AppLockController.shared.authenticator,
             analytics: AnalyticsService.shared,
             pendingAppFlags: BackupPendingAppFlagsStore(storage: storage),
-            pushReconnector: BackupPushReconnector.shared,
-            restoredAccounts: BackupRestoredAccountsStore()
+            pushReconnector: BackupPushReconnector.live,
+            restoredAccounts: BackupRestoredAccountsStore(),
+            userProperties: AnalyticsService.shared
         )
         #if DEBUG
         if FakeBackupScenario.current == .restoreFailure {
             return FakeBackupRestorer(base: restorer)
+        }
+        if FakeBackupPushState.current != nil {
+            return FakeBackupPushRestorer(base: restorer)
         }
         #endif
         return restorer

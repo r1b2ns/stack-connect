@@ -191,6 +191,14 @@ struct BackupImportPreviewView<ViewModel: BackupImportPreviewViewModelProtocol>:
                 }
                 .accessibilityIdentifier("backup.import.preview.data.\(row.item.rawValue)")
             }
+            if let profile = viewModel.uiState.profile {
+                BackupProfileRow(
+                    profile: profile,
+                    subtitle: String(localized: "backup.import.preview.profile.summary", defaultValue: "Always imported",
+                                     comment: "Backup import preview: caption of the read-only profile line; the profile is imported whatever is selected.")
+                )
+                .accessibilityIdentifier("backup.import.preview.profile")
+            }
         } header: {
             Text(String(localized: "backup.export.data.header", defaultValue: "Data and Settings", comment: "Backup export: header of the data sections list."))
         } footer: {
