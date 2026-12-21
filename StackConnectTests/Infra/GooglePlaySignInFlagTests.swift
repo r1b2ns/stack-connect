@@ -61,11 +61,8 @@ final class GooglePlaySignInFlagTests: XCTestCase {
     func testFlagDefinition() {
         XCTAssertEqual(FeatureFlag.googlePlaySignIn.rawValue, "featureFlag.googlePlaySignIn")
         XCTAssertEqual(FeatureFlag.googlePlaySignIn.remoteConfigKey, remoteKey)
-        #if DEBUG
+        // ON in every build (Debug and Release); Remote Config `false` is the kill switch.
         XCTAssertTrue(FeatureFlag.googlePlaySignIn.defaultValue)
-        #else
-        XCTAssertFalse(FeatureFlag.googlePlaySignIn.defaultValue)
-        #endif
     }
 
     // MARK: - Precedence (stored > Remote Config > session default > compiled default)
@@ -86,7 +83,7 @@ final class GooglePlaySignInFlagTests: XCTestCase {
     }
 
     func testRemoteFalseTurnsTheFlagOff() {
-        // In Debug the compiled default is ON: remote `false` still hides it.
+        // The compiled default is ON in every build: remote `false` still hides it.
         XCTAssertFalse(flags(remote: [remoteKey: false]).isEnabled(.googlePlaySignIn))
     }
 

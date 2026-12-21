@@ -449,10 +449,10 @@ final class NetworkAuditViewModelTests: XCTestCase {
     }
 
     /// Ships in 2.5.0: ON regardless of build configuration (no `#if DEBUG`
-    /// branch), and local only.
+    /// branch), with a Remote Config kill switch.
     func testNetworkAuditFlagDefaultsOnInEveryBuild() {
         XCTAssertTrue(FeatureFlag.networkAudit.defaultValue)
-        XCTAssertNil(FeatureFlag.networkAudit.remoteConfigKey)
+        XCTAssertEqual(FeatureFlag.networkAudit.remoteConfigKey, "network_audit_enabled")
 
         let suite = "NetworkAuditFlagDefault.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!

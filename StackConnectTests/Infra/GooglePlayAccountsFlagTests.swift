@@ -34,8 +34,8 @@ final class GooglePlayAccountsFlagTests: XCTestCase {
         XCTAssertEqual(FeatureFlag.googlePlayAccounts.rawValue, "featureFlag.googlePlayAccounts")
         XCTAssertFalse(FeatureFlag.googlePlayAccounts.defaultValue)
         XCTAssertEqual(FeatureFlag.googlePlayAccounts.remoteConfigKey, remoteKey)
-        XCTAssertNil(FeatureFlag.googlePlayReleaseWrites.remoteConfigKey)
-        XCTAssertNil(FeatureFlag.useRustCoreDebugLogging.remoteConfigKey)
+        XCTAssertEqual(FeatureFlag.googlePlayReleaseWrites.remoteConfigKey, "google_play_release_writes_enabled")
+        XCTAssertEqual(FeatureFlag.useRustCoreDebugLogging.remoteConfigKey, "rust_core_debug_logging_enabled")
     }
 
     // MARK: - Precedence
@@ -67,7 +67,9 @@ final class GooglePlayAccountsFlagTests: XCTestCase {
         XCTAssertFalse(flags(remote: ["something_else": true]).isEnabled(.googlePlayAccounts))
     }
 
-    func testRemoteValuesNeverAffectLocalOnlyFlags() {
+    func testRemoteValueOfAnotherFlagNeverAffectsTheOthers() {
+        // Only a flag's own `remoteConfigKey` counts: neither another flag's
+        // key nor the `UserDefaults` key (rawValue) reaches it.
         let flags = flags(remote: [remoteKey: true, FeatureFlag.googlePlayReleaseWrites.rawValue: true])
         XCTAssertFalse(flags.isEnabled(.googlePlayReleaseWrites))
         XCTAssertFalse(flags.isEnabled(.useRustCoreDebugLogging))

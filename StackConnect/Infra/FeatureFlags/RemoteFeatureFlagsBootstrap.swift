@@ -33,10 +33,13 @@ struct RemoteFeatureValueSnapshot: RemoteFeatureValueProviding, Equatable {
 /// Remote Config is configuration, not tracking: it runs whatever the
 /// analytics opt-out says and never turns Analytics collection on (that stays
 /// `AnalyticsService`'s job). Without Firebase (no `GoogleService-Info.plist`,
-/// unit-test host, fake data mode) nothing is installed and every remote flag
-/// keeps its compiled-in default (OFF for `googlePlayAccounts`, ON for the
-/// `accountConnectionGuide` kill switch, ON in Debug / OFF in Release for
-/// `appleIdSignIn`, `googlePlaySignIn` and `googleSensitiveScopes`).
+/// unit-test host, fake data mode) nothing is installed and every flag keeps
+/// its session default or compiled-in default (`FeatureFlag.defaultValue`).
+///
+/// Every flag has a `remoteConfigKey` (project rule), so every flag is read
+/// here. Flags read before this runs (`networkAudit`'s capture, installed in
+/// `StackConnectApp.init` ahead of Firebase) only see the remote value at
+/// their later reads.
 @MainActor
 enum RemoteFeatureFlagsBootstrap {
 

@@ -452,6 +452,21 @@ final class NetworkAuditCoreSinkTests: XCTestCase {
         XCTAssertNil(NetworkAuditCoreSinkFactory.make(featureFlags: off, recorder: recorder))
     }
 
+    /// Remote Config `network_audit_enabled = false` stops core calls from
+    /// being recorded even with the recorder installed at launch.
+    func testRemoteFalseRemovesTheSinkWhileTheRecorderIsInstalled() {
+        let suite = "NetworkAuditCoreSinkTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let remote = StubRemoteFeatureValues(values: ["network_audit_enabled": false])
+
+        XCTAssertNil(NetworkAuditCoreSinkFactory.make(featureFlags: FeatureFlags(defaults: defaults, remoteValues: remote), recorder: recorder))
+
+        defaults.set(true, forKey: FeatureFlag.networkAudit.rawValue)
+        XCTAssertNotNil(NetworkAuditCoreSinkFactory.make(featureFlags: FeatureFlags(defaults: defaults, remoteValues: remote), recorder: recorder),
+                        "A stored YES (launch argument) wins over Remote Config")
+    }
+
     func testNoSinkWithoutAnInstalledRecorder() {
         let (on, defaults, suite) = flags(networkAudit: true)
         defer { defaults.removePersistentDomain(forName: suite) }

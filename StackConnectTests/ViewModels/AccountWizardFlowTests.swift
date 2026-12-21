@@ -2,8 +2,9 @@ import XCTest
 @testable import StackConnect
 
 /// The wizard's config and step engine (plan `unified-accounts.md` §3.1 and
-/// §3.2): one test per row of the parameters table, in Debug (sign-in flags
-/// ON) and Release (OFF), plus reconnecting.
+/// §3.2): one test per row of the parameters table, with the sign-in flags
+/// ON ("debug") and OFF ("release", as when they are turned off, e.g. Apple ID
+/// sign-in in Release or Google sign-in by its kill switch), plus reconnecting.
 @MainActor
 final class AccountWizardFlowTests: XCTestCase {
 
@@ -15,7 +16,8 @@ final class AccountWizardFlowTests: XCTestCase {
         try await super.tearDown()
     }
 
-    /// Debug: both sign-in flags ON. Release: both OFF (their Release default).
+    /// `signIn` sets both sign-in flags (`appleIdSignIn`, `googleSignIn`) explicitly,
+    /// independent of their compiled-in defaults.
     private func flags(signIn: Bool, googlePlay: Bool = true, guide: Bool = true) -> FeatureFlags {
         let suite = "AccountWizardFlowTests.\(UUID().uuidString)"
         suites.append(suite)

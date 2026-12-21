@@ -83,12 +83,10 @@ final class AddAccountGoogleSignInViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.credentialMode, .keyFile, "can't be entered while the flag is off")
     }
 
-    func testFlagDefaultsOnInDebugBuilds() {
-        #if DEBUG
+    /// ON in every build (Debug and Release), with a Remote Config kill switch.
+    func testFlagDefaultsOnInEveryBuild() {
         XCTAssertTrue(FeatureFlag.googleSignIn.defaultValue)
-        #else
-        XCTAssertFalse(FeatureFlag.googleSignIn.defaultValue)
-        #endif
+        XCTAssertEqual(FeatureFlag.googleSignIn.remoteConfigKey, "google_sign_in_enabled")
     }
 
     func testNotOfferedForAppStoreConnectOrAnUnconfiguredBuild() {

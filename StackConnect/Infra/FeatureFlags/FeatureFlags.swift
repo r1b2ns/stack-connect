@@ -19,6 +19,15 @@ enum FeatureFlag: String, CaseIterable {
     /// diagnosing the Rust-core ASC integration during development; it has no
     /// behavioural effect on the app and zero overhead when OFF. Toggle at launch
     /// via the launch argument `-featureFlag.useRustCoreDebugLogging YES`.
+    ///
+    /// Remote: resolved from Firebase Remote Config parameter
+    /// `rust_core_debug_logging_enabled` (see `remoteConfigKey`), read at each
+    /// Rust core connection, so a published change applies to the next
+    /// connection. Limitation: the trace prints requests and responses whole
+    /// and unredacted (tokens included) to the device console, in Release too,
+    /// so keep the parameter `false` or behind the "Debug builds" condition.
+    /// The DEBUG payload dump of `AccountCrypto.decrypt` follows the same
+    /// value. A stored value (the launch argument) wins over it.
     /// Default: OFF.
     case useRustCoreDebugLogging = "featureFlag.useRustCoreDebugLogging"
 
@@ -28,6 +37,13 @@ enum FeatureFlag: String, CaseIterable {
     /// / Promote sheet ("+" on the app detail and on a track). Read-only release
     /// status and detail are not gated. A wrong tap changes production for real
     /// users, so writes stay OFF until validated against a real account.
+    /// Remote: resolved from Firebase Remote Config parameter
+    /// `google_play_release_writes_enabled` (see `remoteConfigKey`), read each
+    /// time a release screen resolves its write access, so screens built
+    /// after a change use the new value. A stored value (e.g. the launch
+    /// argument) wins over it, and the remote value wins over the fake data
+    /// mode's session default (Firebase is not configured in that mode, so in
+    /// practice the session default applies there).
     /// Default: OFF; ON while the DEBUG fake data mode runs (in memory only,
     /// see `FeatureFlags.sessionDefaults`). Toggle at launch with
     /// `-featureFlag.googlePlayReleaseWrites YES`.
@@ -63,9 +79,15 @@ enum FeatureFlag: String, CaseIterable {
     /// Play additionally needs `googlePlaySignIn` (single policy:
     /// `FeatureFlags.isGoogleSignInOffered(for:isConfigured:)`). Accounts
     /// already added with Google keep working whatever the flag says.
-    /// Default: ON in Debug builds, OFF in Release until the sign-in is
-    /// verified on device. Toggle at launch with
-    /// `-featureFlag.googleSignIn YES` / `NO`.
+    /// Remote: a kill switch, resolved from Firebase Remote Config parameter
+    /// `google_sign_in_enabled` (see `remoteConfigKey`), live — `false` hides
+    /// Google sign-in for Google Play and Firebase in the running app (an Add
+    /// Account screen already open updates its methods in place). A stored
+    /// value (the launch argument) wins over it. Without Firebase the
+    /// compiled-in default applies.
+    /// Default: ON in every build (Debug and Release) now that Google has
+    /// verified the app's OAuth brand.
+    /// Toggle at launch with `-featureFlag.googleSignIn YES` / `NO`.
     case googleSignIn = "featureFlag.googleSignIn"
 
     /// Gates "Sign in with Google" for Google Play only, on top of
@@ -82,17 +104,16 @@ enum FeatureFlag: String, CaseIterable {
     /// `appleIdSignIn`). The reconnect wizard never offers Google sign-in to
     /// an account that was not already a Google sign-in account.
     ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// Remote: a kill switch, resolved from Firebase Remote Config parameter
     /// `google_play_sign_in_enabled` (see `remoteConfigKey`), live — a
     /// published change applies to the running app; an Add Account screen
-    /// already open updates its methods in place. In Release Google
-    /// Play offers only the service account key until Remote Config sends
-    /// `true`; `false` hides Google sign-in for Google Play again (Debug
-    /// included). A stored value (e.g. the launch argument
+    /// already open updates its methods in place. `false` hides Google
+    /// sign-in for Google Play (Debug and Release), leaving only the service
+    /// account key. A stored value (e.g. the launch argument
     /// `-featureFlag.googlePlaySignIn YES` / `NO`) wins over it. Without
     /// Firebase (no `GoogleService-Info.plist`, unit-test host, fake data
     /// mode) the compiled-in default applies.
-    /// Default: ON in Debug builds, OFF in Release.
+    /// Default: ON in every build (Debug and Release).
     case googlePlaySignIn = "featureFlag.googlePlaySignIn"
 
     /// Gates asking Google for the two SENSITIVE OAuth scopes
@@ -162,10 +183,20 @@ enum FeatureFlag: String, CaseIterable {
     /// installed, every core call gets `auditSink: nil` and nothing is
     /// recorded; an existing log stays on disk untouched (and is purged by
     /// retention once the flag is ON again). Ships in 2.5.0, so it defaults ON
-    /// in every build (Debug and Release). Still local only (no Remote Config):
-    /// the launch argument `-featureFlag.networkAudit NO` turns it off. Whatever
-    /// the flag says, nothing is recorded in a unit-test host or in the DEBUG
-    /// fake data mode (guards of `NetworkAuditBootstrap.install`).
+    /// in every build (Debug and Release). Whatever the flag says, nothing is
+    /// recorded in a unit-test host or in the DEBUG fake data mode (guards of
+    /// `NetworkAuditBootstrap.install`).
+    ///
+    /// Remote: a kill switch, resolved from Firebase Remote Config parameter
+    /// `network_audit_enabled` (see `remoteConfigKey`). Limitation: the
+    /// URLSession capture is installed once in `StackConnectApp.init`, BEFORE
+    /// Firebase and Remote Config, so the remote value never decides whether
+    /// it is installed (only a stored value / launch argument or the
+    /// compiled-in default does). The remote value still drives every later
+    /// read: the Settings row, the connection guide's audit footnote, the deep
+    /// link and the core audit sink (`false` stops core calls from being
+    /// recorded; `true` cannot start a capture that was not installed).
+    /// A stored value (the launch argument) wins over it.
     /// Default: ON in every build. Toggle at launch with
     /// `-featureFlag.networkAudit YES` / `NO`.
     case networkAudit = "featureFlag.networkAudit"
@@ -226,27 +257,29 @@ enum FeatureFlag: String, CaseIterable {
 
     /// The compiled-in default used when no value is stored in `UserDefaults`.
     /// New flags ship OFF by default — the safe, fully-reversible value —
-    /// except kill switches (`accountConnectionGuide`), which ship ON so the
-    /// feature App Review sees is the one users get, and shipped local
-    /// features (`networkAudit`), ON in every build.
+    /// except kill switches (`accountConnectionGuide`, `googlePlaySignIn`),
+    /// which ship ON so the feature App Review sees is the one users get, and
+    /// shipped features (`networkAudit`, `googleSignIn`), ON in every build.
     var defaultValue: Bool {
         switch self {
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .codeFeed,
              .supportSheets, .fullBackup:
             return false
-        case .googleSignIn, .googlePlaySignIn, .googleSensitiveScopes, .appleIdSignIn:
+        case .googleSensitiveScopes, .appleIdSignIn:
             #if DEBUG
             return true
             #else
             return false
             #endif
-        case .accountConnectionGuide, .networkAudit:
+        case .accountConnectionGuide, .networkAudit, .googleSignIn, .googlePlaySignIn:
             return true
         }
     }
 
-    /// The Firebase Remote Config parameter (Bool) that drives this flag, or
-    /// `nil` for a local-only flag.
+    /// The Firebase Remote Config parameter (Bool) that drives this flag.
+    /// Project rule: every flag has one, and the parameter is created in
+    /// Firebase in the same task as the flag. Optional only so a future flag
+    /// that truly cannot be driven remotely can opt out (explain why).
     var remoteConfigKey: String? {
         switch self {
         case .googlePlayAccounts:
@@ -267,8 +300,14 @@ enum FeatureFlag: String, CaseIterable {
             return "support_sheets_enabled"
         case .fullBackup:
             return "full_backup_enabled"
-        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
-            return nil
+        case .useRustCoreDebugLogging:
+            return "rust_core_debug_logging_enabled"
+        case .googlePlayReleaseWrites:
+            return "google_play_release_writes_enabled"
+        case .googleSignIn:
+            return "google_sign_in_enabled"
+        case .networkAudit:
+            return "network_audit_enabled"
         }
     }
 }
