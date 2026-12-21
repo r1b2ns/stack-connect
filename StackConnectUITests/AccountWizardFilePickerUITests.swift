@@ -73,7 +73,7 @@ final class AccountWizardFilePickerUITests: XCTestCase {
     }
 
     /// The system document picker (Files): its Browse / Recents tabs, or its
-    /// navigation. The wizard has a Cancel button of its own, so Cancel alone
+    /// navigation. The wizard may have a Cancel button of its own, so Cancel alone
     /// can't tell that the picker is up.
     private func assertDocumentPickerAppearsThenCancel() {
         let picker = documentPickerMarker()
@@ -87,7 +87,10 @@ final class AccountWizardFilePickerUITests: XCTestCase {
         if pickerBarCancel.waitForExistence(timeout: 2), pickerBarCancel.isHittable {
             pickerBarCancel.tap()
         } else {
-            let wizardCancelY = app.buttons["Cancel"].firstMatch.frame.midY
+            // The wizard's leading item: Back on Credentials (Cancel only on
+            // the first step), on the same row as the picker's own Cancel.
+            let wizardBack = app.buttons["Back"].firstMatch
+            let wizardCancelY = (wizardBack.exists ? wizardBack : app.buttons["Cancel"].firstMatch).frame.midY
             let candidates = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label == %@", "Cancel"))
                 .allElementsBoundByIndex

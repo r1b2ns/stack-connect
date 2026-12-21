@@ -24,8 +24,19 @@ protocol AccountWizardViewModelProtocol: ObservableObject {
     /// The bottom button of the current step, `nil` when the step has none
     /// (Type: a row tap goes on).
     var primaryTitle: String? { get }
+    /// The toolbar's twin of the primary button (same action and state):
+    /// "Continue" on Credentials, "Add" / "Import" on Review, the bottom
+    /// button's title elsewhere. `nil` when there is no primary button.
+    var toolbarPrimaryTitle: String? { get }
+    /// Credentials, Items and Review have only the toolbar button; Code
+    /// keeps the bottom one too.
+    var showsBottomPrimaryButton: Bool { get }
     var canContinue: Bool { get }
     var canGoBack: Bool { get }
+    /// Cancel next to Back: only on the App Store Connect API key Credentials
+    /// step of a new account (its first Cancel may offer email and password).
+    /// Every other step shows Back or Cancel, never both.
+    var showsCancelBesideBack: Bool { get }
 
     /// Type step: picks the kind and goes on.
     func chooseKind(_ kind: AccountWizardKind)
@@ -474,6 +485,30 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
             return uiState.kind?.kind == .importFile
                 ? String(localized: "Import Account", comment: "Account wizard: last button of an import.")
                 : String(localized: "Connect Account", comment: "Account wizard: last button, adds the account(s).")
+        }
+    }
+
+    var toolbarPrimaryTitle: String? {
+        guard primaryTitle != nil else { return nil }
+        switch uiState.step {
+        case .credentials:
+            return String(localized: "Continue")
+        case .review:
+            return uiState.kind?.kind == .importFile
+                ? String(localized: "Import")
+                : String(localized: "Add")
+        case .type, .method, .items, .code:
+            return primaryTitle
+        }
+    }
+
+    var showsBottomPrimaryButton: Bool {
+        guard primaryTitle != nil else { return false }
+        switch uiState.step {
+        case .credentials, .items, .review:
+            return false
+        case .type, .method, .code:
+            return true
         }
     }
 
@@ -1055,10 +1090,21 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     /// App Store Connect with email and password offered (flag
     /// `appleIdSignIn` ON), on an API key's Credentials step of a new account.
     var canSwitchToEmailAndPassword: Bool {
-        guard let kind = uiState.kind, kind.offersEmailAndPassword,
-              uiState.method?.appleKeyType != nil, uiState.step == .credentials,
-              !uiState.entry.isReconnect, !uiState.isWorking, !uiState.isFinished else { return false }
+        guard isNewApiKeyCredentialsStep, uiState.kind?.offersEmailAndPassword == true,
+              !uiState.isWorking else { return false }
         return true
+    }
+
+    /// The App Store Connect API key Credentials step of a new account: the
+    /// step whose Cancel may offer email and password, so Cancel stays there
+    /// next to Back. The one source for both.
+    private var isNewApiKeyCredentialsStep: Bool {
+        uiState.step == .credentials && uiState.method?.appleKeyType != nil
+            && !uiState.entry.isReconnect && !uiState.isFinished
+    }
+
+    var showsCancelBesideBack: Bool {
+        canGoBack && isNewApiKeyCredentialsStep
     }
 
     func switchToEmailAndPassword() {
