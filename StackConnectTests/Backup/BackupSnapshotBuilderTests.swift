@@ -204,13 +204,13 @@ final class BackupSnapshotBuilderTests: XCTestCase {
         XCTAssertEqual(snapshot.summary, BackupExportSummary(), "no account was looked at")
     }
 
-    func testTheDefaultSelectionLeavesTheAuthenticatorOut() async throws {
+    func testTheDefaultSelectionIncludesTheAuthenticator() async throws {
         try await seedDevice()
 
         let snapshot = try await sut.build(BackupSelection(), passwordProtected: false)
 
-        XCTAssertNil(snapshot.payload.sections.authenticator)
-        XCTAssertEqual(snapshot.payload.includedSections, BackupSection.allCases.filter { $0 != .authenticator })
+        XCTAssertNotNil(snapshot.payload.sections.authenticator)
+        XCTAssertEqual(snapshot.payload.includedSections, BackupSection.allCases)
     }
 
     func testSelectedAccountsNarrowTheAccountScopedData() async throws {

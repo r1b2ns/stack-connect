@@ -42,7 +42,7 @@ final class BackupExportUITests: XCTestCase {
         XCTAssertTrue(projects.isSelected, "Projects checked by default")
         let authenticator = app.buttons["backup.export.data.authenticator"].firstMatch
         app.scrollToBackup(authenticator)
-        XCTAssertFalse(authenticator.isSelected, "Authenticator unchecked by default (D2)")
+        XCTAssertTrue(authenticator.isSelected, "Authenticator checked by default (D2, changed 2026-12-21)")
 
         let protect = app.switches["backup.export.protect"].firstMatch
         app.scrollToBackup(protect)

@@ -18,14 +18,14 @@ enum BackupSection: String, Codable, CodingKey, CaseIterable, Hashable, Sendable
     case push
     /// The repositories' favorite and archived flags (`code.repository`).
     case codeRepositories
-    /// Authenticator (OTP) accounts, secrets included. Opt-in (plan D2).
+    /// Authenticator (OTP) accounts, secrets included. Selected by default (plan D2).
     case authenticator
     /// App settings (security, privacy, Authenticator, reply templates…).
     case preferences
 
     var id: String { rawValue }
 
-    /// What the export screen checks by default: everything but the
-    /// Authenticator, whose secrets are device-only by design (plan D2).
-    static let defaultExportSelection: Set<BackupSection> = Set(allCases).subtracting([.authenticator])
+    /// What the export screen checks by default: everything, the
+    /// Authenticator included (plan D2, changed 2026-12-21).
+    static let defaultExportSelection: Set<BackupSection> = Set(allCases)
 }

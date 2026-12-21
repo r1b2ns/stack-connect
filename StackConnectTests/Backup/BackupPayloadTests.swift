@@ -344,9 +344,10 @@ final class BackupPayloadTests: XCTestCase {
         XCTAssertTrue(BackupFileType.utType.conforms(to: .data))
     }
 
-    func testTheExportDefaultsLeaveTheAuthenticatorOut() {
-        XCTAssertFalse(BackupSection.defaultExportSelection.contains(.authenticator))
-        XCTAssertEqual(BackupSection.defaultExportSelection.count, BackupSection.allCases.count - 1)
+    /// Regression (2026-12-21): the Authenticator is now exported by default.
+    func testTheExportDefaultsIncludeTheAuthenticator() {
+        XCTAssertTrue(BackupSection.defaultExportSelection.contains(.authenticator))
+        XCTAssertEqual(BackupSection.defaultExportSelection, Set(BackupSection.allCases))
     }
 
     func testTheFlagIsARemoteRevealOffByDefault() {

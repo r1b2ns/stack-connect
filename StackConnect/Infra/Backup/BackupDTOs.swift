@@ -441,7 +441,7 @@ struct BackupCodeRepositoryDTO: Codable, Equatable, Sendable {
 
 // MARK: - Authenticator
 
-/// An Authenticator account, secret included (opt-in, plan D2).
+/// An Authenticator account, secret included (selected by default, plan D2).
 struct BackupAuthenticatorAccountDTO: Codable, Equatable, Sendable {
     var id: UUID
     var issuer: String

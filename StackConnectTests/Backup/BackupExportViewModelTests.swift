@@ -84,13 +84,20 @@ final class BackupExportViewModelTests: XCTestCase {
         XCTAssertEqual(withProfile.uiState.profile, .developer)
     }
 
-    func testEveryAccountAndAllDataButTheAuthenticatorAreSelectedByDefault() {
+    func testEveryAccountAndAllDataAreSelectedByDefault() {
         XCTAssertEqual(sut.uiState.phase, .form)
         XCTAssertEqual(sut.uiState.accounts.map(\.account.name), ["Contoso Play", "Fabrikam", "Northwind"], "sorted by name")
         XCTAssertTrue(sut.uiState.allAccountsSelected)
-        XCTAssertEqual(sut.uiState.selectedData, Set(BackupExportDataItem.allCases).subtracting([.authenticator]))
-        XCTAssertEqual(sut.uiState.itemCount, 3 + 5)
+        XCTAssertEqual(sut.uiState.selectedData, Set(BackupExportDataItem.allCases))
+        XCTAssertEqual(sut.uiState.itemCount, 3 + 6)
         XCTAssertTrue(sut.uiState.protectWithPassword, "password ON by default")
+    }
+
+    /// Regression (2026-12-21): the Authenticator used to be opt-in (plan D2);
+    /// it is now part of the default export selection.
+    func testTheAuthenticatorIsSelectedByDefault() {
+        XCTAssertTrue(BackupExportDataItem.defaultSelection.contains(.authenticator))
+        XCTAssertTrue(sut.uiState.selectedData.contains(.authenticator))
     }
 
     func testTheAccountSubtitleNamesTheStoreTheConnectionAndTheRole() throws {
@@ -113,7 +120,7 @@ final class BackupExportViewModelTests: XCTestCase {
 
         sut.toggleDataItem(.authenticator)
         sut.toggleDataItem(.home)
-        XCTAssertTrue(sut.uiState.selectedData.contains(.authenticator))
+        XCTAssertFalse(sut.uiState.selectedData.contains(.authenticator), "the Authenticator can still be unticked")
         XCTAssertFalse(sut.uiState.selectedData.contains(.home))
     }
 
@@ -186,12 +193,12 @@ final class BackupExportViewModelTests: XCTestCase {
         let request = try XCTUnwrap(exporter.requests.first)
         XCTAssertEqual(request.password, "Northwind-Backup-2026")
         XCTAssertEqual(request.selection.accountIds, [northwind.id, contoso.id])
-        XCTAssertEqual(request.selection.sections, [.accounts, .projects, .home, .annotations, .codeRepositories, .push, .preferences])
+        XCTAssertEqual(request.selection.sections, [.accounts, .projects, .home, .annotations, .codeRepositories, .push, .authenticator, .preferences])
         guard case .done(let done) = sut.uiState.phase else { return XCTFail("\(sut.uiState.phase)") }
         XCTAssertEqual(done.fileName, "StackConnect-2026-12-11.scbackup")
         XCTAssertEqual(done.accountCount, 3)
         XCTAssertTrue(done.isPasswordProtected)
-        XCTAssertEqual(done.dataItems, [.projects, .home, .favorites, .push, .preferences])
+        XCTAssertEqual(done.dataItems, [.projects, .home, .favorites, .push, .authenticator, .preferences])
         XCTAssertEqual(sut.uiState.shareRequest?.fileURL, fileURL)
         XCTAssertEqual(sut.uiState.shareState, .sharing)
     }
@@ -289,7 +296,7 @@ final class BackupExportViewModelTests: XCTestCase {
         let event = try XCTUnwrap(exportActions().first)
         XCTAssertEqual(event.parameters[AnalyticsParameterKey.result], .string("success"))
         XCTAssertEqual(event.parameters[AnalyticsParameterKey.password], .string("yes"))
-        XCTAssertEqual(event.parameters[AnalyticsParameterKey.sections], .string("accounts,projects,home,annotations,push,codeRepositories,preferences"))
+        XCTAssertEqual(event.parameters[AnalyticsParameterKey.sections], .string("accounts,projects,home,annotations,push,codeRepositories,authenticator,preferences"))
         XCTAssertEqual(event.parameters[AnalyticsParameterKey.accountsBucket], .string("2_5"))
         XCTAssertEqual(event.parameters[AnalyticsParameterKey.screenName], .string("backup_export"))
         let values = event.parameters.values.map { "\($0)" }.joined()

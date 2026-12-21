@@ -55,9 +55,9 @@ enum BackupExportDataItem: String, CaseIterable, Identifiable, Hashable, Sendabl
 
     var id: String { rawValue }
 
-    /// What the Authenticator's secrets are: device-only by design, so
-    /// unchecked by default (plan D2).
-    static let defaultSelection: Set<BackupExportDataItem> = Set(allCases).subtracting([.authenticator])
+    /// Everything is checked by default, the Authenticator included (plan D2,
+    /// changed 2026-12-21). The user can still untick any row.
+    static let defaultSelection: Set<BackupExportDataItem> = Set(allCases)
 
     var sections: [BackupSection] {
         switch self {
@@ -109,7 +109,7 @@ enum BackupExportDataItem: String, CaseIterable, Identifiable, Hashable, Sendabl
         case .push:
             return String(localized: "backup.export.data.push.summary", defaultValue: "Alert categories and the repositories you follow", comment: "Backup export: one-line summary of the Push row.")
         case .authenticator:
-            return String(localized: "backup.export.data.authenticator.summary", defaultValue: "Two-factor codes, secrets included. Off by default", comment: "Backup export: one-line summary of the Authenticator row.")
+            return String(localized: "backup.export.data.authenticator.summary", defaultValue: "Two-factor codes, secrets included", comment: "Backup export: one-line summary of the Authenticator row.")
         case .preferences:
             return String(localized: "backup.export.data.preferences.summary", defaultValue: "App lock, privacy, reply templates and more", comment: "Backup export: one-line summary of the Preferences row.")
         }

@@ -1297,85 +1297,85 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zwei-Faktor-Codes, mit Geheimschlüsseln. Standardmäßig aus"
+            "value" : "Zwei-Faktor-Codes, mit Geheimschlüsseln"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Two-factor codes, secrets included. Off by default"
+            "value" : "Two-factor codes, secrets included"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Códigos de dos factores, con sus secretos. Desactivado por omisión"
+            "value" : "Códigos de dos factores, con sus secretos"
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Códigos de dos factores, con sus secretos. Desactivado de forma predeterminada"
+            "value" : "Códigos de dos factores, con sus secretos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Codes à deux facteurs, secrets inclus. Désactivé par défaut"
+            "value" : "Codes à deux facteurs, secrets inclus"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Codici a due fattori, segreti inclusi. Disattivato per impostazione predefinita"
+            "value" : "Codici a due fattori, segreti inclusi"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2 ファクタコード（シークレットを含む）。デフォルトではオフ"
+            "value" : "2 ファクタコード（シークレットを含む）"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "비밀 키를 포함한 2단계 코드. 기본적으로 꺼짐"
+            "value" : "비밀 키를 포함한 2단계 코드"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tweestapscodes, inclusief geheimen. Standaard uit"
+            "value" : "Tweestapscodes, inclusief geheimen"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Códigos de dois fatores, com os segredos. Desativado por padrão"
+            "value" : "Códigos de dois fatores, com os segredos"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Códigos de dois fatores, com os segredos. Desativado por omissão"
+            "value" : "Códigos de dois fatores, com os segredos"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коды двухфакторной аутентификации, включая секреты. По умолчанию выключено"
+            "value" : "Коды двухфакторной аутентификации, включая секреты"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tvåfaktorskoder, hemligheter inkluderade. Av som standard"
+            "value" : "Tvåfaktorskoder, hemligheter inkluderade"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "雙重認證碼（含密鑰）。預設為關閉"
+            "value" : "雙重認證碼（含密鑰）"
           }
         }
       }
