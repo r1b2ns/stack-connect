@@ -513,6 +513,12 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
 
     // MARK: Toolbar
 
+    /// Leading: Back (when there is a step to go back to), then Cancel.
+    /// Trailing: OK, the bottom primary button's twin.
+    ///
+    /// Cancel sits on the leading side: on iOS 26 a trailing Cancel was easy
+    /// to mistake for the confirmation. When Back is also there, a fixed
+    /// spacer keeps the two in separate glass capsules.
     @ToolbarContentBuilder
     private func buildToolbar() -> some ToolbarContent {
         if viewModel.canGoBack {
@@ -524,11 +530,14 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
                         .labelStyle(.titleAndIcon)
                 }
             }
+            if #available(iOS 26, *) {
+                ToolbarSpacer(.fixed, placement: .topBarLeading)
+            }
         }
         if !state.isFinished {
-            // Trailing, not `.cancellationAction`: on iOS 26 that placement sits
-            // on the leading side and shares Back's glass capsule.
-            ToolbarItem(placement: .topBarTrailing) {
+            // Not `.cancellationAction`: on iOS 26 that placement shares
+            // Back's glass capsule.
+            ToolbarItem(placement: .topBarLeading) {
                 // Tracked by the ViewModel: the tap carries `has_input`
                 // and `attempts`. On the API key Credentials step (flag
                 // `appleIdSignIn` ON) the first Cancel offers email and
@@ -538,6 +547,29 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
                 }
             }
         }
+        if viewModel.primaryTitle != nil, !state.isFinished {
+            ToolbarItem(placement: .topBarTrailing) {
+                buildToolbarOKButton()
+            }
+        }
+    }
+
+    /// OK: the same action, enabled state and busy state as the bottom
+    /// primary button (`primaryAction()` tracks the tap, as it does there).
+    private func buildToolbarOKButton() -> some View {
+        Button {
+            Task { await viewModel.primaryAction() }
+        } label: {
+            if isBusy {
+                ProgressView()
+            } else {
+                Text(String(localized: "OK"))
+                    .fontWeight(.semibold)
+            }
+        }
+        .disabled(!viewModel.canContinue || isBusy)
+        // UI tests: the toolbar twin of `accountWizard.primaryButton`.
+        .accessibilityIdentifier("accountWizard.toolbarOK")
     }
 
     // MARK: Connection guide
