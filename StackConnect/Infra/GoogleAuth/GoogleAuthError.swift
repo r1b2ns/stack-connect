@@ -10,9 +10,9 @@ enum GoogleAuthError: LocalizedError, Equatable, Sendable {
     /// The user closed the browser sheet.
     case cancelled
     case webSessionFailedToStart
-    /// Google refused the authorization: the app is blocked, the account is not
-    /// a test user while the consent screen is in Testing, a Workspace admin
-    /// blocks third-party apps, or the user pressed Cancel on the consent page.
+    /// Google refused the authorization: a Google Workspace admin blocks
+    /// third-party apps for the account's organization, Google blocked this
+    /// sign-in attempt, or the user pressed Cancel on the consent page.
     case accessDenied
     /// Any other redirect problem (state mismatch, missing code, other error).
     case callback(GoogleOAuthCallbackError)
@@ -80,7 +80,7 @@ enum GoogleAuthError: LocalizedError, Equatable, Sendable {
         case .webSessionFailedToStart:
             return String(localized: "Couldn't open the Google sign-in page. Try again.")
         case .accessDenied:
-            return String(localized: "Google blocked the sign-in. While StackConnect's Google access is in testing, only invited accounts can sign in, and some organizations block third-party apps. You can still add the account with a service account JSON.")
+            return String(localized: "Google blocked the sign-in. Your organization may not allow third-party apps; ask your Google Workspace admin, or add the account with a service account JSON.")
         case .callback:
             return String(localized: "Google sign-in didn't complete. Try again.")
         case .invalidGrant:

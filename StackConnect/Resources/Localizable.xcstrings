@@ -188582,85 +188582,85 @@
         }
       }
     },
-    "Google blocked the sign-in. While StackConnect's Google access is in testing, only invited accounts can sign in, and some organizations block third-party apps. You can still add the account with a service account JSON." : {
-      "comment" : "Google sign-in error: Google refused the sign-in (app in testing, account not invited, or blocked by an organization).",
+    "Google blocked the sign-in. Your organization may not allow third-party apps; ask your Google Workspace admin, or add the account with a service account JSON." : {
+      "comment" : "Google sign-in error: Google refused the sign-in (for example, a Google Workspace admin blocks third-party apps). The fallback is adding the account with a service account JSON.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google hat die Anmeldung blockiert. Solange sich der Google-Zugriff von StackConnect in der Testphase befindet, können sich nur eingeladene Konten anmelden, und manche Organisationen blockieren Drittanbieter-Apps. Du kannst das Konto weiterhin mit einer Dienstkonto-JSON hinzufügen."
+            "value" : "Google hat die Anmeldung blockiert. Deine Organisation erlaubt möglicherweise keine Drittanbieter-Apps; frag deine Google Workspace-Administration oder füge das Konto mit einer Dienstkonto-JSON hinzu."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google bloqueó el inicio de sesión. Mientras el acceso de StackConnect a Google esté en pruebas, solo las cuentas invitadas pueden iniciar sesión, y algunas organizaciones bloquean las apps de terceros. Aún puedes añadir la cuenta con un JSON de cuenta de servicio."
+            "value" : "Google bloqueó el inicio de sesión. Es posible que tu organización no permita apps de terceros; consulta al administrador de Google Workspace o añade la cuenta con un JSON de cuenta de servicio."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google bloqueó el inicio de sesión. Mientras el acceso de StackConnect a Google esté en pruebas, solo las cuentas invitadas pueden iniciar sesión, y algunas organizaciones bloquean las apps de terceros. Aún puedes agregar la cuenta con un JSON de cuenta de servicio."
+            "value" : "Google bloqueó el inicio de sesión. Es posible que tu organización no permita apps de terceros; pregúntale al administrador de Google Workspace o agrega la cuenta con un JSON de cuenta de servicio."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google a bloqué la connexion. Tant que l’accès Google de StackConnect est en phase de test, seuls les comptes invités peuvent se connecter, et certaines organisations bloquent les apps tierces. Vous pouvez quand même ajouter le compte avec le JSON d’un compte de service."
+            "value" : "Google a bloqué la connexion. Votre organisation n’autorise peut-être pas les apps tierces ; contactez votre administrateur Google Workspace ou ajoutez le compte avec le JSON d’un compte de service."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google ha bloccato l’accesso. Finché l’accesso Google di StackConnect è in fase di test, solo gli account invitati possono accedere e alcune organizzazioni bloccano le app di terze parti. Puoi comunque aggiungere l’account con il JSON di un account di servizio."
+            "value" : "Google ha bloccato l’accesso. La tua organizzazione potrebbe non consentire le app di terze parti; chiedi all’amministratore di Google Workspace oppure aggiungi l’account con il JSON di un account di servizio."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google がサインインをブロックしました。StackConnect の Google アクセスがテスト中のため、招待されたアカウントのみサインインできます。また、一部の組織ではサードパーティ製アプリがブロックされています。サービスアカウントの JSON を使えば、引き続きアカウントを追加できます。"
+            "value" : "Google がサインインをブロックしました。所属する組織でサードパーティ製アプリが許可されていない可能性があります。Google Workspace の管理者に問い合わせるか、サービスアカウントの JSON でアカウントを追加してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google에서 로그인을 차단했습니다. StackConnect의 Google 접근이 테스트 중인 동안에는 초대된 계정만 로그인할 수 있으며, 일부 조직은 서드 파티 앱을 차단합니다. 서비스 계정 JSON으로는 계속 계정을 추가할 수 있습니다."
+            "value" : "Google에서 로그인을 차단했습니다. 조직에서 서드 파티 앱을 허용하지 않을 수 있습니다. Google Workspace 관리자에게 문의하거나 서비스 계정 JSON으로 계정을 추가하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google heeft het inloggen geblokkeerd. Zolang de Google-toegang van StackConnect in de testfase is, kunnen alleen uitgenodigde accounts inloggen, en sommige organisaties blokkeren apps van derden. Je kunt het account nog steeds toevoegen met een serviceaccount-JSON."
+            "value" : "Google heeft het inloggen geblokkeerd. Je organisatie staat mogelijk geen apps van derden toe; vraag het na bij je Google Workspace-beheerder of voeg het account toe met een serviceaccount-JSON."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Google bloqueou o login. Enquanto o acesso do StackConnect ao Google estiver em teste, só contas convidadas podem fazer login, e algumas organizações bloqueiam apps de terceiros. Você ainda pode adicionar a conta com um JSON de conta de serviço."
+            "value" : "O Google bloqueou o login. Sua organização pode não permitir apps de terceiros; fale com o administrador do Google Workspace ou adicione a conta com um JSON de conta de serviço."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Google bloqueou o início de sessão. Enquanto o acesso do StackConnect à Google estiver em testes, só as contas convidadas podem iniciar sessão, e algumas organizações bloqueiam apps de terceiros. Pode na mesma adicionar a conta com um JSON de conta de serviço."
+            "value" : "A Google bloqueou o início de sessão. A sua organização pode não permitir apps de terceiros; contacte o administrador do Google Workspace ou adicione a conta com um JSON de conta de serviço."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google заблокировал вход. Пока доступ StackConnect к Google находится в тестовом режиме, входить могут только приглашённые аккаунты, а некоторые организации блокируют сторонние приложения. Вы по-прежнему можете добавить аккаунт с помощью JSON сервисного аккаунта."
+            "value" : "Google заблокировал вход. Возможно, ваша организация не разрешает сторонние приложения: обратитесь к администратору Google Workspace или добавьте аккаунт с помощью JSON сервисного аккаунта."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google blockerade inloggningen. Medan StackConnects Google-åtkomst är i testfas kan bara inbjudna konton logga in, och vissa organisationer blockerar tredjepartsappar. Du kan fortfarande lägga till kontot med en JSON-fil för ett tjänstkonto."
+            "value" : "Google blockerade inloggningen. Din organisation kanske inte tillåter tredjepartsappar. Fråga din Google Workspace-administratör eller lägg till kontot med en JSON-fil för ett tjänstkonto."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google 封鎖了登入。StackConnect 的 Google 存取權仍在測試階段，只有受邀的帳戶才能登入，而且部分機構會封鎖第三方 App。你仍可使用服務帳戶 JSON 新增帳戶。"
+            "value" : "Google 封鎖了登入。你的機構可能不允許第三方 App；請洽詢 Google Workspace 管理員，或使用服務帳戶 JSON 新增帳戶。"
           }
         }
       }

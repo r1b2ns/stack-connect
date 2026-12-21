@@ -150,6 +150,17 @@ final class GoogleAuthServiceTests: XCTestCase {
         XCTAssertEqual(GoogleAuthError(callbackError: .stateMismatch), .callback(.stateMismatch))
     }
 
+    /// The consent screen is in production with a verified brand, so the copy
+    /// must point at the organization's admin and the service account fallback,
+    /// never at "testing" or "invited accounts".
+    func testAccessDeniedDescriptionPointsToWorkspaceAdminAndServiceAccount() throws {
+        let description = try XCTUnwrap(GoogleAuthError.accessDenied.errorDescription)
+
+        XCTAssertEqual(description, "Google blocked the sign-in. Your organization may not allow third-party apps; ask your Google Workspace admin, or add the account with a service account JSON.")
+        XCTAssertFalse(description.localizedCaseInsensitiveContains("testing"))
+        XCTAssertFalse(description.localizedCaseInsensitiveContains("invited"))
+    }
+
     // MARK: - Token requests
 
     func testExchangeRequestSendsCodeVerifierAndRedirect() {
