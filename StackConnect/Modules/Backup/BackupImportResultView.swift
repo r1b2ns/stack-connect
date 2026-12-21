@@ -47,13 +47,28 @@ struct BackupImportResultView<ViewModel: BackupImportResultViewModelProtocol>: V
             }
     }
 
-    @ViewBuilder
+    /// A stable root: no phase may ever produce an empty body, or SwiftUI
+    /// would not run the lifecycle modifiers above (`.task` → `start()`),
+    /// leaving a blank screen that never imports.
     private func buildContent() -> some View {
+        ZStack {
+            Color(.systemGroupedBackground)
+                .ignoresSafeArea()
+            buildPhase()
+        }
+    }
+
+    @ViewBuilder
+    private func buildPhase() -> some View {
         switch viewModel.uiState.phase {
         case .importing:
             if let progress = viewModel.uiState.progress {
                 BackupProgressView(state: progress, identifier: "backup.import.progress")
                     .trackScreen(.backupImportProgress)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityIdentifier("backup.import.progress")
             }
         case .stopped:
             buildStopped()

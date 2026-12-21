@@ -182,6 +182,19 @@ final class BackupImportUITests: XCTestCase {
         XCTAssertFalse(app.backupText(containing: "\(BackupUITest.accountName) (2)").exists, "Replace adds no copy")
     }
 
+    /// Regression: tapping "Import N items" pushed a blank screen that never
+    /// imported (an empty `.importing` body never ran `start()`). The progress
+    /// screen must show right away, then the result.
+    func testImportShowsTheProgressThenTheResult() {
+        app = BackupUITest.launch(incoming: "plain", extra: ["-StackFakeBackupStepPause", "1"])
+        app.waitForBackupPreview()
+        app.tapImportOnPreview()
+
+        XCTAssertTrue(app.backup("backup.import.progress").waitForExistence(timeout: 15), "The import progress shows after Import")
+        app.waitForImportResult()
+        XCTAssertTrue(app.backupText(containing: "items imported").exists)
+    }
+
     func testKeepBothAddsACopy() {
         app = BackupUITest.launch(incoming: "plain")
         app.waitForBackupPreview()

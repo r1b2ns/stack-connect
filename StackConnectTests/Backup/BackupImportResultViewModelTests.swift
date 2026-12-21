@@ -133,6 +133,27 @@ final class BackupImportResultViewModelTests: XCTestCase {
         XCTAssertEqual(restorer.calls, 1)
     }
 
+    /// Regression: the result screen stayed blank forever. With no progress
+    /// before `start()`, the `.importing` body was empty, so SwiftUI never ran
+    /// the `.task` that calls `start()` and nothing was imported.
+    func testTheFirstStateAlreadyShowsTheImportProgress() async throws {
+        let (preview, selection) = progressFixture()
+        let sut = makeSUT(preview: preview, selection: selection)
+
+        XCTAssertEqual(sut.uiState.phase, .importing)
+        let progress = try XCTUnwrap(sut.uiState.progress, "the first frame is the progress screen, never an empty view")
+        XCTAssertEqual(progress.steps.first?.id, BackupImportStep.preparing.rawValue)
+        XCTAssertEqual(progress.activeStep?.id, BackupImportStep.preparing.rawValue)
+        XCTAssertTrue(progress.steps.dropFirst().allSatisfy { $0.state == .pending })
+        XCTAssertEqual(restorer.calls, 0, "nothing runs before start()")
+
+        await sut.start()
+        await sut.start()
+
+        XCTAssertEqual(restorer.calls, 1, "start() still runs the restore once")
+        XCTAssertEqual(sut.uiState.phase, .done)
+    }
+
     func testAStoppedImportOffersTryAgain() async {
         var report = BackupImportReport()
         report.sections = [BackupImportedSection(item: .projects, outcome: .failed(.storage))]

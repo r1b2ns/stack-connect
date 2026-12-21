@@ -112,7 +112,8 @@ struct BackupImportResultUiState {
     /// `nil` when the backup brought no push settings (or before the first
     /// check).
     var push: BackupPushRestoreState?
-    /// The app-blocking progress while `phase == .importing`.
+    /// The app-blocking progress while `phase == .importing`. Set from the
+    /// ViewModel's init, so `.importing` always has one to show.
     var progress: BackupProgressUiState?
 
     var showsAllowNotifications: Bool { notifications != nil && notifications != .authorized }
@@ -182,6 +183,12 @@ final class BackupImportResultViewModel: BackupImportResultViewModelProtocol {
         self.analytics = analytics
         self.stepPause = stepPause
         self.sleep = sleep
+        // The first frame is already the progress screen ("Preparing"
+        // running): with no progress the `.importing` body would be empty and
+        // SwiftUI would never run the `.task` that calls `start()`.
+        var progress = makeProgress()
+        progress.update(BackupImportStep.preparing.rawValue, state: .active)
+        uiState.progress = progress
         // What the push alerts wait for may arrive while the screen shows:
         // the device registered (after Allow), a subscription became active.
         Publishers.Merge(
