@@ -90,6 +90,7 @@ final class AccountWizardViewModelTests: XCTestCase {
             analytics: analytics,
             featureFlags: featureFlags,
             googleAuth: auth,
+            googleResources: resources,
             connectionGuide: guideStore,
             makeConnection: { [unowned self] provider, mode in
                 AddAccountViewModel(
@@ -1054,6 +1055,74 @@ final class AccountWizardViewModelTests: XCTestCase {
     }
 
     // MARK: - Reconnect
+
+    // MARK: Google account restored from a backup (no login on the device)
+
+    private func restoredFirebaseAccount() async throws -> AccountModel {
+        let account = AccountModel(name: "Demo Project", providerType: .firebase,
+                                   appsBundles: ["demo-project"], authMethod: .googleSignIn)
+        try await storage.save(account, id: account.id)
+        return account
+    }
+
+    func testReconnectingARestoredGoogleAccountSignsInAndLinksTheLoginToTheSameAccount() async throws {
+        let account = try await restoredFirebaseAccount()
+        auth.signInResult = .success(MockGoogleAuthService.result(loginId: "user-9", email: "owner@example.com"))
+        resources.firebaseProjectsResult = .success([
+            GoogleAccessibleResource(id: "other-project", title: "Other", subtitle: nil),
+            GoogleAccessibleResource(id: "demo-project", title: "Demo Project", subtitle: nil)
+        ])
+        let sut = makeSUT(.reconnect(account))
+
+        await sut.primaryAction()
+
+        XCTAssertEqual(auth.signInCalls.count, 1, "a fresh sign-in, not a re-authentication")
+        XCTAssertTrue(auth.reauthenticateCalls.isEmpty)
+        XCTAssertEqual(GoogleLoginReferences.loginId(of: account, keychain: keychain), "user-9")
+        XCTAssertNil(sut.uiState.errorMessage)
+        XCTAssertEqual(sut.uiState.result, AccountWizardResult(provider: .firebase, names: ["Demo Project"], isReconnect: true))
+        XCTAssertEqual(syncRequests, 1)
+        let saved = try await storage.fetchAll(AccountModel.self)
+        XCTAssertEqual(saved.map(\.id), [account.id], "no duplicate account")
+        XCTAssertEqual(saved.first?.appsBundles, ["demo-project"], "same Firebase project")
+        XCTAssertTrue(auth.signOutCalls.isEmpty)
+    }
+
+    func testCancellingTheSignInOfARestoredGoogleAccountChangesNothingAndShowsNoDeadEnd() async throws {
+        let account = try await restoredFirebaseAccount()
+        auth.signInResult = .failure(GoogleAuthError.cancelled)
+        let sut = makeSUT(.reconnect(account))
+
+        await sut.primaryAction()
+
+        XCTAssertNil(sut.uiState.errorMessage, "closing Google's page is not an error")
+        XCTAssertNil(sut.uiState.result)
+        XCTAssertFalse(sut.uiState.isWorking)
+        XCTAssertNil(GoogleLoginReferences.loginId(of: account, keychain: keychain))
+        XCTAssertEqual(syncRequests, 0)
+    }
+
+    func testAGoogleAccountWithoutAccessToTheRestoredProjectShowsAnErrorAndLeavesTheAccountAlone() async throws {
+        let account = try await restoredFirebaseAccount()
+        auth.signInResult = .success(MockGoogleAuthService.result(loginId: "stranger", email: "stranger@example.com"))
+        resources.firebaseProjectsResult = .success([GoogleAccessibleResource(id: "other-project", title: "Other", subtitle: nil)])
+        let sut = makeSUT(.reconnect(account))
+
+        await sut.primaryAction()
+
+        XCTAssertEqual(sut.uiState.errorMessage, String(
+            localized: "This Google account can't open this account's Firebase project. Sign in with the Google account that has access to it.",
+            comment: "Account wizard: linking a Google sign-in to a Firebase account restored from a backup, but the Google account picked has no access to its project."
+        ))
+        XCTAssertNil(sut.uiState.result)
+        XCTAssertNil(GoogleLoginReferences.loginId(of: account, keychain: keychain), "nothing linked")
+        XCTAssertEqual(auth.signOutCalls, ["stranger"], "the unused new login is signed out again")
+        XCTAssertEqual(syncRequests, 0)
+        let saved = try await storage.fetchAll(AccountModel.self)
+        XCTAssertEqual(saved.map(\.id), [account.id])
+        XCTAssertEqual(saved.first?.appsBundles, ["demo-project"])
+    }
+
 
     func testReconnectingAnAppleIdAccountSignsInAgainWithTheSameAppleId() async {
         let account = AccountModel(name: "Personal", providerType: .apple, authMethod: .appleIdSignIn)

@@ -369188,85 +369188,251 @@
         }
       }
     },
-    "This account's Google sign-in isn't on this device anymore. Remove the account and add it again." : {
-      "comment" : "Account wizard: reconnecting a Google account whose login is gone.",
+    "Google didn't grant the access StackConnect needs. Tap Sign In Again and keep every checkbox ticked." : {
+      "comment" : "Account wizard: linking a Google sign-in to an account restored from a backup, a required permission was left unticked on Google's page.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Google-Anmeldung dieses Accounts ist nicht mehr auf diesem Gerät. Entferne den Account und füge ihn erneut hinzu."
+            "value" : "Google hat den Zugriff, den StackConnect braucht, nicht erteilt. Tippe auf „Erneut anmelden“ und lass alle Kästchen angehakt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El inicio de sesión de Google de esta cuenta ya no está en este dispositivo. Elimina la cuenta y vuelve a añadirla."
+            "value" : "Google no concedió el acceso que StackConnect necesita. Toca Volver a iniciar sesión y deja marcadas todas las casillas."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El inicio de sesión de Google de esta cuenta ya no está en este dispositivo. Elimina la cuenta y vuelve a agregarla."
+            "value" : "Google no concedió el acceso que StackConnect necesita. Toca Volver a iniciar sesión y deja marcadas todas las casillas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La connexion Google de ce compte ne se trouve plus sur cet appareil. Supprimez le compte et ajoutez-le à nouveau."
+            "value" : "Google n'a pas accordé l'accès dont StackConnect a besoin. Touchez Se reconnecter et laissez toutes les cases cochées."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'accesso Google di questo account non è più su questo dispositivo. Rimuovi l'account e aggiungilo di nuovo."
+            "value" : "Google non ha concesso l'accesso di cui StackConnect ha bisogno. Tocca Accedi di nuovo e lascia selezionate tutte le caselle."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このアカウントの Google サインインはこのデバイスにもうありません。アカウントを削除して、もう一度追加してください。"
+            "value" : "StackConnect に必要なアクセスが Google で許可されませんでした。「再度サインイン」をタップし、すべてのチェックボックスをオンのままにしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 계정의 Google 로그인 정보가 더 이상 이 기기에 없습니다. 계정을 제거한 후 다시 추가하세요."
+            "value" : "Google에서 StackConnect에 필요한 접근 권한을 허용하지 않았습니다. 다시 로그인을 탭하고 모든 체크박스를 선택한 상태로 두세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Google-aanmelding van dit account staat niet meer op dit apparaat. Verwijder het account en voeg het opnieuw toe."
+            "value" : "Google heeft de toegang die StackConnect nodig heeft niet verleend. Tik op Opnieuw inloggen en laat alle vakjes aangevinkt."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O login do Google desta conta não está mais neste aparelho. Remova a conta e adicione de novo."
+            "value" : "O Google não concedeu o acesso que o StackConnect precisa. Toque em Fazer login de novo e deixe todas as caixas marcadas."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O início de sessão Google desta conta já não está neste dispositivo. Remova a conta e adicione-a novamente."
+            "value" : "A Google não concedeu o acesso de que o StackConnect precisa. Toque em Iniciar sessão novamente e deixe todas as caixas assinaladas."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вход в Google для этого аккаунта больше не сохранён на устройстве. Удалите аккаунт и добавьте его снова."
+            "value" : "Google не предоставил доступ, нужный StackConnect. Нажмите «Войти снова» и оставьте все флажки отмеченными."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kontots Google-inloggning finns inte längre på den här enheten. Ta bort kontot och lägg till det igen."
+            "value" : "Google gav inte den åtkomst som StackConnect behöver. Tryck på Logga in igen och låt alla rutor vara markerade."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此帳號的 Google 登入已不在此裝置上。請移除帳號後再重新加入。"
+            "value" : "Google 未授予 StackConnect 所需的存取權。請點一下「重新登入」，並保持所有核取方塊勾選。"
+          }
+        }
+      }
+    },
+    "This Google account can't open this account's Firebase project. Sign in with the Google account that has access to it." : {
+      "comment" : "Account wizard: linking a Google sign-in to a Firebase account restored from a backup, but the Google account picked has no access to its project.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Google-Konto kann das Firebase-Projekt dieses Accounts nicht öffnen. Melde dich mit dem Google-Konto an, das Zugriff darauf hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta de Google no puede abrir el proyecto de Firebase de esta cuenta. Inicia sesión con la cuenta de Google que tiene acceso a él."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta de Google no puede abrir el proyecto de Firebase de esta cuenta. Inicia sesión con la cuenta de Google que tiene acceso a él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce compte Google ne peut pas ouvrir le projet Firebase de ce compte. Connectez-vous avec le compte Google qui y a accès."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo account Google non può aprire il progetto Firebase di questo account. Accedi con l'account Google che vi ha accesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Google アカウントでは、このアカウントの Firebase プロジェクトを開けません。アクセス権のある Google アカウントでサインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Google 계정으로는 이 계정의 Firebase 프로젝트를 열 수 없습니다. 접근 권한이 있는 Google 계정으로 로그인하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit Google-account kan het Firebase-project van dit account niet openen. Log in met het Google-account dat er toegang toe heeft."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta conta do Google não consegue abrir o projeto do Firebase desta conta. Entre com a conta do Google que tem acesso a ele."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta conta Google não consegue abrir o projeto Firebase desta conta. Inicie sessão com a conta Google que tem acesso a ele."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот аккаунт Google не может открыть проект Firebase этого аккаунта. Войдите в аккаунт Google, у которого есть к нему доступ."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det här Google-kontot kan inte öppna det här kontots Firebase-projekt. Logga in med Google-kontot som har åtkomst till det."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Google 帳號無法開啟此帳號的 Firebase 專案。請使用有權存取該專案的 Google 帳號登入。"
+          }
+        }
+      }
+    },
+    "This Google account can't see this account's Google Play apps. Sign in with the Google account that has access to them." : {
+      "comment" : "Account wizard: linking a Google sign-in to a Google Play account restored from a backup, but the Google account picked has no access to its apps.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Google-Konto sieht die Google Play-Apps dieses Accounts nicht. Melde dich mit dem Google-Konto an, das Zugriff darauf hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta de Google no ve las apps de Google Play de esta cuenta. Inicia sesión con la cuenta de Google que tiene acceso a ellas."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta de Google no ve las apps de Google Play de esta cuenta. Inicia sesión con la cuenta de Google que tiene acceso a ellas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce compte Google ne voit pas les apps Google Play de ce compte. Connectez-vous avec le compte Google qui y a accès."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo account Google non vede le app Google Play di questo account. Accedi con l'account Google che vi ha accesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Google アカウントでは、このアカウントの Google Play アプリが表示されません。アクセス権のある Google アカウントでサインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Google 계정으로는 이 계정의 Google Play 앱을 볼 수 없습니다. 접근 권한이 있는 Google 계정으로 로그인하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit Google-account ziet de Google Play-apps van dit account niet. Log in met het Google-account dat er toegang toe heeft."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta conta do Google não vê os apps do Google Play desta conta. Entre com a conta do Google que tem acesso a eles."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta conta Google não vê as apps do Google Play desta conta. Inicie sessão com a conta Google que tem acesso a elas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот аккаунт Google не видит приложения Google Play этого аккаунта. Войдите в аккаунт Google, у которого есть к ним доступ."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det här Google-kontot ser inte det här kontots Google Play-appar. Logga in med Google-kontot som har åtkomst till dem."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Google 帳號看不到此帳號的 Google Play App。請使用有權存取這些 App 的 Google 帳號登入。"
           }
         }
       }
