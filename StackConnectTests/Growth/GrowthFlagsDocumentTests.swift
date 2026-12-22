@@ -137,14 +137,15 @@ final class RemoteConfigTemplateServiceTests: XCTestCase {
         XCTAssertEqual(entries.map(\.group), ["G", nil])
     }
 
-    func testScreenTemplateKeepsGroupMembersInTheirGroup() {
+    func testTemplateKeepsGroupMembersInTheirGroup() {
         var edited = grouped
         edited.description = "edited"
 
         let built = RemoteConfigTemplateService.template(
-            parameters: [(name: "inner", parameter: edited), (name: "top", parameter: topLevel), (name: "new", parameter: topLevel)],
+            entries: [.init(name: "inner", parameter: edited, group: "G"), .init(name: "top", parameter: topLevel, group: nil),
+                      .init(name: "new", parameter: topLevel, group: nil)],
             conditions: [],
-            baseGroups: template.parameterGroups
+            groups: RemoteConfigTemplateService.groups(of: template)
         )
 
         XCTAssertEqual(Set(built.parameters?.keys ?? [:].keys), ["top", "new"])
@@ -152,11 +153,10 @@ final class RemoteConfigTemplateServiceTests: XCTestCase {
         XCTAssertEqual(built.parameterGroups?["G"]?.description, "Group")
     }
 
-    func testScreenTemplateKeepsAGroupMemberMissingFromTheEdits() {
-        // As the Remote Config screen always did.
-        let built = RemoteConfigTemplateService.template(parameters: [], conditions: [], baseGroups: template.parameterGroups)
+    func testTemplateDropsADeletedGroupMemberAndKeepsTheGroup() {
+        let built = RemoteConfigTemplateService.template(entries: [], conditions: [], groups: RemoteConfigTemplateService.groups(of: template))
 
-        XCTAssertEqual(built.parameterGroups?["G"]?.parameters?["inner"], grouped)
+        XCTAssertEqual(built.parameterGroups, ["G": RemoteConfigParameterGroup(description: "Group", parameters: [:])])
     }
 
     func testEntryTemplatePlacesEachEntryByItsGroup() {

@@ -342,6 +342,11 @@ struct GrowthAudienceEditView<ViewModel: GrowthAudienceEditViewModelProtocol>: V
                             }
                             .tag(color.rawValue)
                         }
+                        // A color this version doesn't know: kept until the
+                        // user picks another.
+                        if case .unknown(let raw)? = viewModel.uiState.firebaseTagColor.map(RemoteConfigCondition.TagColor.init(rawValue:)) {
+                            Text(verbatim: raw).tag(raw)
+                        }
                     }
                 } header: {
                     Text(String(localized: "Firebase"))

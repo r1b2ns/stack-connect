@@ -24,6 +24,10 @@ struct GrowthFlag: NormalizedRecord {
     var kind: FlagKind
     var updatedAt: Date?
     var details: GrowthFlagDetails?
+    /// Set (with no `defaultValue`) when the service itself manages the
+    /// default value: read-only in the app, published back as read. `nil` in
+    /// a flag cached before the field existed.
+    var managedDefaultValue: FlagManagedValue? = nil
 
     var id: String { origin.qualifiedId }
 }
@@ -48,6 +52,25 @@ struct FlagVariant: Codable, Hashable, Sendable {
     let key: String
     var name: String?
     var value: FlagValue?
+    /// Set (with no `value`) when the service itself manages the variant's
+    /// value: read-only in the app, published back as read. `nil` in a
+    /// variant cached before the field existed.
+    var managedValue: FlagManagedValue? = nil
+}
+
+/// A value the service manages (Remote Config: a rollout, a personalization
+/// or an A/B test, edited in the Firebase console). It carries everything
+/// needed to publish it back unchanged.
+enum FlagManagedValue: Codable, Hashable, Sendable {
+    case rollout(id: String?, value: String?, percent: Double?)
+    case personalization(id: String?)
+    case experiment(id: String?, variants: [ExperimentVariant]?, exposurePercent: Double?)
+
+    struct ExperimentVariant: Codable, Hashable, Sendable {
+        var id: String?
+        var value: String?
+        var noChange: Bool?
+    }
 }
 
 struct FlagRule: Codable, Hashable, Sendable {

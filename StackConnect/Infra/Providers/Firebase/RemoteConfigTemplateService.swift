@@ -197,60 +197,17 @@ enum RemoteConfigTemplateService {
         return entries.sorted { $0.name < $1.name }
     }
 
-    /// The template of the Remote Config screen: `parameters` and
-    /// `conditions` on top of `baseGroups` (the groups of the template last
-    /// read). A parameter owned by a base group stays in it, with its edits;
-    /// the others are top-level.
-    ///
-    /// Kept exactly as the screen always built it: a group parameter missing
-    /// from `parameters` keeps its base value.
-    static func template(
-        parameters: [(name: String, parameter: RemoteConfigParameter)],
-        conditions: [RemoteConfigCondition],
-        baseGroups: [String: RemoteConfigParameterGroup]?
-    ) -> RemoteConfigTemplate {
-        // Collect all parameter keys that live inside groups so we can
-        // avoid duplicating them at the top level (Firebase rejects duplicates).
-        var groupParamKeys = Set<String>()
-        for (_, group) in baseGroups ?? [:] {
-            for key in group.parameters?.keys ?? [:].keys {
-                groupParamKeys.insert(key)
-            }
-        }
-
-        // Top-level parameters: only those NOT owned by any group.
-        var params: [String: RemoteConfigParameter] = [:]
-        for item in parameters where !groupParamKeys.contains(item.name) {
-            params[item.name] = item.parameter
-        }
-
-        // Rebuild groups, applying any edits the user made to group-owned parameters.
-        var updatedGroups = baseGroups
-        if var groups = updatedGroups {
-            for (groupName, group) in groups {
-                var groupParams = group.parameters ?? [:]
-                for key in groupParams.keys {
-                    if let item = parameters.first(where: { $0.name == key }) {
-                        groupParams[key] = item.parameter
-                    }
-                }
-                groups[groupName] = RemoteConfigParameterGroup(
-                    description: group.description,
-                    parameters: groupParams
-                )
-            }
-            updatedGroups = groups
-        }
-
-        return RemoteConfigTemplate(
-            conditions: conditions,
-            parameters: params,
-            parameterGroups: updatedGroups
-        )
+    /// The parameter groups of `template` without their members, sorted by
+    /// name.
+    static func groups(of template: RemoteConfigTemplate) -> [GrowthParameterGroup] {
+        (template.parameterGroups ?? [:])
+            .map { GrowthParameterGroup(name: $0.key, description: $0.value.description) }
+            .sorted { $0.name < $1.name }
     }
 
     /// A template from `entries`, each placed by its own `group`: in that
-    /// group when it has one, top-level otherwise. Every group of `groups`
+    /// group when it has one, top-level otherwise. A parameter missing from
+    /// `entries` is gone, whether it was in a group or not. Every group of `groups`
     /// is kept (with its description), even when it has no parameter left;
     /// a group only named by an entry is created without description.
     static func template(

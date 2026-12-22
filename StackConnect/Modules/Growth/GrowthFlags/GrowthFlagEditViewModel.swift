@@ -24,6 +24,9 @@ struct GrowthFlagEditUiState {
         var text: String
         /// The audience gets the value compiled into the app.
         var usesInAppDefault: Bool
+        /// The value is managed by the service (rollout, personalization,
+        /// experiment): shown as such, never edited nor removed.
+        var managedValue: FlagManagedValue? = nil
     }
 
     let isNew: Bool
@@ -60,7 +63,8 @@ struct GrowthFlagEditUiState {
         var ordered = flag.rules.compactMap { variants[$0.variantKey] }
         ordered += flag.variants.filter { variant in !ordered.contains { $0.key == variant.key } }
         self.values = ordered.map {
-            AudienceValue(audienceName: $0.key, text: $0.value?.text ?? "", usesInAppDefault: $0.value == nil)
+            AudienceValue(audienceName: $0.key, text: $0.value?.text ?? "",
+                          usesInAppDefault: $0.value == nil && $0.managedValue == nil, managedValue: $0.managedValue)
         }
     }
 
@@ -95,7 +99,9 @@ final class GrowthFlagEditViewModel: GrowthFlagEditViewModelProtocol {
     }
 
     func removeValues(at offsets: IndexSet) {
-        uiState.values.remove(atOffsets: offsets)
+        // A managed value belongs to its rollout or experiment: it stays.
+        let removable = offsets.filteredIndexSet { uiState.values.indices.contains($0) && uiState.values[$0].managedValue == nil }
+        uiState.values.remove(atOffsets: removable)
     }
 
     func makeFlag() -> GrowthFlag? {
@@ -105,9 +111,11 @@ final class GrowthFlagEditViewModel: GrowthFlagEditViewModelProtocol {
         flag.key = state.trimmedKey
         flag.description = state.description.isEmpty ? nil : state.description
         flag.valueType = state.valueType
-        let usesInAppDefault = state.traits.supportsInAppDefault && state.usesInAppDefault
+        let isDefaultManaged = state.original.managedDefaultValue != nil
+        let usesInAppDefault = state.traits.supportsInAppDefault && state.usesInAppDefault && !isDefaultManaged
         flag.usesInAppDefault = usesInAppDefault
-        if usesInAppDefault {
+        if usesInAppDefault || isDefaultManaged {
+            // `managedDefaultValue`, kept from the original, is published.
             flag.defaultValue = nil
         } else if state.original.hasNoDefaultValue, state.defaultText.isEmpty {
             // The parameter had no default and the user typed none: it keeps
@@ -120,7 +128,10 @@ final class GrowthFlagEditViewModel: GrowthFlagEditViewModelProtocol {
         let audiencesByName = Dictionary(state.audiences.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
         let previousRules = Dictionary(state.original.rules.map { ($0.variantKey, $0) }, uniquingKeysWith: { first, _ in first })
         flag.variants = state.values.map { value in
-            FlagVariant(
+            guard value.managedValue == nil else {
+                return FlagVariant(key: value.audienceName, name: nil, value: nil, managedValue: value.managedValue)
+            }
+            return FlagVariant(
                 key: value.audienceName,
                 name: nil,
                 value: value.usesInAppDefault && state.traits.supportsInAppDefault ? nil : FlagValue(text: value.text, as: state.valueType)
@@ -165,12 +176,13 @@ struct GrowthFlagDetailModel: Equatable {
         let inAppDefault = String(localized: "(in-app default)")
         var rows: [Row] = flag.rules.map { rule in
             let audience = document.audience(id: rule.audienceId)
-            let value = variants[rule.variantKey]?.value?.text ?? inAppDefault
+            let variant = variants[rule.variantKey]
+            let value = variant?.managedValue?.title ?? variant?.value?.text ?? inAppDefault
             return Row(audienceName: audience?.name ?? rule.variantKey, audienceSummary: audience?.summary, value: value)
         }
         let ruled = Set(flag.rules.map(\.variantKey))
         rows += flag.variants.filter { !ruled.contains($0.key) }.map {
-            Row(audienceName: $0.key, audienceSummary: nil, value: $0.value?.text ?? inAppDefault)
+            Row(audienceName: $0.key, audienceSummary: nil, value: $0.managedValue?.title ?? $0.value?.text ?? inAppDefault)
         }
         self.rows = rows
     }

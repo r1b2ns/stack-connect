@@ -96,7 +96,7 @@ enum FirebaseGrowthMapper {
             return left != right ? left < right : lhs.key < rhs.key
         }
         let variants = conditional.map { name, value in
-            FlagVariant(key: name, name: nil, value: flagValue(value, type: type))
+            FlagVariant(key: name, name: nil, value: flagValue(value, type: type), managedValue: managedValue(value))
         }
         let rules = conditional.map { name, _ in
             FlagRule(audienceId: document.audienceId(name: name), variantKey: name, rolloutFraction: nil)
@@ -120,14 +120,13 @@ enum FirebaseGrowthMapper {
                 templateVersion: version,
                 rawValueType: parameter.valueType?.rawValue ?? unspecifiedValueType,
                 hasDefaultValue: hasDefaultValue
-            )
+            ),
+            managedDefaultValue: parameter.defaultValue.flatMap(managedValue)
         )
     }
 
     static func revision(template: RemoteConfigTemplate, etag: String) -> GrowthFlagsRevision {
-        let groups = (template.parameterGroups ?? [:])
-            .map { GrowthParameterGroup(name: $0.key, description: $0.value.description) }
-            .sorted { $0.name < $1.name }
+        let groups = RemoteConfigTemplateService.groups(of: template)
         let version = template.version
         return GrowthFlagsRevision(
             token: etag,
@@ -147,14 +146,50 @@ enum FirebaseGrowthMapper {
         case .boolean: return .bool
         case .number: return .number
         case .json: return .json
-        case .string, nil: return .string
+        case .string, .unknown, nil: return .string
         }
     }
 
-    /// `nil` for a value served from the app's own default.
+    /// `nil` for a value served from the app's own default, or managed by
+    /// Firebase (`managedValue`).
     private static func flagValue(_ value: RemoteConfigParameterValue, type: FlagValueType) -> FlagValue? {
-        if value.useInAppDefault == true { return nil }
+        if value.useInAppDefault == true || managedValue(value) != nil { return nil }
         return FlagValue(text: value.value ?? "", as: type)
+    }
+
+    /// The rollout, personalization or experiment behind `value`; `nil` for a
+    /// value the user sets.
+    static func managedValue(_ value: RemoteConfigParameterValue) -> FlagManagedValue? {
+        if let rollout = value.rolloutValue {
+            return .rollout(id: rollout.rolloutId, value: rollout.value, percent: rollout.percent)
+        }
+        if let personalization = value.personalizationValue {
+            return .personalization(id: personalization.personalizationId)
+        }
+        if let experiment = value.experimentValue {
+            return .experiment(
+                id: experiment.experimentId,
+                variants: experiment.variantValue?.map { .init(id: $0.variantId, value: $0.value, noChange: $0.noChange) },
+                exposurePercent: experiment.exposurePercent
+            )
+        }
+        return nil
+    }
+
+    /// The Remote Config value of a managed value, as it was read.
+    static func parameterValue(_ managed: FlagManagedValue) -> RemoteConfigParameterValue {
+        switch managed {
+        case .rollout(let id, let value, let percent):
+            return RemoteConfigParameterValue(rolloutValue: .init(rolloutId: id, value: value, percent: percent))
+        case .personalization(let id):
+            return RemoteConfigParameterValue(personalizationValue: .init(personalizationId: id))
+        case .experiment(let id, let variants, let exposurePercent):
+            return RemoteConfigParameterValue(experimentValue: .init(
+                experimentId: id,
+                variantValue: variants?.map { .init(variantId: $0.id, value: $0.value, noChange: $0.noChange) },
+                exposurePercent: exposurePercent
+            ))
+        }
     }
 
     // MARK: - Growth → Remote Config
@@ -194,14 +229,17 @@ enum FirebaseGrowthMapper {
 
     static func parameter(from flag: GrowthFlag) -> RemoteConfigParameter {
         let defaultValue: RemoteConfigParameterValue?
-        if flag.usesInAppDefault {
+        if let managed = flag.managedDefaultValue {
+            defaultValue = parameterValue(managed)
+        } else if flag.usesInAppDefault {
             defaultValue = RemoteConfigParameterValue(useInAppDefault: true)
         } else {
             defaultValue = flag.defaultValue.map { RemoteConfigParameterValue(value: $0.text) }
         }
         var conditional: [String: RemoteConfigParameterValue] = [:]
         for variant in flag.variants {
-            conditional[variant.key] = variant.value.map { RemoteConfigParameterValue(value: $0.text) }
+            conditional[variant.key] = variant.managedValue.map(parameterValue)
+                ?? variant.value.map { RemoteConfigParameterValue(value: $0.text) }
                 ?? RemoteConfigParameterValue(useInAppDefault: true)
         }
         let description = flag.description.flatMap { $0.isEmpty ? nil : $0 }

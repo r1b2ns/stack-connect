@@ -255,10 +255,13 @@ struct GrowthFlagEditView<ViewModel: GrowthFlagEditViewModelProtocol>: View {
 
     private func buildDefaultSection() -> some View {
         Section {
-            if viewModel.uiState.traits.supportsInAppDefault {
+            if let managed = viewModel.uiState.original.managedDefaultValue {
+                StackManagedValueRow(title: managed.title)
+            } else if viewModel.uiState.traits.supportsInAppDefault {
                 Toggle(String(localized: "Use In-App Default"), isOn: $viewModel.uiState.usesInAppDefault)
             }
-            if !(viewModel.uiState.traits.supportsInAppDefault && viewModel.uiState.usesInAppDefault) {
+            if viewModel.uiState.original.managedDefaultValue == nil,
+               !(viewModel.uiState.traits.supportsInAppDefault && viewModel.uiState.usesInAppDefault) {
                 LabeledContent(String(localized: "Default Value")) {
                     GrowthFlagValueField(text: $viewModel.uiState.defaultText, type: viewModel.uiState.valueType)
                 }
@@ -279,16 +282,20 @@ struct GrowthFlagEditView<ViewModel: GrowthFlagEditViewModelProtocol>: View {
                     Text(entry.audienceName)
                         .font(.subheadline)
                         .fontWeight(.medium)
-                    if viewModel.uiState.traits.supportsInAppDefault {
+                    if let managed = entry.managedValue {
+                        StackManagedValueRow(title: managed.title)
+                            .font(.callout)
+                    } else if viewModel.uiState.traits.supportsInAppDefault {
                         Toggle(String(localized: "Use In-App Default"), isOn: $entry.usesInAppDefault)
                             .font(.callout)
                     }
-                    if !entry.usesInAppDefault {
+                    if entry.managedValue == nil, !entry.usesInAppDefault {
                         GrowthFlagValueField(text: $entry.text, type: viewModel.uiState.valueType)
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
                 }
+                .deleteDisabled(entry.managedValue != nil)
             }
             .onDelete { viewModel.removeValues(at: $0) }
 

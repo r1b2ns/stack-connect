@@ -57,8 +57,9 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
                 RemoteConfigParameterDetailSheet(
                     item: item,
                     conditions: viewModel.uiState.conditions,
-                    onSave: { name, param in
-                        viewModel.updateParameter(name, parameter: param)
+                    existingNames: Set(viewModel.uiState.parameters.map(\.name)),
+                    onSave: { name, newName, param in
+                        viewModel.updateParameter(name, renamedTo: newName, parameter: param)
                     },
                     onDelete: { name in
                         viewModel.deleteParameter(name)
@@ -452,45 +453,28 @@ struct RemoteConfigParameterDetailSheet: View {
 
     let item: RemoteConfigParameterItem
     let conditions: [RemoteConfigCondition]
-    let onSave: (String, RemoteConfigParameter) -> Void
+    let onSave: (_ name: String, _ newName: String, RemoteConfigParameter) -> Void
     let onDelete: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var name: String
-    @State private var description: String
-    @State private var valueType: RemoteConfigParameter.ValueType
-    @State private var defaultValue: String
-    @State private var useInAppDefault: Bool
-    @State private var conditionalValues: [ConditionalEntry]
+    @State private var form: RemoteConfigParameterForm
     @State private var showDeleteAlert = false
 
-    struct ConditionalEntry: Identifiable {
-        let id = UUID()
-        var conditionName: String
-        var value: String
-    }
-
+    /// - existingNames: names of every parameter of the template.
+    /// - onSave: the name when the sheet opened, the name to save (another one
+    ///   for a rename) and the parameter.
     init(
         item: RemoteConfigParameterItem,
         conditions: [RemoteConfigCondition],
-        onSave: @escaping (String, RemoteConfigParameter) -> Void,
+        existingNames: Set<String>,
+        onSave: @escaping (_ name: String, _ newName: String, RemoteConfigParameter) -> Void,
         onDelete: @escaping (String) -> Void
     ) {
         self.item = item
         self.conditions = conditions
         self.onSave = onSave
         self.onDelete = onDelete
-
-        _name = State(initialValue: item.name)
-        _description = State(initialValue: item.parameter.description ?? "")
-        _valueType = State(initialValue: item.parameter.valueType ?? .string)
-        _defaultValue = State(initialValue: item.parameter.defaultValue?.value ?? "")
-        _useInAppDefault = State(initialValue: item.parameter.defaultValue?.useInAppDefault ?? false)
-        _conditionalValues = State(initialValue:
-            (item.parameter.conditionalValues ?? [:])
-                .sorted { $0.key < $1.key }
-                .map { ConditionalEntry(conditionName: $0.key, value: $0.value.value ?? "") }
-        )
+        _form = State(initialValue: RemoteConfigParameterForm(item: item, existingNames: existingNames))
     }
 
     var body: some View {
@@ -510,7 +494,7 @@ struct RemoteConfigParameterDetailSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     StackTrackedButton(String(localized: "Save"), button: .save, on: .remoteConfigParameterDetail) { saveAndDismiss() }
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(!form.isValid)
                 }
             }
             .alert(String(localized: "Delete Parameter"), isPresented: $showDeleteAlert) {
@@ -528,40 +512,49 @@ struct RemoteConfigParameterDetailSheet: View {
     private func buildIdentitySection() -> some View {
         Section {
             LabeledContent(String(localized: "Name")) {
-                TextField(String(localized: "parameter_name"), text: $name)
+                TextField(String(localized: "parameter_name"), text: $form.name)
                     .multilineTextAlignment(.trailing)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
             }
 
             LabeledContent(String(localized: "Description")) {
-                TextField(String(localized: "Optional description"), text: $description)
+                TextField(String(localized: "Optional description"), text: $form.description)
                     .multilineTextAlignment(.trailing)
             }
 
-            Picker(String(localized: "Data Type"), selection: $valueType) {
-                ForEach(RemoteConfigParameter.ValueType.allCases, id: \.self) { type in
+            Picker(String(localized: "Data Type"), selection: $form.valueType) {
+                ForEach(form.selectableTypes, id: \.self) { type in
                     Text(type.displayName).tag(type)
                 }
             }
         } header: {
             Text("Identity")
+        } footer: {
+            if form.isNameTaken {
+                Text(RemoteConfigCopy.parameterNameTaken)
+                    .foregroundStyle(.red)
+            }
         }
     }
 
     private func buildDefaultValueSection() -> some View {
         Section {
-            Toggle(String(localized: "Use In-App Default"), isOn: $useInAppDefault)
+            if let managed = form.defaultValue.managedValue {
+                StackManagedValueRow(title: managed.title)
+            } else {
+                Toggle(String(localized: "Use In-App Default"), isOn: $form.defaultValue.usesInAppDefault)
 
-            if !useInAppDefault {
-                LabeledContent(String(localized: "Default Value")) {
-                    buildValueField(value: $defaultValue, type: valueType)
+                if !form.defaultValue.usesInAppDefault {
+                    LabeledContent(String(localized: "Default Value")) {
+                        buildValueField(value: $form.defaultValue.text, type: form.valueType)
+                    }
                 }
             }
         } header: {
             Text("Default Value")
         } footer: {
-            if useInAppDefault {
+            if form.defaultValue.usesInAppDefault {
                 Text("The app's compiled-in default value will be used.")
             }
         }
@@ -569,29 +562,37 @@ struct RemoteConfigParameterDetailSheet: View {
 
     private func buildConditionalValuesSection() -> some View {
         Section {
-            ForEach($conditionalValues) { $entry in
+            ForEach($form.conditionalValues) { $entry in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(entry.conditionName)
                         .font(.subheadline)
                         .fontWeight(.medium)
-                    buildValueField(value: $entry.value, type: valueType)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                    if let managed = entry.field.managedValue {
+                        StackManagedValueRow(title: managed.title)
+                            .font(.callout)
+                    } else {
+                        Toggle(String(localized: "Use In-App Default"), isOn: $entry.field.usesInAppDefault)
+                            .font(.callout)
+                        if !entry.field.usesInAppDefault {
+                            buildValueField(value: $entry.field.text, type: form.valueType)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
+                .deleteDisabled(entry.field.managedValue != nil)
             }
             .onDelete { indexSet in
-                conditionalValues.remove(atOffsets: indexSet)
+                form.removeConditionalValues(at: indexSet)
             }
 
-            let available = conditions.filter { c in
-                !conditionalValues.contains(where: { $0.conditionName == c.name })
-            }
+            let available = form.availableConditions(conditions)
 
             if !available.isEmpty {
                 Menu {
                     ForEach(available) { condition in
                         StackTrackedButton(condition.name, button: .add, on: .remoteConfigParameterDetail) {
-                            conditionalValues.append(ConditionalEntry(conditionName: condition.name, value: ""))
+                            form.addConditionalValue(for: condition.name)
                         }
                     }
                 } label: {
@@ -636,33 +637,15 @@ struct RemoteConfigParameterDetailSheet: View {
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .font(.system(.caption, design: .monospaced))
-        case .string:
+        case .string, .unknown:
             TextField(String(localized: "value"), text: value)
                 .multilineTextAlignment(.trailing)
         }
     }
 
     private func saveAndDismiss() {
-        let trimmedName = name.trimmingCharacters(in: .whitespaces)
-        guard !trimmedName.isEmpty else { return }
-
-        let defaultVal: RemoteConfigParameterValue = useInAppDefault
-            ? RemoteConfigParameterValue(useInAppDefault: true)
-            : RemoteConfigParameterValue(value: defaultValue)
-
-        var condValues: [String: RemoteConfigParameterValue] = [:]
-        for entry in conditionalValues {
-            condValues[entry.conditionName] = RemoteConfigParameterValue(value: entry.value)
-        }
-
-        let param = RemoteConfigParameter(
-            defaultValue: defaultVal,
-            conditionalValues: condValues.isEmpty ? nil : condValues,
-            description: description.isEmpty ? nil : description,
-            valueType: valueType
-        )
-
-        onSave(trimmedName, param)
+        guard form.isValid else { return }
+        onSave(item.name, form.trimmedName, form.parameter)
         dismiss()
     }
 }
@@ -758,7 +741,7 @@ struct RemoteConfigCreateParameterSheet: View {
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .font(.system(.caption, design: .monospaced))
-        case .string:
+        case .string, .unknown:
             TextField(String(localized: "value"), text: $defaultValue)
                 .multilineTextAlignment(.trailing)
         }
@@ -816,6 +799,7 @@ extension RemoteConfigParameter.ValueType {
         case .number: return "Number"
         case .boolean: return "Boolean"
         case .json: return "JSON"
+        case .unknown(let raw): return raw
         }
     }
 
@@ -825,6 +809,7 @@ extension RemoteConfigParameter.ValueType {
         case .number: return "number"
         case .boolean: return "togglepower"
         case .json: return "curlybraces"
+        case .unknown: return "questionmark"
         }
     }
 
@@ -834,6 +819,7 @@ extension RemoteConfigParameter.ValueType {
         case .number: return .orange
         case .boolean: return .green
         case .json: return .purple
+        case .unknown: return .gray
         }
     }
 }
@@ -847,7 +833,7 @@ extension Optional where Wrapped == RemoteConfigCondition.TagColor {
 extension RemoteConfigCondition.TagColor {
     var swiftUIColor: Color {
         switch self {
-        case .unspecified: return .gray
+        case .unspecified, .unknown: return .gray
         case .blue: return .blue
         case .brown: return .brown
         case .cyan: return .cyan
@@ -876,6 +862,7 @@ extension RemoteConfigCondition.TagColor {
         case .pink: return String(localized: "Pink")
         case .purple: return String(localized: "Purple")
         case .teal: return String(localized: "Teal")
+        case .unknown(let raw): return raw
         }
     }
 }

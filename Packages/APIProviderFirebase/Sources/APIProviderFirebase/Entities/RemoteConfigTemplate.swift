@@ -46,19 +46,60 @@ public struct RemoteConfigCondition: Codable, Identifiable, Hashable {
         self.description = description
     }
 
-    public enum TagColor: String, Codable, CaseIterable, Hashable {
-        case unspecified = "CONDITION_DISPLAY_COLOR_UNSPECIFIED"
-        case blue = "BLUE"
-        case brown = "BROWN"
-        case cyan = "CYAN"
-        case deepOrange = "DEEP_ORANGE"
-        case green = "GREEN"
-        case indigo = "INDIGO"
-        case lime = "LIME"
-        case orange = "ORANGE"
-        case pink = "PINK"
-        case purple = "PURPLE"
-        case teal = "TEAL"
+    /// The condition's color in the console. A color this version doesn't know
+    /// is kept as `.unknown` and sent back unchanged, so it never fails the
+    /// decoding of the whole template.
+    public enum TagColor: RawRepresentable, Codable, CaseIterable, Hashable {
+        case unspecified
+        case blue
+        case brown
+        case cyan
+        case deepOrange
+        case green
+        case indigo
+        case lime
+        case orange
+        case pink
+        case purple
+        case teal
+        /// The raw API value of a color added to the API later.
+        case unknown(String)
+
+        /// The known colors (never `.unknown`).
+        public static let allCases: [TagColor] = [
+            .unspecified, .blue, .brown, .cyan, .deepOrange, .green, .indigo, .lime, .orange, .pink, .purple, .teal
+        ]
+
+        public init(rawValue: String) {
+            self = Self.allCases.first { $0.rawValue == rawValue } ?? .unknown(rawValue)
+        }
+
+        public var rawValue: String {
+            switch self {
+            case .unspecified: return "CONDITION_DISPLAY_COLOR_UNSPECIFIED"
+            case .blue: return "BLUE"
+            case .brown: return "BROWN"
+            case .cyan: return "CYAN"
+            case .deepOrange: return "DEEP_ORANGE"
+            case .green: return "GREEN"
+            case .indigo: return "INDIGO"
+            case .lime: return "LIME"
+            case .orange: return "ORANGE"
+            case .pink: return "PINK"
+            case .purple: return "PURPLE"
+            case .teal: return "TEAL"
+            case .unknown(let raw): return raw
+            }
+        }
+
+        public init(from decoder: Decoder) throws {
+            self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var container = encoder.singleValueContainer()
+            try container.encode(rawValue)
+        }
     }
 }
 
@@ -82,23 +123,120 @@ public struct RemoteConfigParameter: Codable, Hashable {
         self.valueType = valueType
     }
 
-    public enum ValueType: String, Codable, CaseIterable, Hashable {
-        case string = "STRING"
-        case number = "NUMBER"
-        case boolean = "BOOLEAN"
-        case json = "JSON"
+    /// The parameter's data type. A type this version doesn't know is kept as
+    /// `.unknown` and sent back unchanged, so it never fails the decoding of
+    /// the whole template.
+    public enum ValueType: RawRepresentable, Codable, CaseIterable, Hashable {
+        case string
+        case number
+        case boolean
+        case json
+        /// The raw API value of a type added to the API later (or
+        /// `PARAMETER_VALUE_TYPE_UNSPECIFIED`).
+        case unknown(String)
+
+        /// The known types (never `.unknown`).
+        public static let allCases: [ValueType] = [.string, .number, .boolean, .json]
+
+        public init(rawValue: String) {
+            self = Self.allCases.first { $0.rawValue == rawValue } ?? .unknown(rawValue)
+        }
+
+        public var rawValue: String {
+            switch self {
+            case .string: return "STRING"
+            case .number: return "NUMBER"
+            case .boolean: return "BOOLEAN"
+            case .json: return "JSON"
+            case .unknown(let raw): return raw
+            }
+        }
+
+        public init(from decoder: Decoder) throws {
+            self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var container = encoder.singleValueContainer()
+            try container.encode(rawValue)
+        }
     }
 }
 
 // MARK: - Parameter Value
 
+/// A parameter's default or conditional value: exactly one of its fields is
+/// set. The rollout, personalization and experiment ones are managed in the
+/// Firebase console: this package only carries them, so that publishing a
+/// template sends them back as they were read.
 public struct RemoteConfigParameterValue: Codable, Hashable {
     public var value: String?
     public var useInAppDefault: Bool?
+    public var rolloutValue: RemoteConfigRolloutValue?
+    public var personalizationValue: RemoteConfigPersonalizationValue?
+    public var experimentValue: RemoteConfigExperimentValue?
 
-    public init(value: String? = nil, useInAppDefault: Bool? = nil) {
+    public init(
+        value: String? = nil,
+        useInAppDefault: Bool? = nil,
+        rolloutValue: RemoteConfigRolloutValue? = nil,
+        personalizationValue: RemoteConfigPersonalizationValue? = nil,
+        experimentValue: RemoteConfigExperimentValue? = nil
+    ) {
         self.value = value
         self.useInAppDefault = useInAppDefault
+        self.rolloutValue = rolloutValue
+        self.personalizationValue = personalizationValue
+        self.experimentValue = experimentValue
+    }
+}
+
+/// A value being rolled out to a percentage of the users.
+public struct RemoteConfigRolloutValue: Codable, Hashable {
+    public var rolloutId: String?
+    public var value: String?
+    public var percent: Double?
+
+    public init(rolloutId: String? = nil, value: String? = nil, percent: Double? = nil) {
+        self.rolloutId = rolloutId
+        self.value = value
+        self.percent = percent
+    }
+}
+
+/// A value picked per user by a Remote Config personalization.
+public struct RemoteConfigPersonalizationValue: Codable, Hashable {
+    public var personalizationId: String?
+
+    public init(personalizationId: String? = nil) {
+        self.personalizationId = personalizationId
+    }
+}
+
+/// A value served by an A/B test.
+public struct RemoteConfigExperimentValue: Codable, Hashable {
+    public var experimentId: String?
+    public var variantValue: [Variant]?
+    /// Share of the users the experiment runs on.
+    public var exposurePercent: Double?
+
+    public init(experimentId: String? = nil, variantValue: [Variant]? = nil, exposurePercent: Double? = nil) {
+        self.experimentId = experimentId
+        self.variantValue = variantValue
+        self.exposurePercent = exposurePercent
+    }
+
+    /// One variant: its value, or `noChange` when it keeps the current one.
+    public struct Variant: Codable, Hashable {
+        public var variantId: String?
+        public var value: String?
+        public var noChange: Bool?
+
+        public init(variantId: String? = nil, value: String? = nil, noChange: Bool? = nil) {
+            self.variantId = variantId
+            self.value = value
+            self.noChange = noChange
+        }
     }
 }
 
@@ -123,6 +261,11 @@ public struct RemoteConfigVersion: Codable, Hashable {
     public let updateUser: UpdateUser?
     public let updateTime: String?
     public let description: String?
+    /// The version this one went back to; only set when `updateType` is
+    /// `ROLLBACK`.
+    public let rollbackSource: String?
+    /// Published before version history existed, so without its metadata.
+    public let isLegacy: Bool?
 
     public struct UpdateUser: Codable, Hashable {
         public let email: String?

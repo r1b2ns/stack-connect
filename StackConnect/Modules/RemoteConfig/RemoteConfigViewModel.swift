@@ -11,7 +11,10 @@ protocol RemoteConfigViewModelProtocol: ObservableObject {
     func refresh() async
     func saveTemplate() async
     func addParameter(_ name: String, parameter: RemoteConfigParameter)
-    func updateParameter(_ name: String, parameter: RemoteConfigParameter)
+    /// Replaces the parameter named `name`, renaming it to `newName` in its
+    /// group. `false`, with a message, when another parameter has that name.
+    @discardableResult
+    func updateParameter(_ name: String, renamedTo newName: String, parameter: RemoteConfigParameter) -> Bool
     func deleteParameter(_ name: String)
     func addCondition(_ condition: RemoteConfigCondition)
     /// Publishes `condition` right away on top of the latest template (the
@@ -43,9 +46,13 @@ struct RemoteConfigParameterItem: Identifiable, Hashable {
     let id: String
     var name: String
     var parameter: RemoteConfigParameter
+    /// The parameter group that owns it; `nil` for a top-level parameter.
+    var group: String? = nil
 
     var displayValue: String {
-        if let value = parameter.defaultValue?.value {
+        if let managed = parameter.defaultValue.flatMap(FirebaseGrowthMapper.managedValue) {
+            return managed.title
+        } else if let value = parameter.defaultValue?.value {
             return value
         } else if parameter.defaultValue?.useInAppDefault == true {
             return String(localized: "(in-app default)")
@@ -89,6 +96,15 @@ struct RemoteConfigUiState {
             $0.name.lowercased().contains(query) ||
             $0.displayValue.lowercased().contains(query)
         }
+    }
+}
+
+// MARK: - Copy
+
+enum RemoteConfigCopy {
+    static var parameterNameTaken: String {
+        String(localized: "A parameter with this name already exists.",
+               comment: "Remote Config: the new name of a parameter is used by another parameter of the project.")
     }
 }
 
@@ -251,10 +267,17 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
         uiState.parameters.sort { $0.name < $1.name }
     }
 
-    func updateParameter(_ name: String, parameter: RemoteConfigParameter) {
-        if let idx = uiState.parameters.firstIndex(where: { $0.name == name }) {
-            uiState.parameters[idx] = RemoteConfigParameterItem(id: name, name: name, parameter: parameter)
+    @discardableResult
+    func updateParameter(_ name: String, renamedTo newName: String, parameter: RemoteConfigParameter) -> Bool {
+        guard let idx = uiState.parameters.firstIndex(where: { $0.name == name }) else { return false }
+        guard newName == name || !uiState.parameters.contains(where: { $0.name == newName }) else {
+            uiState.toastMessage = ToastMessage(RemoteConfigCopy.parameterNameTaken, icon: "exclamationmark.triangle.fill")
+            return false
         }
+        let group = uiState.parameters[idx].group
+        uiState.parameters[idx] = RemoteConfigParameterItem(id: newName, name: newName, parameter: parameter, group: group)
+        uiState.parameters.sort { $0.name < $1.name }
+        return true
     }
 
     func deleteParameter(_ name: String) {
@@ -406,15 +429,15 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
 
     private func buildParameterItems(from template: RemoteConfigTemplate) -> [RemoteConfigParameterItem] {
         RemoteConfigTemplateService.entries(of: template).map {
-            RemoteConfigParameterItem(id: $0.name, name: $0.name, parameter: $0.parameter)
+            RemoteConfigParameterItem(id: $0.name, name: $0.name, parameter: $0.parameter, group: $0.group)
         }
     }
 
     private func buildTemplate() -> RemoteConfigTemplate {
         RemoteConfigTemplateService.template(
-            parameters: uiState.parameters.map { (name: $0.name, parameter: $0.parameter) },
+            entries: uiState.parameters.map { .init(name: $0.name, parameter: $0.parameter, group: $0.group) },
             conditions: uiState.conditions,
-            baseGroups: currentTemplate.parameterGroups
+            groups: RemoteConfigTemplateService.groups(of: currentTemplate)
         )
     }
 

@@ -167,9 +167,28 @@ extension GrowthFlag {
 
     /// The default value as a row shows it.
     var displayValue: String {
+        if let managedDefaultValue { return managedDefaultValue.title }
         if let defaultValue { return defaultValue.text }
         if usesInAppDefault { return String(localized: "(in-app default)") }
         return "–"
+    }
+}
+
+extension FlagManagedValue {
+
+    /// What the value is, as a row shows it.
+    var title: String {
+        switch self {
+        case .rollout:
+            return String(localized: "remoteConfig.managed.rollout", defaultValue: "Rollout",
+                          comment: "Remote Config: the parameter's value comes from a Firebase rollout (served to a percentage of users).")
+        case .personalization:
+            return String(localized: "remoteConfig.managed.personalization", defaultValue: "Personalization",
+                          comment: "Remote Config: the parameter's value comes from a Firebase personalization (picked per user).")
+        case .experiment:
+            return String(localized: "remoteConfig.managed.experiment", defaultValue: "Experiment",
+                          comment: "Remote Config: the parameter's value comes from a Firebase A/B test.")
+        }
     }
 }
 

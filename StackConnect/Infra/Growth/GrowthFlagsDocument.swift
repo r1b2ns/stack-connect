@@ -134,7 +134,7 @@ struct GrowthFlagsDocument: Hashable, Sendable {
                 var flag = flag
                 flag.variants = flag.variants.map { variant in
                     guard variant.key == previous.name else { return variant }
-                    return FlagVariant(key: audience.name, name: variant.name, value: variant.value)
+                    return FlagVariant(key: audience.name, name: variant.name, value: variant.value, managedValue: variant.managedValue)
                 }
                 flag.rules = flag.rules.map { rule in
                     guard rule.audienceId == previous.id else { return rule }
@@ -202,7 +202,8 @@ struct GrowthFlagsDocument: Hashable, Sendable {
             isEnabled: flag.isEnabled,
             kind: flag.kind,
             updatedAt: flag.updatedAt,
-            details: flag.details
+            details: flag.details,
+            managedDefaultValue: flag.managedDefaultValue
         )
     }
 
