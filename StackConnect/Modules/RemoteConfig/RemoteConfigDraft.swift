@@ -67,12 +67,13 @@ extension RemoteConfigDraft {
             && (lhs.description ?? "") == (rhs.description ?? "")
     }
 
-    private static func normalizedType(_ type: RemoteConfigParameter.ValueType?) -> RemoteConfigParameter.ValueType {
+    /// A missing or unspecified data type is a string.
+    static func normalizedType(_ type: RemoteConfigParameter.ValueType?) -> RemoteConfigParameter.ValueType {
         guard let type, type.rawValue != FirebaseGrowthMapper.unspecifiedValueType else { return .string }
         return type
     }
 
-    private static func byName<Item>(_ items: [Item], _ name: (Item) -> String) -> [String: Item] {
+    static func byName<Item>(_ items: [Item], _ name: (Item) -> String) -> [String: Item] {
         Dictionary(items.map { (name($0), $0) }, uniquingKeysWith: { first, _ in first })
     }
 }
@@ -122,23 +123,8 @@ extension RemoteConfigDraft {
         // The fewest conditions to move to get from one order to the other.
         let positions = Dictionary(published.conditions.enumerated().map { ($1.name, $0) }, uniquingKeysWith: { first, _ in first })
         let order = conditions.compactMap { positions[$0.name] }
-        let moved = order.count - Self.longestIncreasingRun(in: order)
+        let moved = order.count - LongestIncreasingSubsequence.positions(in: order).count
         return removed + added + edited + moved
-    }
-
-    /// Length of the longest increasing subsequence of `values`.
-    private static func longestIncreasingRun(in values: [Int]) -> Int {
-        // tails[n]: the smallest end of an increasing subsequence of length n + 1.
-        var tails: [Int] = []
-        for value in values {
-            var low = 0, high = tails.count
-            while low < high {
-                let middle = (low + high) / 2
-                if tails[middle] < value { low = middle + 1 } else { high = middle }
-            }
-            if low == tails.count { tails.append(value) } else { tails[low] = value }
-        }
-        return tails.count
     }
 }
 

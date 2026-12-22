@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Remote Config Template
 
 /// The full Remote Config template returned by `GET /v1/projects/{projectId}/remoteConfig`.
-public struct RemoteConfigTemplate: Codable {
+public struct RemoteConfigTemplate: Codable, Sendable {
     /// Remote Config conditions.
     public var conditions: [RemoteConfigCondition]?
 
@@ -31,7 +31,7 @@ public struct RemoteConfigTemplate: Codable {
 
 // MARK: - Condition
 
-public struct RemoteConfigCondition: Codable, Identifiable, Hashable {
+public struct RemoteConfigCondition: Codable, Identifiable, Hashable, Sendable {
     public var name: String
     public var expression: String?
     public var tagColor: TagColor?
@@ -49,7 +49,7 @@ public struct RemoteConfigCondition: Codable, Identifiable, Hashable {
     /// The condition's color in the console. A color this version doesn't know
     /// is kept as `.unknown` and sent back unchanged, so it never fails the
     /// decoding of the whole template.
-    public enum TagColor: RawRepresentable, Codable, CaseIterable, Hashable {
+    public enum TagColor: RawRepresentable, Codable, CaseIterable, Hashable, Sendable {
         case unspecified
         case blue
         case brown
@@ -105,7 +105,7 @@ public struct RemoteConfigCondition: Codable, Identifiable, Hashable {
 
 // MARK: - Parameter
 
-public struct RemoteConfigParameter: Codable, Hashable {
+public struct RemoteConfigParameter: Codable, Hashable, Sendable {
     public var defaultValue: RemoteConfigParameterValue?
     public var conditionalValues: [String: RemoteConfigParameterValue]?
     public var description: String?
@@ -126,7 +126,7 @@ public struct RemoteConfigParameter: Codable, Hashable {
     /// The parameter's data type. A type this version doesn't know is kept as
     /// `.unknown` and sent back unchanged, so it never fails the decoding of
     /// the whole template.
-    public enum ValueType: RawRepresentable, Codable, CaseIterable, Hashable {
+    public enum ValueType: RawRepresentable, Codable, CaseIterable, Hashable, Sendable {
         case string
         case number
         case boolean
@@ -169,7 +169,7 @@ public struct RemoteConfigParameter: Codable, Hashable {
 /// set. The rollout, personalization and experiment ones are managed in the
 /// Firebase console: this package only carries them, so that publishing a
 /// template sends them back as they were read.
-public struct RemoteConfigParameterValue: Codable, Hashable {
+public struct RemoteConfigParameterValue: Codable, Hashable, Sendable {
     public var value: String?
     public var useInAppDefault: Bool?
     public var rolloutValue: RemoteConfigRolloutValue?
@@ -192,7 +192,7 @@ public struct RemoteConfigParameterValue: Codable, Hashable {
 }
 
 /// A value being rolled out to a percentage of the users.
-public struct RemoteConfigRolloutValue: Codable, Hashable {
+public struct RemoteConfigRolloutValue: Codable, Hashable, Sendable {
     public var rolloutId: String?
     public var value: String?
     public var percent: Double?
@@ -205,7 +205,7 @@ public struct RemoteConfigRolloutValue: Codable, Hashable {
 }
 
 /// A value picked per user by a Remote Config personalization.
-public struct RemoteConfigPersonalizationValue: Codable, Hashable {
+public struct RemoteConfigPersonalizationValue: Codable, Hashable, Sendable {
     public var personalizationId: String?
 
     public init(personalizationId: String? = nil) {
@@ -214,7 +214,7 @@ public struct RemoteConfigPersonalizationValue: Codable, Hashable {
 }
 
 /// A value served by an A/B test.
-public struct RemoteConfigExperimentValue: Codable, Hashable {
+public struct RemoteConfigExperimentValue: Codable, Hashable, Sendable {
     public var experimentId: String?
     public var variantValue: [Variant]?
     /// Share of the users the experiment runs on.
@@ -227,7 +227,7 @@ public struct RemoteConfigExperimentValue: Codable, Hashable {
     }
 
     /// One variant: its value, or `noChange` when it keeps the current one.
-    public struct Variant: Codable, Hashable {
+    public struct Variant: Codable, Hashable, Sendable {
         public var variantId: String?
         public var value: String?
         public var noChange: Bool?
@@ -242,7 +242,7 @@ public struct RemoteConfigExperimentValue: Codable, Hashable {
 
 // MARK: - Parameter Group
 
-public struct RemoteConfigParameterGroup: Codable, Hashable {
+public struct RemoteConfigParameterGroup: Codable, Hashable, Sendable {
     public var description: String?
     public var parameters: [String: RemoteConfigParameter]?
 
@@ -254,7 +254,7 @@ public struct RemoteConfigParameterGroup: Codable, Hashable {
 
 // MARK: - Version
 
-public struct RemoteConfigVersion: Codable, Hashable {
+public struct RemoteConfigVersion: Codable, Hashable, Sendable {
     public let versionNumber: String?
     public let updateOrigin: String?
     public let updateType: String?
@@ -267,7 +267,7 @@ public struct RemoteConfigVersion: Codable, Hashable {
     /// Published before version history existed, so without its metadata.
     public let isLegacy: Bool?
 
-    public struct UpdateUser: Codable, Hashable {
+    public struct UpdateUser: Codable, Hashable, Sendable {
         public let email: String?
         public let name: String?
         public let imageUrl: String?
@@ -276,7 +276,7 @@ public struct RemoteConfigVersion: Codable, Hashable {
 
 // MARK: - List Versions Response
 
-public struct ListRemoteConfigVersionsResponse: Decodable {
+public struct ListRemoteConfigVersionsResponse: Decodable, Sendable {
     public let versions: [RemoteConfigVersion]?
     public let nextPageToken: String?
 }
