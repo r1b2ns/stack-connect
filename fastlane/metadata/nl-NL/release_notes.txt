@@ -1,1 +1,9 @@
+StackConnect 3.0 draait om je projecten.
+
+• Projecten: groepeer repository’s, analytics en apps per product
+• Now: zie wat er bezig is en wat aandacht vraagt, met de widgets die jij wilt
+• Repository’s: beoordeel, bespreek, keur goed en merge pull requests
+• Authenticator: bewaar je tweestapscodes in de app
+• Back-up: stap over op een nieuw apparaat met één versleuteld bestand met wachtwoord
+• StackConnect Push (optioneel abonnement): meldingen voor CI, deploys, pull requests en verkopen, plus liveactiviteiten op het toegangsscherm
 • Bugfixes en stabiliteitsverbeteringen

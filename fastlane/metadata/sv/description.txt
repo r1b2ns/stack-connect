@@ -1,38 +1,42 @@
-StackConnect är en gratis följeslagare med öppen källkod för App Store Connect och Firebase. Det är en fristående app som inte är gjord av Apple. Anslut ditt App Store Connect-konto och Firebase och hantera dina utvecklarkonton i en och samma inbyggda app för iPhone och iPad.
+StackConnect samlar dina projekt på iPhone och iPad: repon, pipelines, analys och butiker på ett ställe. Använd det med ett enda repo, bara med analys eller med allt som din produkt behöver.
 
-HEM
-• Allt på en blick: appar under granskning, appar som väntar på release och senaste recensioner
-• Widgetar för hemskärmen för Under granskning, Väntar på release och Senaste recensioner
-• En påminnelse när kontoinnehavaren behöver godkänna nya avtal
+NOW
+• Se vad som körs, vad som kräver uppmärksamhet, senaste aktiviteten och nya recensioner
+• Ordna översikten med de widgetar du vill ha
 
-APP STORE CONNECT
-• Bläddra bland appar med sökning, sortering, favoriter och arkiverade appar
-• Redigera versionsmetadata, hantera lokaliseringar och förhandsgranska skärmbilder
-• Hantera versioner för iOS, macOS, tvOS och visionOS, inklusive status för stegvis release
-• Skicka in för granskning med en checklista före inskick; avbryt, släpp eller skicka in igen
-• Följ och avfärda inskick till App Review
-• Redigera appinformation, kategori, åldersgräns samt integritets- och tillgänglighetsdeklarationer
-• Läs och svara på kundrecensioner, med återanvändbara svarsmallar
-• Analysöversikt plus analysrapporter från App Store Connect med dagliga, veckovisa och månatliga diagram; ladda ned och hantera rapportfiler
-• TestFlight: betagrupper, testare, byggen och information om betagranskning
-• Certifikat, provisioneringsprofiler, identifierare och enheter: skapa, granska och importera
-• Team: bjud in medlemmar, redigera roller, resurser och synliga appar
+PROJEKT
+• Gruppera repon, analys och appar per produkt
+• Anslut flera konton per tjänst
 
-FIREBASE
-• Bläddra bland projekt och appar
-• Hantera parametrar och villkor i Remote Config
-• Skicka Cloud Messaging-notiser med målgruppsinriktning
+REPON
+• Fungerar med de största tjänsterna för kodhantering
+• Granska, kommentera, godkänn och slå ihop pull requests
+• Följ pipelines och starta om dem som misslyckats
+• Bläddra bland kod, commits, grenar, ärenden och releaser
 
-FLERA KONTON OCH TEAM
-• Lägg till flera konton per leverantör
-• Detaljerade behörigheter per konto och per app
-• Dela konton med ditt team via krypterade exporter, begränsade till specifika appar
-• Offline först: cachad data laddas direkt och synkas i bakgrunden; en indikator visar när du är offline
+ANALYS
+• Översikter med aktiva användare, engagemang, intäkter och händelser
+• Rapporter per dag, vecka och månad
+• Fjärrkonfiguration och meddelanden till dina användare
+
+APPAR OCH BUTIKER
+• Versioner, metadata, inskick för granskning och stegvis lansering
+• Läs och besvara kundrecensioner med återanvändbara mallar
+• Betatestgrupper, testare och byggen
+• Certifikat, profiler, enheter och teamåtkomst
+
+SÄKERHET OCH SÄKERHETSKOPIA
+• Lås hela appen med biometri eller din lösenkod
+• Spara dina tvåfaktorskoder i den inbyggda autentiseraren
+• Byt enhet med en enda krypterad fil skyddad med lösenord
+
+STACKCONNECT PUSH (VALFRI PRENUMERATION)
+Aviseringar om CI, driftsättningar, pull requests, appens granskningsstatus och försäljning, plus liveaktiviteter som följer dina byggen på låsskärmen. Det är en prenumeration som förnyas automatiskt, per månad eller år, och priset visas i appen innan du prenumererar. Betalningen dras från det konto du laddar ner appar med. Prenumerationen förnyas automatiskt om du inte säger upp den minst 24 timmar före den aktuella periodens slut. Hantera eller avsluta den i enhetens inställningar för prenumerationer. Allt annat i appen fungerar utan prenumeration.
+Användarvillkor: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Integritetspolicy: https://stackconnect.016.one/privacy/
 
 INTEGRITET
-Inloggningsuppgifter lagras i iOS-nyckelringen, och appen kommunicerar direkt med Apples och Firebases officiella API:er — det finns inga StackConnect-servrar. Anonym användningsanalys hjälper oss att förbättra appen och kan stängas av när som helst i Inställningar.
+Dina inloggningsuppgifter stannar krypterade på din enhet och appen kommunicerar direkt med varje tjänst du ansluter. Bara StackConnect Push använder en egen tjänst, och den får aldrig dina lösenord, token eller nycklar. Anonym användningsstatistik kan stängas av när som helst i Inställningar.
 
-GRATIS OCH ÖPPEN KÄLLKOD
-StackConnect har MIT-licens och är gratis, utan reklam och utan prenumerationer. Om appen sparar tid för dig hjälper en frivillig dricks oss att hålla den igång.
-
-StackConnect är en fristående app och är inte ansluten till, godkänd eller sponsrad av Apple Inc. eller Google LLC. App Store Connect och TestFlight är varumärken som tillhör Apple Inc. Firebase är ett varumärke som tillhör Google LLC.
+ÖPPEN KÄLLKOD
+Koden till StackConnect är öppen och appen saknar annonser. Om appen sparar tid åt dig hjälper en frivillig dricks till att hålla den vid liv.

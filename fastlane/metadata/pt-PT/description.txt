@@ -1,38 +1,42 @@
-O StackConnect é um companheiro gratuito e de código aberto para o App Store Connect e o Firebase. É uma aplicação independente, não feita pela Apple. Ligue a sua conta do App Store Connect e o Firebase e faça a gestão das suas contas de programador numa única aplicação nativa para iPhone e iPad.
+O StackConnect reúne os seus projetos no iPhone e no iPad: repositórios, pipelines, analytics e lojas num só lugar. Use-o com um único repositório, só com analytics ou com tudo o que o seu produto precisa.
 
-INÍCIO
-• Tudo num relance: aplicações em revisão, a aguardar lançamento e avaliações recentes
-• Widgets no Ecrã Principal para Em Revisão, A Aguardar Lançamento e Avaliações Recentes
-• Um lembrete quando o Titular da Conta tem de aceitar novos contratos
+NOW
+• Veja o que está a correr, o que requer atenção, a atividade recente e as novas avaliações
+• Organize o painel com os widgets que quiser
 
-APP STORE CONNECT
-• Explore as aplicações com pesquisa, ordenação, favoritos e aplicações arquivadas
-• Edite os metadados da versão, faça a gestão das localizações e pré-visualize capturas de ecrã
-• Faça a gestão de versões em iOS, macOS, tvOS e visionOS, incluindo o estado do lançamento faseado
-• Submeta para revisão com uma lista de verificação prévia; cancele, publique ou volte a submeter
-• Acompanhe e descarte submissões para o App Review
-• Edite as Informações da Aplicação, a categoria, a classificação etária e as declarações de privacidade e acessibilidade
-• Leia e responda às avaliações de clientes, com modelos de resposta reutilizáveis
-• Painel de analytics e relatórios de analytics do App Store Connect com gráficos diários, semanais e mensais; transfira e faça a gestão dos ficheiros de relatórios
-• TestFlight: grupos beta, testadores, builds e informações de revisão beta
-• Certificados, perfis de aprovisionamento, identificadores e dispositivos: crie, inspecione e importe
-• Equipa: convide membros, edite funções, recursos e aplicações visíveis
+PROJETOS
+• Agrupe repositórios, analytics e apps por produto
+• Ligue várias contas por serviço
 
-FIREBASE
-• Explore projetos e aplicações
-• Gira os parâmetros e as condições do Remote Config
-• Envie notificações do Cloud Messaging com segmentação de público
+REPOSITÓRIOS
+• Funciona com os principais serviços de alojamento de código
+• Reveja, comente, aprove e faça merge de pull requests
+• Acompanhe pipelines e reinicie as que falharam
+• Navegue por código, commits, branches, issues e releases
 
-MULTICONTA E EQUIPAS
-• Adicione várias contas por fornecedor
-• Permissões granulares por conta e por aplicação
-• Partilhe contas com a sua equipa através de exportações encriptadas, limitadas a aplicações específicas
-• Offline-first: os dados em cache carregam instantaneamente e sincronizam em segundo plano; um indicador mostra quando está offline
+ANALYTICS
+• Painéis com utilizadores ativos, envolvimento, receita e eventos
+• Relatórios por dia, semana e mês
+• Configuração remota e mensagens para os seus utilizadores
+
+APPS E LOJAS
+• Versões, metadados, envios para revisão e lançamento faseado
+• Leia e responda às avaliações dos clientes, com modelos reutilizáveis
+• Grupos, testers e builds de testes beta
+• Certificados, perfis, dispositivos e acesso da equipa
+
+SEGURANÇA E CÓPIA DE SEGURANÇA
+• Bloqueie toda a app com biometria ou o código do dispositivo
+• Guarde os seus códigos de dois fatores no autenticador integrado
+• Mude de dispositivo com um único ficheiro encriptado e protegido por palavra-passe
+
+STACKCONNECT PUSH (SUBSCRIÇÃO OPCIONAL)
+Alertas de CI, deploys, pull requests, estado da revisão da app e vendas, além de Atividades em direto que acompanham as suas builds no ecrã bloqueado. É uma subscrição com renovação automática, mensal ou anual, e o preço é apresentado na app antes de subscrever. O pagamento é cobrado na conta que usa para descarregar apps. A subscrição é renovada automaticamente, a menos que a cancele pelo menos 24 horas antes do fim do período atual. Pode geri-la ou cancelá-la nas definições de subscrições do seu dispositivo. Tudo o resto na app funciona sem subscrição.
+Termos de Utilização: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Política de Privacidade: https://stackconnect.016.one/privacy/
 
 PRIVACIDADE
-As credenciais ficam guardadas na Keychain do iOS e a aplicação comunica diretamente com as APIs oficiais da Apple e do Firebase — não existem servidores do StackConnect. Analytics de utilização anónimos ajudam a melhorar a aplicação e podem ser desativados a qualquer momento nos Ajustes.
+As suas credenciais ficam encriptadas no seu dispositivo e a app comunica diretamente com cada serviço que ligar. Só o StackConnect Push usa um serviço nosso, que nunca recebe as suas palavras-passe, tokens ou chaves. Os dados anónimos de utilização podem ser desativados a qualquer momento nas Definições.
 
-GRATUITO E DE CÓDIGO ABERTO
-O StackConnect tem licença MIT e é gratuito, sem anúncios nem subscrições. Se lhe poupa tempo, uma gorjeta opcional ajuda a mantê-lo vivo.
-
-O StackConnect é uma aplicação independente e não é afiliada, endossada ou patrocinada pela Apple Inc. ou pela Google LLC. App Store Connect e TestFlight são marcas da Apple Inc. Firebase é uma marca da Google LLC.
+CÓDIGO ABERTO
+O código do StackConnect é público e a app não tem anúncios. Se lhe poupa tempo, uma gorjeta opcional ajuda a mantê-lo.

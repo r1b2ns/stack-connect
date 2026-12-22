@@ -1,1 +1,1 @@
-Nytt: Network Audit visar varje förfrågan StackConnect skickar, med hemligheter maskerade. App Store Connect och Firebase på iPhone och iPad, gratis och öppen källkod.
+StackConnect 3.0: samla repon, analys och appar i projekt, se i Now vad som kräver uppmärksamhet och byt enhet med en enda krypterad säkerhetskopia.

@@ -1,38 +1,42 @@
-StackConnect is a free, open-source companion for App Store Connect and Firebase. It is an independent app, not made by Apple. Connect your App Store Connect account and Firebase, and manage your developer accounts from one native iPhone and iPad app.
+StackConnect brings your projects together on iPhone and iPad: repositories, pipelines, analytics and stores in one place. Use it with a single repository, with analytics only, or with everything your product needs.
 
-HOME
-• Everything at a glance: apps in review, awaiting release and recent reviews
-• Home Screen widgets for In Review, Awaiting Release and Recent Reviews
-• A reminder when the Account Holder needs to accept new agreements
+NOW
+• See what is running, what needs attention, recent activity and new reviews
+• Arrange the board with the widgets you want
 
-APP STORE CONNECT
-• Browse apps with search, sort, favorites and archived apps
-• Edit version metadata, manage localizations and preview screenshots
-• Manage versions on iOS, macOS, tvOS and visionOS, including phased release status
-• Submit for review with a pre-submission checklist; cancel, release or resubmit
-• Track and discard App Review submissions
-• Edit App Information, category, age rating, privacy and accessibility declarations
-• Read and reply to customer reviews, with reusable reply templates
-• Analytics dashboard plus App Store Connect analytics reports with daily, weekly and monthly charts; download and manage report files
-• TestFlight: beta groups, testers, builds and beta review information
-• Certificates, provisioning profiles, identifiers and devices: create, inspect and import
-• Team: invite members, edit roles, resources and visible apps
+PROJECTS
+• Group repositories, analytics and apps by product
+• Connect several accounts per service
 
-FIREBASE
-• Browse projects and apps
-• Manage Remote Config parameters and conditions
-• Send Cloud Messaging notifications with audience targeting
+REPOSITORIES
+• Works with the main code hosting services
+• Review, comment on, approve and merge pull requests
+• Follow pipelines and restart the ones that failed
+• Browse code, commits, branches, issues and releases
 
-MULTI-ACCOUNT AND TEAMS
-• Add several accounts per provider
-• Granular permissions per account and per app
-• Share accounts with your team through encrypted exports, scoped to specific apps
-• Offline-first: cached data loads instantly and syncs in the background; an indicator shows when you are offline
+ANALYTICS
+• Dashboards with active users, engagement, revenue and events
+• Daily, weekly and monthly reports
+• Remote settings and messages to your users
+
+APPS AND STORES
+• Versions, metadata, review submissions and phased release
+• Read and reply to customer reviews, with reusable templates
+• Beta test groups, testers and builds
+• Certificates, profiles, devices and team access
+
+SECURITY AND BACKUP
+• Lock the whole app with biometrics or your passcode
+• Keep your two-factor codes in the built-in authenticator
+• Move to a new device with one encrypted, password-protected file
+
+STACKCONNECT PUSH (OPTIONAL SUBSCRIPTION)
+Alerts for CI, deploys, pull requests, app review status and sales, plus Live Activities that follow your builds on the Lock Screen. It is an auto-renewable subscription, monthly or yearly, and the price is shown in the app before you subscribe. Payment is charged to the account you use to download apps. The subscription renews automatically unless you cancel at least 24 hours before the end of the current period. Manage or cancel it in the subscription settings of your device. Everything else in the app works without a subscription.
+Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: https://stackconnect.016.one/privacy/
 
 PRIVACY
-Credentials are stored in the iOS Keychain, and the app talks directly to the official Apple and Firebase APIs — there are no StackConnect servers. Anonymous usage analytics help improve the app and can be turned off at any time in Settings.
+Your credentials stay encrypted on your device, and the app talks directly to each service you connect. Only StackConnect Push uses a service of our own, and it never receives your passwords, tokens or keys. Anonymous usage analytics can be turned off at any time in Settings.
 
-FREE AND OPEN SOURCE
-StackConnect is MIT-licensed and free, with no ads and no subscriptions. If it saves you time, an optional tip helps keep it going.
-
-StackConnect is an independent app and is not affiliated with, endorsed or sponsored by Apple Inc. or Google LLC. App Store Connect and TestFlight are trademarks of Apple Inc. Firebase is a trademark of Google LLC.
+OPEN SOURCE
+The code of StackConnect is public, and the app has no ads. If it saves you time, an optional tip helps keep it going.

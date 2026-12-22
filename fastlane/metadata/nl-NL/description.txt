@@ -1,38 +1,42 @@
-StackConnect is een gratis, open-source hulpmiddel voor App Store Connect en Firebase. Het is een onafhankelijke app, niet gemaakt door Apple. Koppel je App Store Connect-account en Firebase en beheer je ontwikkelaarsaccounts vanuit één native app voor iPhone en iPad.
+StackConnect brengt je projecten samen op iPhone en iPad: repository’s, pipelines, analytics en stores op één plek. Gebruik het met één repository, alleen met analytics of met alles wat je product nodig heeft.
 
-HOME
-• Alles in één oogopslag: apps in beoordeling, apps die wachten op release en recente reviews
-• Widgets voor het beginscherm voor In beoordeling, Wacht op release en Recente reviews
-• Een herinnering wanneer de Account Holder nieuwe overeenkomsten moet accepteren
+NOW
+• Zie wat er bezig is, wat aandacht vraagt, recente activiteit en nieuwe recensies
+• Stel het bord samen met de widgets die jij wilt
 
-APP STORE CONNECT
-• Blader door apps met zoeken, sorteren, favorieten en gearchiveerde apps
-• Bewerk versiemetadata, beheer lokalisaties en bekijk een voorbeeld van screenshots
-• Beheer versies op iOS, macOS, tvOS en visionOS, inclusief de status van gefaseerde release
-• Dien in ter beoordeling met een checklist vooraf; annuleer, geef vrij of dien opnieuw in
-• Volg en verwijder App Review-inzendingen
-• Bewerk app-informatie, categorie, leeftijdsclassificatie en verklaringen over privacy en toegankelijkheid
-• Lees en beantwoord klantreviews, met herbruikbare antwoordsjablonen
-• Analysedashboard plus analyserapporten van App Store Connect met dagelijkse, wekelijkse en maandelijkse grafieken; download en beheer rapportbestanden
-• TestFlight: betagroepen, testers, builds en informatie over betabeoordeling
-• Certificaten, provisioningprofielen, identifiers en apparaten: maak, bekijk en importeer
-• Team: nodig leden uit, bewerk rollen, resources en zichtbare apps
+PROJECTEN
+• Groepeer repository’s, analytics en apps per product
+• Koppel meerdere accounts per dienst
 
-FIREBASE
-• Blader door projecten en apps
-• Beheer parameters en voorwaarden van Remote Config
-• Verstuur Cloud Messaging-meldingen met doelgroepselectie
+REPOSITORY’S
+• Werkt met de belangrijkste codehostingdiensten
+• Beoordeel, bespreek, keur goed en merge pull requests
+• Volg pipelines en start mislukte opnieuw
+• Blader door code, commits, branches, issues en releases
 
-MEERDERE ACCOUNTS EN TEAMS
-• Voeg meerdere accounts per provider toe
-• Gedetailleerde rechten per account en per app
-• Deel accounts met je team via versleutelde exports, beperkt tot specifieke apps
-• Offline-first: gegevens in de cache laden direct en synchroniseren op de achtergrond; een indicator laat zien wanneer je offline bent
+ANALYTICS
+• Dashboards met actieve gebruikers, betrokkenheid, omzet en gebeurtenissen
+• Rapporten per dag, week en maand
+• Configuratie op afstand en berichten aan je gebruikers
+
+APPS EN STORES
+• Versies, metadata, inzendingen voor beoordeling en gefaseerde release
+• Lees en beantwoord klantrecensies met herbruikbare sjablonen
+• Bètatestgroepen, testers en builds
+• Certificaten, profielen, apparaten en teamtoegang
+
+BEVEILIGING EN BACK-UP
+• Vergrendel de hele app met biometrie of je toegangscode
+• Bewaar je tweestapscodes in de ingebouwde authenticator
+• Stap over op een nieuw apparaat met één versleuteld bestand met wachtwoord
+
+STACKCONNECT PUSH (OPTIONEEL ABONNEMENT)
+Meldingen voor CI, deploys, pull requests, de status van de appbeoordeling en verkopen, plus liveactiviteiten die je builds volgen op het toegangsscherm. Het is een automatisch verlengbaar abonnement, per maand of per jaar. De prijs zie je in de app voordat je je abonneert. De betaling verloopt via het account waarmee je apps downloadt. Het abonnement wordt automatisch verlengd, tenzij je het minstens 24 uur voor het einde van de lopende periode opzegt. Beheer of annuleer het in de abonnementsinstellingen van je apparaat. Al het andere in de app werkt zonder abonnement.
+Gebruiksvoorwaarden: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacybeleid: https://stackconnect.016.one/privacy/
 
 PRIVACY
-Inloggegevens worden opgeslagen in de iOS-sleutelhanger, en de app communiceert rechtstreeks met de officiële API's van Apple en Firebase — er zijn geen StackConnect-servers. Anonieme gebruiksanalyses helpen de app te verbeteren en kunnen op elk moment in Instellingen worden uitgezet.
+Je inloggegevens blijven versleuteld op je apparaat en de app communiceert rechtstreeks met elke dienst die je koppelt. Alleen StackConnect Push gebruikt een eigen dienst, die nooit je wachtwoorden, tokens of sleutels ontvangt. Anonieme gebruiksgegevens kun je altijd uitzetten in Instellingen.
 
-GRATIS EN OPEN SOURCE
-StackConnect heeft een MIT-licentie en is gratis, zonder advertenties en zonder abonnementen. Bespaart het je tijd, dan helpt een optionele fooi om het project draaiende te houden.
-
-StackConnect is een onafhankelijke app en is niet gelieerd aan, goedgekeurd of gesponsord door Apple Inc. of Google LLC. App Store Connect en TestFlight zijn handelsmerken van Apple Inc. Firebase is een handelsmerk van Google LLC.
+OPEN SOURCE
+De code van StackConnect is openbaar en de app bevat geen advertenties. Bespaart het je tijd? Een vrijwillige fooi helpt om het in stand te houden.

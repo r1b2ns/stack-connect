@@ -1,1 +1,1 @@
-新功能：Network Audit 顯示 StackConnect 送出的每個請求，機密資訊皆已遮蔽。在 iPhone 與 iPad 上使用 App Store Connect 與 Firebase，免費且開放原始碼。
+StackConnect 3.0：將儲存庫、分析與 App 整理成專案，在 Now 查看需要處理的事項，並用一個加密備份換到新裝置。

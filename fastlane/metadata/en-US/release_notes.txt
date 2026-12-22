@@ -1,1 +1,9 @@
+StackConnect 3.0 is built around your projects.
+
+• Projects: group repositories, analytics and apps by product
+• Now: see what is running and what needs attention, with the widgets you want
+• Repositories: review, comment on, approve and merge pull requests
+• Authenticator: keep your two-factor codes in the app
+• Backup: move to a new device with one encrypted, password-protected file
+• StackConnect Push (optional subscription): alerts for CI, deploys, pull requests and sales, plus Live Activities on the Lock Screen
 • Bug fixes and stability improvements

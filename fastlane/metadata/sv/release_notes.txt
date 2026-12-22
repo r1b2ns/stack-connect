@@ -1,1 +1,9 @@
+StackConnect 3.0 kretsar kring dina projekt.
+
+• Projekt: gruppera repon, analys och appar per produkt
+• Now: se vad som körs och vad som kräver uppmärksamhet, med de widgetar du vill ha
+• Repon: granska, kommentera, godkänn och slå ihop pull requests
+• Autentiserare: spara dina tvåfaktorskoder i appen
+• Säkerhetskopia: byt enhet med en enda krypterad fil skyddad med lösenord
+• StackConnect Push (valfri prenumeration): aviseringar om CI, driftsättningar, pull requests och försäljning, plus liveaktiviteter på låsskärmen
 • Buggfixar och stabilitetsförbättringar

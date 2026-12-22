@@ -1,1 +1,1 @@
-새 기능: Network Audit로 StackConnect가 보내는 모든 요청을 확인하세요(비밀 정보는 가려짐). iPhone과 iPad에서 App Store Connect와 Firebase를, 무료 오픈 소스로.
+StackConnect 3.0: 저장소, 분석, 앱을 프로젝트로 묶고, 확인이 필요한 항목을 Now에서 보고, 암호화된 백업 하나로 새 기기로 이전하세요.

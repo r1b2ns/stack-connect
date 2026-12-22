@@ -1,1 +1,9 @@
+StackConnect 3.0 ruota attorno ai tuoi progetti.
+
+• Progetti: raggruppa repository, analytics e app per prodotto
+• Now: vedi cosa è in corso e cosa richiede attenzione, con i widget che preferisci
+• Repository: revisiona, commenta, approva e unisci le pull request
+• Autenticatore: conserva i codici a due fattori nell’app
+• Backup: passa a un nuovo dispositivo con un unico file cifrato e protetto da password
+• StackConnect Push (abbonamento facoltativo): avvisi per CI, deploy, pull request e vendite, più le Attività in tempo reale sulla schermata di blocco
 • Correzioni di bug e miglioramenti della stabilità
