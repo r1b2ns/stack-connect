@@ -274,12 +274,7 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
 
     private func buildParameterRow(_ item: RemoteConfigParameterItem) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: item.valueType.iconName)
-                .font(.body)
-                .foregroundStyle(.white)
-                .frame(width: 32, height: 32)
-                .background(item.valueType.color)
-                .clipShape(RoundedRectangle(cornerRadius: 7))
+            StackIconTile(systemName: item.valueType.iconName, color: item.valueType.color)
 
             VStack(alignment: .leading, spacing: 2) {
                 buildParameterName(item)
