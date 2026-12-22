@@ -108,6 +108,53 @@ enum RemoteConfigChangeCopy {
 
     static func color(_ color: RemoteConfigCondition.TagColor) -> String { color.displayName }
 
+    // MARK: - In one line
+
+    /// "Default: 5 → 8", "No group → Tracking", "Default was: Winter sale".
+    static func line(_ change: RemoteConfigParameterChange) -> String {
+        switch change.kind {
+        case .added: return "\(defaultShort): \(singleLine(RemoteConfigValueContent(change.new?.parameter.defaultValue)))"
+        case .removed: return "\(defaultWas): \(singleLine(RemoteConfigValueContent(change.old?.parameter.defaultValue)))"
+        case .changed, .moved, .renamed: return RemoteConfigHistoryCopy.joined(change.fields.map(line))
+        }
+    }
+
+    private static func line(_ field: RemoteConfigParameterChange.Field) -> String {
+        switch field {
+        case .value(let value): return "\(value.condition ?? defaultShort): \(line(value))"
+        case .type(let old, let new): return "\(type(old)) → \(type(new))"
+        case .description: return description
+        case .group(let old, let new): return "\(old ?? noGroup) → \(new ?? noGroup)"
+        }
+    }
+
+    private static func line(_ value: RemoteConfigValueChange) -> String {
+        switch value.text {
+        case .lines(let diff, let isJSON):
+            return RemoteConfigHistoryCopy.joined([isJSON ? "JSON" : nil, "+\(diff.additions) \u{2212}\(diff.deletions)"])
+        case .formattingOnly:
+            return StackChangeBadge.Kind.formattingOnly.title
+        case .tooLarge, .short, nil:
+            return "\(singleLine(value.old, limit: 40)) → \(singleLine(value.new, limit: 40))"
+        }
+    }
+
+    static func line(_ change: RemoteConfigConditionChange) -> String {
+        guard change.kind != .added, change.kind != .removed else { return (change.new ?? change.old)?.expression ?? "" }
+        return RemoteConfigHistoryCopy.joined(change.fields.map { field in
+            switch field {
+            case .name(let old, let new): return "\(old) → \(new)"
+            case .expression: return expression
+            case .color(let old, let new): return "\(color(old)) → \(color(new))"
+            case .description: return description
+            }
+        })
+    }
+
+    static func line(_ change: RemoteConfigGroupChange) -> String {
+        change.kind == .changed ? description : (change.kind == .added ? change.newDescription : change.oldDescription)
+    }
+
     // MARK: - Fields
 
     static var defaultValue: String { String(localized: "Default Value") }
@@ -269,7 +316,8 @@ enum RemoteConfigChangeCopy {
         return RemoteConfigHistoryCopy.joined([value] + conditional.map { "\($0.key): \(singleLine(RemoteConfigValueContent($0.value)))" })
     }
 
-    private static func singleLine(_ content: RemoteConfigValueContent) -> String {
-        String(text(content).prefix(120)).replacingOccurrences(of: "\n", with: " ")
+    private static func singleLine(_ content: RemoteConfigValueContent, limit: Int = 120) -> String {
+        let text = text(content)
+        return String(text.prefix(limit)).replacingOccurrences(of: "\n", with: " ") + (text.count > limit ? "…" : "")
     }
 }

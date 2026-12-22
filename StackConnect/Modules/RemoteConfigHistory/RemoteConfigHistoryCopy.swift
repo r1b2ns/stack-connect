@@ -229,6 +229,118 @@ enum RemoteConfigHistoryCopy {
                comment: "Remote Config version history: search field over what changed.")
     }
 
+    // MARK: - Comparison
+
+    static var compare: String {
+        String(localized: "remoteConfig.compare.action", defaultValue: "Compare",
+               comment: "Remote Config version history: button that starts choosing two versions to compare.")
+    }
+
+    static var compareHint: String {
+        String(localized: "remoteConfig.compare.hint", defaultValue: "Choose two versions. The comparison always goes from older to newer.",
+               comment: "Remote Config version history: above the list while choosing two versions.")
+    }
+
+    static func compare(_ older: String, _ newer: String) -> String {
+        String(localized: "remoteConfig.compare.two", defaultValue: "Compare #\(older) and #\(newer)",
+               comment: "Remote Config version history: button that compares the two versions chosen. Arguments: their numbers.")
+    }
+
+    static var chooseTwo: String {
+        String(localized: "remoteConfig.compare.chooseTwo", defaultValue: "Choose 2 Versions",
+               comment: "Remote Config version history: disabled button while no version is chosen.")
+    }
+
+    static var chooseOneMore: String {
+        String(localized: "remoteConfig.compare.chooseOneMore", defaultValue: "Choose 1 More",
+               comment: "Remote Config version history: disabled button while only one version is chosen.")
+    }
+
+    static var compareWith: String {
+        String(localized: "remoteConfig.compare.with", defaultValue: "Compare With…",
+               comment: "Remote Config version history: menu with what to compare this version with.")
+    }
+
+    static var compareWithCurrent: String {
+        String(localized: "remoteConfig.compare.withCurrent", defaultValue: "Compare with Current",
+               comment: "Remote Config version history: compares this version with the one users have now.")
+    }
+
+    static var compareWithAnother: String {
+        String(localized: "remoteConfig.compare.withAnother", defaultValue: "Compare with Another Version",
+               comment: "Remote Config version history: opens a list to choose the version to compare with.")
+    }
+
+    static var chooseVersion: String {
+        String(localized: "remoteConfig.compare.chooseVersion", defaultValue: "Choose a Version",
+               comment: "Remote Config version history: title of the list to choose the version to compare with.")
+    }
+
+    static var chooseAnother: String {
+        String(localized: "remoteConfig.compare.chooseAnother", defaultValue: "Choose Another Version",
+               comment: "Remote Config version history: replaces the version of a comparison that couldn't be loaded.")
+    }
+
+    static var comparisonTitle: String {
+        String(localized: "remoteConfig.compare.title", defaultValue: "Comparison",
+               comment: "Remote Config version history: title of the screen comparing two versions.")
+    }
+
+    static var from: String {
+        String(localized: "remoteConfig.compare.from", defaultValue: "From", comment: "Remote Config version history: the older version of a comparison.")
+    }
+
+    static var to: String {
+        String(localized: "remoteConfig.compare.to", defaultValue: "To", comment: "Remote Config version history: the newer version of a comparison.")
+    }
+
+    static var comparisonNote: String {
+        String(localized: "remoteConfig.compare.note",
+               defaultValue: "The total difference between the two. What changed and changed back in between doesn't show.",
+               comment: "Remote Config version history: under the two versions compared.")
+    }
+
+    static var sameContentTitle: String {
+        String(localized: "remoteConfig.compare.same.title", defaultValue: "No Differences",
+               comment: "Remote Config version history: title when the two versions compared are the same.")
+    }
+
+    static var sameContentMessage: String {
+        String(localized: "remoteConfig.compare.same.message", defaultValue: "Both versions have the same content.",
+               comment: "Remote Config version history: text when the two versions compared are the same.")
+    }
+
+    static func sideFailedTitle(_ number: String) -> String {
+        String(localized: "remoteConfig.compare.failed.title", defaultValue: "Couldn't Load #\(number)",
+               comment: "Remote Config version history: title when one of the two versions compared couldn't be loaded. Argument: its number.")
+    }
+
+    static func sideLoaded(_ number: String) -> String {
+        String(localized: "remoteConfig.compare.failed.loaded", defaultValue: "#\(number) is already loaded.",
+               comment: "Remote Config version history: after why one of the two versions couldn't be loaded. Argument: the other version's number.")
+    }
+
+    static func retrySide(_ number: String) -> String {
+        String(localized: "remoteConfig.compare.failed.retry", defaultValue: "Try Loading #\(number)",
+               comment: "Remote Config version history: button that loads the version that failed again. Argument: its number.")
+    }
+
+    /// "Current · Dec 22" / "Dec 15 · Mateus Rocha".
+    static func comparisonDetail(_ version: RemoteConfigVersionInfo, isCurrent: Bool) -> String {
+        let date = version.date.map { $0.formatted(.dateTime.day().month(.abbreviated).locale(.app)) }
+        return isCurrent ? joined([current, date]) : joined([date, author(version.author)])
+    }
+
+    static var newerVersion: String {
+        String(localized: "remoteConfig.history.newer", defaultValue: "Newer Version",
+               comment: "Remote Config version history, VoiceOver: arrow to the version published after this one.")
+    }
+
+    static var olderVersion: String {
+        String(localized: "remoteConfig.history.older", defaultValue: "Older Version",
+               comment: "Remote Config version history, VoiceOver: arrow to the version published before this one.")
+    }
+
     // MARK: - Contents
 
     static func contentsTitle(_ number: String) -> String {

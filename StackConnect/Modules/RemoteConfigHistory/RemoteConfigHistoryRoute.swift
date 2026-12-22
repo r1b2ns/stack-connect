@@ -5,6 +5,8 @@ import SwiftUI
 enum RemoteConfigHistoryRoute: Hashable {
     case contents(RemoteConfigVersionInfo)
     case value(RemoteConfigValueRoute)
+    /// In any order: the comparison goes from the older to the newer.
+    case comparison(RemoteConfigVersionInfo, RemoteConfigVersionInfo)
 }
 
 extension View {
@@ -22,6 +24,7 @@ private struct RemoteConfigHistoryDestination: View {
         switch route {
         case .contents(let version): RemoteConfigVersionContentsViewFactory.build(version: version, store: store)
         case .value(let value): RemoteConfigValueViewFactory.build(route: value)
+        case .comparison(let first, let second): RemoteConfigComparisonViewFactory.build(first, second, store: store)
         }
     }
 }

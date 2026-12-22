@@ -20,6 +20,10 @@ protocol RemoteConfigHistoryViewModelProtocol: ObservableObject {
     /// Retry of a page that failed.
     func loadMore() async
     func resolveGoogleAccess() async
+    /// Starts, or gives up, choosing two versions to compare.
+    func setComparing(_ isComparing: Bool)
+    /// Chooses or drops a version; a third one takes the first one's place.
+    func toggleSelection(_ version: RemoteConfigVersionInfo)
 }
 
 // MARK: - UiState
@@ -49,12 +53,27 @@ struct RemoteConfigHistoryUiState {
     var failure: RemoteConfigLoadFailure?
     var googleAccessPrompt: GoogleAccessPrompt?
 
+    /// The versions chosen to compare, in the order they were tapped; `nil`
+    /// while not choosing.
+    fileprivate(set) var selection: [RemoteConfigVersionInfo]?
+
+    var isComparing: Bool { selection != nil }
+    var canCompare: Bool { hasLoaded && versions.count > 1 }
+
+    /// The two versions chosen, older first.
+    var comparison: (older: RemoteConfigVersionInfo, newer: RemoteConfigVersionInfo)? {
+        guard let selection, selection.count == 2 else { return nil }
+        return selection[0].isOlder(than: selection[1]) ? (selection[0], selection[1]) : (selection[1], selection[0])
+    }
+
     var neverPublished: Bool { hasLoaded && versions.isEmpty && !hasMore }
     /// Only the active version is kept: nothing to compare it with.
     var hasOnlyOneVersion: Bool { hasLoaded && versions.count == 1 && !hasMore }
 
     mutating func setVersions(_ versions: [RemoteConfigVersionInfo], calendar: Calendar = .current) {
         self.versions = versions
+        // An expired version can't be compared.
+        selection = selection?.filter(versions.contains)
         days = versions.reduce(into: []) { days, version in
             let day = version.date.map(calendar.startOfDay)
             if days.last?.day == day, !days.isEmpty {
@@ -143,6 +162,22 @@ final class RemoteConfigHistoryViewModel: RemoteConfigHistoryViewModelProtocol {
             _ = store.problem(for: error)
         }
         uiState.isLoadingMore = false
+    }
+
+    // MARK: - Comparison
+
+    func setComparing(_ isComparing: Bool) {
+        uiState.selection = isComparing ? [] : nil
+    }
+
+    func toggleSelection(_ version: RemoteConfigVersionInfo) {
+        guard var selection = uiState.selection else { return }
+        if let index = selection.firstIndex(of: version) {
+            selection.remove(at: index)
+        } else {
+            selection = (selection + [version]).suffix(2)
+        }
+        uiState.selection = selection
     }
 
     // MARK: - Google access

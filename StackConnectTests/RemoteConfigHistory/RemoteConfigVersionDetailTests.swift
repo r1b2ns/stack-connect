@@ -180,6 +180,7 @@ final class RemoteConfigVersionDetailTests: XCTestCase {
                                          templates: ["1": Fixtures.template("a"), "2": Fixtures.template("b")])
         await sut.load()
         XCTAssertTrue(sut.uiState.filters.isEmpty)
+        XCTAssertEqual(sut.uiState.diff?.isSearchable, false)
     }
 
     // MARK: - Contents

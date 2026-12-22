@@ -801,6 +801,15 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case viewContents = "view_contents"
     /// Remote Config history: the version a rollback went back to.
     case openVersion = "open_version"
+    /// Remote Config history: turns on the choice of two versions; compares
+    /// them; compares one with the current one; chooses the other one.
+    case selectVersions = "select_versions"
+    case compareVersions = "compare_versions"
+    case compareWithCurrent = "compare_with_current"
+    case chooseVersion = "choose_version"
+    /// Remote Config history: the version published after / before.
+    case newerVersion = "newer_version"
+    case olderVersion = "older_version"
     /// Remote Config history: the diff of two templates' JSON.
     case viewJSONDiff = "view_json_diff"
     case duplicate = "duplicate"

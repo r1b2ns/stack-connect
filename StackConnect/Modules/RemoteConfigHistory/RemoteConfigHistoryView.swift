@@ -44,8 +44,52 @@ struct RemoteConfigHistoryView<ViewModel: RemoteConfigHistoryViewModelProtocol>:
             .remoteConfigHistoryDestination($route, store: viewModel.store)
             .navigationTitle(RemoteConfigHistoryCopy.title)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar { buildToolbar() }
+            .safeAreaInset(edge: .bottom) { buildCompareBar() }
             .trackScreen(.remoteConfigVersions)
             .task { await viewModel.loadIfNeeded() }
+    }
+
+    // MARK: - Comparing
+
+    @ToolbarContentBuilder
+    private func buildToolbar() -> some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            if state.isComparing {
+                Button(String(localized: "Cancel")) { withAnimation { viewModel.setComparing(false) } }
+                    .accessibilityIdentifier("remoteConfigHistory.cancelCompare")
+            } else if state.canCompare {
+                StackTrackedButton(RemoteConfigHistoryCopy.compare, button: .selectVersions, on: .remoteConfigVersions) {
+                    withAnimation { viewModel.setComparing(true) }
+                }
+                .accessibilityIdentifier("remoteConfigHistory.compare")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func buildCompareBar() -> some View {
+        if let selection = state.selection {
+            StackActionBar {
+                StackTrackedButton(.compareVersions, on: .remoteConfigVersions) {
+                    guard let comparison = state.comparison else { return }
+                    route = .comparison(comparison.older, comparison.newer)
+                } label: {
+                    StackActionButtonLabel(title: compareTitle(selection.count), color: .accentColor,
+                                           style: state.comparison == nil ? .disabled : .filled)
+                }
+                .buttonStyle(StackActionButtonStyle())
+                .disabled(state.comparison == nil)
+                .accessibilityIdentifier("remoteConfigHistory.compareSelected")
+            }
+        }
+    }
+
+    private func compareTitle(_ count: Int) -> String {
+        if let comparison = state.comparison {
+            return RemoteConfigHistoryCopy.compare(comparison.older.number, comparison.newer.number)
+        }
+        return count == 1 ? RemoteConfigHistoryCopy.chooseOneMore : RemoteConfigHistoryCopy.chooseTwo
     }
 
     // MARK: - Content
@@ -91,6 +135,12 @@ struct RemoteConfigHistoryView<ViewModel: RemoteConfigHistoryViewModelProtocol>:
 
     private func buildList() -> some View {
         List {
+            if state.isComparing {
+                Section {
+                } footer: {
+                    Text(RemoteConfigHistoryCopy.compareHint)
+                }
+            }
             ForEach(state.days) { day in
                 Section {
                     ForEach(day.versions) { version in
@@ -109,12 +159,20 @@ struct RemoteConfigHistoryView<ViewModel: RemoteConfigHistoryViewModelProtocol>:
         .refreshable { await viewModel.refresh() }
     }
 
+    @ViewBuilder
     private func buildRow(_ version: RemoteConfigVersionInfo) -> some View {
-        StackNavigationLink {
-            RemoteConfigVersionDetailViewFactory.build(version: version, store: viewModel.store)
-        } label: {
-            RemoteConfigVersionLabel(version: version, isCurrent: viewModel.store.isCurrent(version),
-                                     detail: RemoteConfigHistoryCopy.rowDetail(version))
+        let label = RemoteConfigVersionLabel(version: version, isCurrent: viewModel.store.isCurrent(version),
+                                             detail: RemoteConfigHistoryCopy.rowDetail(version))
+        Group {
+            if let selection = state.selection {
+                RemoteConfigVersionChoiceRow(isSelected: selection.contains(version), onTap: { viewModel.toggleSelection(version) }) { label }
+            } else {
+                StackNavigationLink {
+                    RemoteConfigVersionDetailViewFactory.build(version: version, store: viewModel.store)
+                } label: {
+                    label
+                }
+            }
         }
         .accessibilityIdentifier("remoteConfigHistory.version.\(version.number)")
     }

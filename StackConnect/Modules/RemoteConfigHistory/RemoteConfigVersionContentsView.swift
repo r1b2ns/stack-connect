@@ -81,7 +81,8 @@ struct RemoteConfigVersionContentsView<ViewModel: RemoteConfigVersionContentsVie
                 RemoteConfigContentsSections(contents: visible, version: state.version)
             }
         }
-        .searchable(text: Binding(get: { state.query }, set: { viewModel.setQuery($0) }), prompt: Text(RemoteConfigHistoryCopy.searchChanges))
+        .searchable(text: Binding(get: { state.query }, set: { viewModel.setQuery($0) }),
+                    placement: .navigationBarDrawer(displayMode: .always), prompt: Text(RemoteConfigHistoryCopy.searchChanges))
         .stackSearchFieldBehavior()
         .trackSearch(query: state.query, resultCount: visible.conditions.count + visible.parameterCount, on: .remoteConfigVersionContents)
     }

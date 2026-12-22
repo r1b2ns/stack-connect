@@ -35,10 +35,13 @@ extension RemoteConfigDiff {
         return result
     }
 
+    /// Too many changes to take in at a glance.
+    var isSearchable: Bool { changeCount > 5 }
+
     /// The filters worth offering: only the kinds there are, and none for a
     /// list that fits on a screen.
     var filters: [RemoteConfigChangeFilter] {
-        guard changeCount > 5 else { return [] }
+        guard isSearchable else { return [] }
         let kinds = RemoteConfigChangeFilter.allCases.filter { $0 != .all && !filtered($0).isEmpty }
         return kinds.count > 1 ? [.all] + kinds : []
     }

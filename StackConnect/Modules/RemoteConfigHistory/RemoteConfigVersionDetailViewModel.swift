@@ -5,13 +5,17 @@ import StackProtocols
 
 @MainActor
 protocol RemoteConfigVersionDetailViewModelProtocol: ObservableObject {
-    var uiState: RemoteConfigVersionDetailUiState { get }
+    var uiState: RemoteConfigVersionDetailUiState { get set }
     var store: RemoteConfigHistoryStore { get }
     /// Reads the version and the one before it; nothing when already read.
     func load() async
     func retry() async
     /// Shows another version in place.
     func show(_ version: RemoteConfigVersionInfo)
+    /// The version published after this one, when there is one.
+    func showNewer()
+    /// The version published before this one; may read the next page first.
+    func showOlder() async
     func setFilter(_ filter: RemoteConfigChangeFilter)
     func setQuery(_ query: String)
     func resolveGoogleAccess() async
@@ -37,6 +41,9 @@ struct RemoteConfigVersionDetailUiState {
 
     fileprivate(set) var version: RemoteConfigVersionInfo
     var isLoading = false
+    /// The next page is being read to find the version before.
+    var isFindingOlder = false
+    var toastMessage: ToastMessage?
     fileprivate(set) var content: Content?
     /// Nothing to show under the header and why.
     var failure: RemoteConfigLoadFailure?
@@ -77,7 +84,7 @@ struct RemoteConfigVersionDetailUiState {
 @MainActor
 final class RemoteConfigVersionDetailViewModel: RemoteConfigVersionDetailViewModelProtocol {
 
-    @Published private(set) var uiState: RemoteConfigVersionDetailUiState
+    @Published var uiState: RemoteConfigVersionDetailUiState
     let store: RemoteConfigHistoryStore
     private let analytics: AnalyticsTracking
 
@@ -142,6 +149,25 @@ final class RemoteConfigVersionDetailViewModel: RemoteConfigVersionDetailViewMod
     func show(_ version: RemoteConfigVersionInfo) {
         guard version != uiState.version else { return }
         uiState = RemoteConfigVersionDetailUiState(version: version)
+    }
+
+    func showNewer() {
+        if let newer = store.next(of: uiState.version) { show(newer) }
+    }
+
+    func showOlder() async {
+        guard !uiState.isFindingOlder else { return }
+        let version = uiState.version
+        uiState.isFindingOlder = true
+        defer { uiState.isFindingOlder = false }
+        do {
+            let older = try await store.previous(of: version)
+            guard version == uiState.version, let older else { return }
+            show(older)
+        } catch {
+            _ = store.problem(for: error)
+            uiState.toastMessage = ToastMessage(RemoteConfigHistoryCopy.pageFailed, icon: "exclamationmark.triangle.fill")
+        }
     }
 
     func reloadList() async {

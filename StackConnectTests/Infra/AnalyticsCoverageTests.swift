@@ -399,8 +399,9 @@ final class AnalyticsCoverageTests: XCTestCase {
 
     func testRemoteConfigHistoryIsTrackable() {
         let raws = [AnalyticsScreen.remoteConfigVersions, .remoteConfigVersionDetail, .remoteConfigValueDiff, .remoteConfigVersionContents,
-                    .remoteConfigVersionParameter].map(\.rawValue)
-            + [AnalyticsButton.reloadList, .openValue, .viewContents, .openVersion, .viewJSONDiff].map(\.rawValue)
+                    .remoteConfigVersionParameter, .remoteConfigComparison, .remoteConfigChangeDetail, .remoteConfigVersionPicker].map(\.rawValue)
+            + [AnalyticsButton.reloadList, .openValue, .viewContents, .openVersion, .viewJSONDiff, .selectVersions, .compareVersions, .compareWithCurrent,
+               .chooseVersion, .newerVersion, .olderVersion].map(\.rawValue)
         for raw in raws {
             XCTAssertNotNil(raw.range(of: "^[a-z][a-z0-9_]*$", options: .regularExpression), raw)
             XCTAssertLessThanOrEqual(raw.count, FirebaseAnalyticsPayload.maxStringValueLength, raw)

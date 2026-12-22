@@ -35,6 +35,7 @@ struct RemoteConfigVersionDetailView<ViewModel: RemoteConfigVersionDetailViewMod
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     @State private var route: RemoteConfigHistoryRoute?
+    @State private var showsPicker = false
 
     private var state: RemoteConfigVersionDetailUiState { viewModel.uiState }
     private var version: RemoteConfigVersionInfo { state.version }
@@ -46,16 +47,21 @@ struct RemoteConfigVersionDetailView<ViewModel: RemoteConfigVersionDetailViewMod
             .navigationTitle(RemoteConfigHistoryCopy.versionTitle(version.number))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { buildToolbar() }
+            .toast(message: $viewModel.uiState.toastMessage)
+            .sheet(isPresented: $showsPicker) {
+                RemoteConfigVersionPicker(store: store, excluded: version) { route = .comparison(version, $0) }
+            }
             .trackScreen(.remoteConfigVersionDetail)
             .task(id: version.number) { await viewModel.load() }
     }
 
-    /// The search field only shows with changes to search.
+    /// The search field only shows with enough changes to search.
     @ViewBuilder
     private func buildSearchable() -> some View {
-        if state.diff != nil {
+        if state.diff?.isSearchable == true {
             buildList()
                 .searchable(text: Binding(get: { state.query }, set: { viewModel.setQuery($0) }),
+                            placement: .navigationBarDrawer(displayMode: .always),
                             prompt: Text(RemoteConfigHistoryCopy.searchChanges))
                 .stackSearchFieldBehavior()
                 .trackSearch(query: state.query, resultCount: state.visible.changeCount, on: .remoteConfigVersionDetail)
@@ -66,8 +72,27 @@ struct RemoteConfigVersionDetailView<ViewModel: RemoteConfigVersionDetailViewMod
 
     @ToolbarContentBuilder
     private func buildToolbar() -> some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            StackTrackedButton(.newerVersion, on: .remoteConfigVersionDetail) {
+                viewModel.showNewer()
+            } label: {
+                Image(systemName: "chevron.up")
+            }
+            .disabled(store.next(of: version) == nil)
+            .accessibilityLabel(RemoteConfigHistoryCopy.newerVersion)
+            .accessibilityIdentifier("remoteConfigHistory.newer")
+
+            StackTrackedButton(.olderVersion, on: .remoteConfigVersionDetail) {
+                Task { await viewModel.showOlder() }
+            } label: {
+                Image(systemName: "chevron.down")
+            }
+            .disabled(state.isFindingOlder || !hasOlder)
+            .accessibilityLabel(RemoteConfigHistoryCopy.olderVersion)
+            .accessibilityIdentifier("remoteConfigHistory.older")
+
             Menu {
+                buildCompareActions()
                 StackTrackedButton(.viewContents, on: .remoteConfigVersionDetail) {
                     route = .contents(version)
                 } label: {
@@ -88,11 +113,70 @@ struct RemoteConfigVersionDetailView<ViewModel: RemoteConfigVersionDetailViewMod
         }
     }
 
+    private var hasOlder: Bool {
+        store.hasMore || store.versions.contains { $0.isOlder(than: version) }
+    }
+
+    // MARK: - Comparing
+
+    private var canCompare: Bool { store.versions.count > 1 && state.failure == nil }
+
+    @ViewBuilder
+    private func buildCompareActions() -> some View {
+        if canCompare {
+            if let current = store.current, !store.isCurrent(version) {
+                StackTrackedButton(.compareWithCurrent, on: .remoteConfigVersionDetail) {
+                    route = .comparison(version, current)
+                } label: {
+                    Label(RemoteConfigHistoryCopy.compareWithCurrent, systemImage: "arrow.left.arrow.right")
+                }
+            }
+            StackTrackedButton(.chooseVersion, on: .remoteConfigVersionDetail) {
+                showsPicker = true
+            } label: {
+                Label(RemoteConfigHistoryCopy.compareWithAnother, systemImage: "list.bullet")
+            }
+        }
+    }
+
+    /// "Compare With…" and "View Contents", side by side.
+    private func buildActions() -> some View {
+        Section {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { buildActionButtons() }
+                VStack(spacing: 10) { buildActionButtons() }
+            }
+            .buttonStyle(.borderless)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        }
+        .listSectionSpacing(10)
+    }
+
+    @ViewBuilder
+    private func buildActionButtons() -> some View {
+        if canCompare {
+            Menu {
+                buildCompareActions()
+            } label: {
+                RemoteConfigCardButtonLabel(title: RemoteConfigHistoryCopy.compareWith)
+            }
+            .accessibilityIdentifier("remoteConfigHistory.compareWith")
+        }
+        StackTrackedButton(.viewContents, on: .remoteConfigVersionDetail) {
+            route = .contents(version)
+        } label: {
+            RemoteConfigCardButtonLabel(title: RemoteConfigHistoryCopy.viewContents)
+        }
+        .accessibilityIdentifier("remoteConfigHistory.headerContents")
+    }
+
     // MARK: - Content
 
     private func buildList() -> some View {
         List {
             buildHeader()
+            if state.failure == nil { buildActions() }
             if let failure = state.failure {
                 Section {
                     RemoteConfigFailureView(failure: failure, screenTitle: RemoteConfigHistoryCopy.title, project: store.project,
@@ -167,7 +251,16 @@ struct RemoteConfigVersionDetailView<ViewModel: RemoteConfigVersionDetailViewMod
             }
         case .noEarlierVersion:
             buildMessage("clock.arrow.circlepath", RemoteConfigHistoryCopy.noEarlierTitle, RemoteConfigHistoryCopy.noEarlierMessage) {
-                buildContentsButton(.primary)
+                if let current = store.current, !store.isCurrent(version) {
+                    StackTrackedButton(RemoteConfigHistoryCopy.compareWithCurrent, button: .compareWithCurrent, on: .remoteConfigVersionDetail) {
+                        route = .comparison(version, current)
+                    }
+                    .stackMessageCardButton(.primary)
+                    .accessibilityIdentifier("remoteConfigHistory.compareWithCurrent")
+                    buildContentsButton(.secondary)
+                } else {
+                    buildContentsButton(.primary)
+                }
             }
         case .unrecognized(_, let value):
             buildMessage("questionmark.circle", RemoteConfigHistoryCopy.unrecognizedTitle, RemoteConfigHistoryCopy.unrecognizedMessage) {
@@ -219,6 +312,22 @@ struct RemoteConfigVersionDetailView<ViewModel: RemoteConfigVersionDetailViewMod
 }
 
 // MARK: - Pieces
+
+/// A white button of the header, as wide as it can be.
+private struct RemoteConfigCardButtonLabel: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .foregroundStyle(.tint)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+    }
+}
 
 /// A big title and a line under it, between the cards of a `List`.
 struct RemoteConfigSectionTitle: View {
