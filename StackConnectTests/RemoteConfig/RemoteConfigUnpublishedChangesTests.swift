@@ -185,6 +185,109 @@ final class RemoteConfigUnpublishedChangesTests: XCTestCase {
         XCTAssertTrue(sut.uiState.canPublish)
     }
 
+    // MARK: - Deleting a condition in use
+
+    private func deleteCondition(_ name: String) throws {
+        sut.deleteCondition(at: try XCTUnwrap(sut.uiState.conditions.firstIndex { $0.name == name }))
+    }
+
+    private nonisolated static let usedTwiceJSON = #"""
+    {"conditions": [{"name": "A", "expression": "percent <= 1"}, {"name": "B", "expression": "percent <= 2"}],
+     "parameters": {"alpha": {"defaultValue": {"value": "1"}, "conditionalValues": {"A": {"value": "x"}, "B": {"value": "y"}}},
+                    "beta": {"defaultValue": {"value": "2"}}},
+     "parameterGroups": {"Maps": {"parameters": {"zoom": {"defaultValue": {"value": "5"}, "conditionalValues": {"A": {"value": "6"}}}}}}}
+    """#
+
+    func testDeletingAConditionDropsItsValuesAsOneChange() async throws {
+        answer(get: Self.usedTwiceJSON)
+        await sut.load()
+
+        try deleteCondition("A")
+
+        XCTAssertEqual(try parameter("alpha").conditionalValues, ["B": RemoteConfigParameterValue(value: "y")])
+        XCTAssertNil(try parameter("zoom").conditionalValues)
+        XCTAssertEqual(count, 1)
+        XCTAssertTrue(sut.uiState.pendingChanges.editedParameters.isEmpty)
+
+        try setValue("9", of: "zoom")
+        XCTAssertEqual(count, 2, "Another edit of the parameter counts")
+        XCTAssertEqual(sut.uiState.pendingChanges.editedParameters, ["zoom"])
+
+        await sut.saveTemplate()
+
+        XCTAssertEqual(try published().conditions?.map(\.name), ["B"])
+        XCTAssertEqual(try published().parameters?["alpha"]?.conditionalValues, ["B": RemoteConfigParameterValue(value: "y")])
+        XCTAssertNil(try published().parameterGroups?["Maps"]?.parameters?["zoom"]?.conditionalValues)
+        assertClean()
+    }
+
+    func testDiscardingADeletedConditionBringsItsValuesBack() async throws {
+        try deleteCondition("A")
+        XCTAssertFalse(sut.requestLeave())
+
+        _ = await sut.confirmDiscard(try XCTUnwrap(sut.uiState.discardRequest))
+
+        XCTAssertEqual(sut.uiState.conditions.map(\.name), ["A", "B", "C"])
+        XCTAssertEqual(try parameter("alpha").conditionalValues, ["A": RemoteConfigParameterValue(value: "x")])
+        assertClean()
+    }
+
+    /// The template read back still has the condition, and someone else's edit
+    /// of the parameter that uses it: only the deletion is the user's.
+    func testADeletedConditionStaysDeletedWhenAnotherIsPublished() async throws {
+        try deleteCondition("A")
+        answer(get: Self.templateJSON.replacingOccurrences(of: #""alpha": {"defaultValue": {"value": "1"}"#, with: #""alpha": {"defaultValue": {"value": "theirs"}"#))
+
+        let created = await sut.createCondition(RemoteConfigCondition(name: "D", expression: "percent <= 4"))
+
+        XCTAssertTrue(created)
+        XCTAssertEqual(try published().parameters?["alpha"]?.conditionalValues?["A"]?.value, "x", "The deletion isn't published along")
+        XCTAssertEqual(sut.uiState.conditions.map(\.name), ["B", "C", "D"])
+        XCTAssertEqual(try parameter("alpha").defaultValue?.value, "theirs")
+        XCTAssertNil(try parameter("alpha").conditionalValues)
+        XCTAssertEqual(count, 1)
+        XCTAssertTrue(sut.uiState.pendingChanges.editedParameters.isEmpty)
+    }
+
+    func testAConditionDeletedDuringAPublishStaysPending() async throws {
+        try setValue("9", of: "beta")
+        let sut = try XCTUnwrap(sut)
+        executor.handler = { request in
+            let delete = { MainActor.assumeIsolated { sut.deleteCondition(at: 0) } }
+            if Thread.isMainThread { delete() } else { DispatchQueue.main.sync(execute: delete) }
+            return (200, String(decoding: request.httpBody ?? Data(), as: UTF8.self))
+        }
+
+        await sut.saveTemplate()
+
+        XCTAssertEqual(try published().parameters?["alpha"]?.conditionalValues?["A"]?.value, "x")
+        XCTAssertEqual(sut.uiState.conditions.map(\.name), ["B", "C"])
+        XCTAssertNil(try parameter("alpha").conditionalValues)
+        XCTAssertEqual(count, 1)
+        XCTAssertTrue(sut.uiState.pendingChanges.editedParameters.isEmpty)
+    }
+
+    /// Someone else deleted the condition a parameter the user edited uses.
+    func testAnEditNeverSendsAValueForAConditionDeletedElsewhere() async throws {
+        try setValue("9", of: "alpha")
+        answer(get: #"""
+        {"conditions": [{"name": "B", "expression": "percent <= 2"}], "parameters": {"alpha": {"defaultValue": {"value": "1"}}}}
+        """#)
+        await sut.load()
+
+        XCTAssertNil(try parameter("alpha").conditionalValues)
+        XCTAssertEqual(sut.uiState.pendingChanges, RemoteConfigPendingChanges(editedParameters: ["alpha"], count: 1))
+
+        // From a form opened before the condition was gone.
+        var stale = try parameter("alpha")
+        stale.conditionalValues = ["A": RemoteConfigParameterValue(value: "x")]
+        sut.updateParameter("alpha", renamedTo: "alpha", parameter: stale)
+        await sut.saveTemplate()
+
+        XCTAssertEqual(try published().parameters?["alpha"], RemoteConfigParameter(defaultValue: .init(value: "9")))
+        assertClean()
+    }
+
     // MARK: - Conditions published at once
 
     func testAPublishedConditionNeitherCountsNorClearsPendingChanges() async throws {

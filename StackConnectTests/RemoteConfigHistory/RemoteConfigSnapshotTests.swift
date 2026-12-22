@@ -67,4 +67,27 @@ final class RemoteConfigSnapshotTests: XCTestCase {
         }
         """)
     }
+
+    /// Google may answer an `etag` on the template, conditions, parameters and
+    /// groups: publishing the same content again changes nothing.
+    func testETagsAreNotAChangeButParametersNamedLikeThemAre() throws {
+        func snapshot(_ etag: String, value: String = "1") throws -> RemoteConfigSnapshot {
+            try RemoteConfigSnapshot(info: RemoteConfigVersionInfo(number: "1"), data: Data(#"""
+            {"etag": "\#(etag)", "version": {"versionNumber": "1"},
+             "conditions": [{"name": "A", "expression": "percent <= 1", "etag": "\#(etag)"}],
+             "parameters": {"etag": {"defaultValue": {"value": "\#(value)"}, "etag": "\#(etag)"}, "version": {"defaultValue": {"value": "\#(value)"}}},
+             "parameterGroups": {"G": {"etag": "\#(etag)", "parameters": {"p": {"defaultValue": {"value": "1"}, "etag": "\#(etag)"}}}}}
+            """#.utf8))
+        }
+
+        let same = RemoteConfigDiffer.diff(from: try snapshot("etag-1"), to: try snapshot("etag-2"))
+        XCTAssertTrue(same.isEmpty)
+        XCTAssertFalse(same.hasUnrecognizedChanges)
+
+        let raw = try snapshot("etag-1").rawJSON
+        XCTAssertFalse(raw.contains("etag-1"))
+        XCTAssertNotEqual(raw, try snapshot("etag-1", value: "2").rawJSON)
+        XCTAssertTrue(raw.contains(#""etag": {"#) && raw.contains(#""version": {"#), "Parameters with those names stay")
+        XCTAssertFalse(RemoteConfigDiffer.diff(from: try snapshot("etag-1"), to: try snapshot("etag-1", value: "2")).isEmpty)
+    }
 }

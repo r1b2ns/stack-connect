@@ -148,6 +148,15 @@ enum RemoteConfigTemplateService {
         return renamed
     }
 
+    /// `parameter` with only its conditional values for `conditions`.
+    static func keepingConditions(_ conditions: Set<String>, in parameter: RemoteConfigParameter) -> RemoteConfigParameter {
+        guard let values = parameter.conditionalValues, !values.keys.allSatisfy(conditions.contains) else { return parameter }
+        let kept = values.filter { conditions.contains($0.key) }
+        var result = parameter
+        result.conditionalValues = kept.isEmpty ? nil : kept
+        return result
+    }
+
     /// The `ETag` response header, `"*"` when absent (the Remote Config
     /// screen's historic behaviour, kept as is).
     static func etag(from headers: [AnyHashable: Any]) -> String {

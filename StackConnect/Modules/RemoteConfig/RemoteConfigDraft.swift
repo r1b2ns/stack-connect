@@ -25,13 +25,30 @@ struct RemoteConfigDraft {
         conditions = template.conditions ?? []
     }
 
-    /// The template to publish. `groups` are kept even without parameters.
+    /// The template to publish. `groups` are kept even without parameters. A
+    /// value for a condition that isn't in the draft is never sent.
     func template(groups: [GrowthParameterGroup]) -> RemoteConfigTemplate {
         RemoteConfigTemplateService.template(
-            entries: parameters.map { .init(name: $0.name, parameter: $0.parameter, group: $0.group) },
+            entries: droppingValuesOfMissingConditions().parameters.map { .init(name: $0.name, parameter: $0.parameter, group: $0.group) },
             conditions: conditions,
             groups: groups
         )
+    }
+
+    /// Deletes a condition and its values in the parameters that use it.
+    mutating func deleteCondition(at index: Int) {
+        conditions.remove(at: index)
+        self = droppingValuesOfMissingConditions()
+    }
+
+    /// Without the conditional values of conditions that aren't in the draft.
+    private func droppingValuesOfMissingConditions() -> RemoteConfigDraft {
+        let names = Set(conditions.map(\.name))
+        var result = self
+        for index in parameters.indices {
+            result.parameters[index].parameter = RemoteConfigTemplateService.keepingConditions(names, in: parameters[index].parameter)
+        }
+        return result
     }
 
     /// Replaces the condition named `name`, renaming it in the parameters'
@@ -57,6 +74,17 @@ extension RemoteConfigDraft {
             && (lhs.parameter.description ?? "") == (rhs.parameter.description ?? "")
             && lhs.parameter.defaultValue == rhs.parameter.defaultValue
             && (lhs.parameter.conditionalValues ?? [:]) == (rhs.parameter.conditionalValues ?? [:])
+    }
+
+    /// Same parameter as `published`, apart from its values for conditions that
+    /// aren't in the draft: losing those is part of deleting the condition,
+    /// not an edit of the parameter.
+    private static func isSame(_ item: RemoteConfigParameterItem, asPublished published: RemoteConfigParameterItem, conditions: Set<String>) -> Bool {
+        var item = item
+        var published = published
+        item.parameter = RemoteConfigTemplateService.keepingConditions(conditions, in: item.parameter)
+        published.parameter = RemoteConfigTemplateService.keepingConditions(conditions, in: published.parameter)
+        return isSame(item, published)
     }
 
     /// Same condition: an unspecified color is a missing one.
@@ -95,13 +123,14 @@ extension RemoteConfigDraft {
 
     func pendingChanges(since published: RemoteConfigDraft) -> RemoteConfigPendingChanges {
         var changes = RemoteConfigPendingChanges()
+        let conditionNames = Set(conditions.map(\.name))
 
         let before = Self.byName(published.parameters, \.name)
         var removed = Set(before.keys).subtracting(parameters.map(\.name))
         var deletions = removed.count
         for item in parameters {
             if let previous = before[item.name] {
-                if !Self.isSame(item, previous) { changes.editedParameters.insert(item.name) }
+                if !Self.isSame(item, asPublished: previous, conditions: conditionNames) { changes.editedParameters.insert(item.name) }
             } else {
                 changes.editedParameters.insert(item.name)
                 // A rename: its old name isn't one more change.
@@ -135,17 +164,20 @@ extension RemoteConfigDraft {
     /// The same edits on top of a newer template: what the user changed since
     /// `base` is kept, everything else follows `latest`. So a publish or a
     /// read never drops an edit, and never takes someone else's change for
-    /// one of the user's.
+    /// one of the user's. No parameter keeps a value for a condition deleted
+    /// on either side.
     func rebased(from base: RemoteConfigDraft, onto latest: RemoteConfigDraft) -> RemoteConfigDraft {
         RemoteConfigDraft(parameters: rebasedParameters(from: base, onto: latest), conditions: rebasedConditions(from: base, onto: latest))
+            .droppingValuesOfMissingConditions()
     }
 
     private func rebasedParameters(from base: RemoteConfigDraft, onto latest: RemoteConfigDraft) -> [RemoteConfigParameterItem] {
         let mine = Self.byName(parameters, \.name)
         let before = Self.byName(base.parameters, \.name)
         let theirs = Self.byName(latest.parameters, \.name)
+        let conditionNames = Set(conditions.map(\.name))
         func isEdited(_ item: RemoteConfigParameterItem) -> Bool {
-            before[item.name].map { !Self.isSame(item, $0) } ?? true
+            before[item.name].map { !Self.isSame(item, asPublished: $0, conditions: conditionNames) } ?? true
         }
 
         // Skipped: deleted (or renamed) by the user.

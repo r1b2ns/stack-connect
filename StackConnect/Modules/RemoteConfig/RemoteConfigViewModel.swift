@@ -40,6 +40,7 @@ protocol RemoteConfigViewModelProtocol: ObservableObject {
     /// The project's iOS, Android and web apps, for the "App" rule picker.
     func loadProjectApps() async throws -> [FirebaseAppModel]
     func updateCondition(at index: Int, with condition: RemoteConfigCondition)
+    /// Its values in the parameters go with it, as one change.
     func deleteCondition(at index: Int)
     func moveCondition(from source: IndexSet, to destination: Int)
     func duplicateCondition(_ condition: RemoteConfigCondition)
@@ -557,8 +558,9 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
 
     func deleteCondition(at index: Int) {
         guard index < uiState.conditions.count else { return }
-        uiState.conditions.remove(at: index)
-        updatePendingChanges()
+        var edited = draft
+        edited.deleteCondition(at: index)
+        apply(edited)
     }
 
     func moveCondition(from source: IndexSet, to destination: Int) {

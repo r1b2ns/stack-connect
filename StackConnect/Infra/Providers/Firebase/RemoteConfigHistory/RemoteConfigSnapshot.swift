@@ -138,7 +138,7 @@ enum RemoteConfigRawTemplate {
     static func canonical(_ text: String) -> String? {
         guard let root = JSONTextFormatter.parse(text) else { return nil }
         let normalized = root
-            .dropping { key, value in ["version", "etag"].contains(key) || value.isEmptyCollection }
+            .dropping { key, value in key == "version" || isETag(key) || value.isEmptyCollection }
             .mapping("conditions") { $0.mappingItems(normalizedCondition) }
             .mapping("parameters") { $0.mappingValues(normalizedParameter) }
             .mapping("parameterGroups") { $0.mappingValues(normalizedGroup) }
@@ -147,22 +147,28 @@ enum RemoteConfigRawTemplate {
 
     private static func normalizedCondition(_ node: JSONTextNode) -> JSONTextNode {
         node.dropping { key, value in
-            key == "tagColor" && value == .scalar(#""CONDITION_DISPLAY_COLOR_UNSPECIFIED""#) || isEmptyDescription(key, value)
+            isETag(key) || key == "tagColor" && value == .scalar(#""CONDITION_DISPLAY_COLOR_UNSPECIFIED""#) || isEmptyDescription(key, value)
         }
     }
 
     private static func normalizedGroup(_ node: JSONTextNode) -> JSONTextNode {
-        node.dropping { key, value in isEmptyDescription(key, value) || (key == "parameters" && value.isEmptyCollection) }
+        node.dropping { key, value in isETag(key) || isEmptyDescription(key, value) || (key == "parameters" && value.isEmptyCollection) }
             .mapping("parameters") { $0.mappingValues(normalizedParameter) }
     }
 
     private static func normalizedParameter(_ node: JSONTextNode) -> JSONTextNode {
         node.dropping { key, value in
-            isEmptyDescription(key, value)
+            isETag(key)
+                || isEmptyDescription(key, value)
                 || (key == "conditionalValues" && value.isEmptyCollection)
                 || (key == "valueType" && [.scalar(#""STRING""#), .scalar("\"\(FirebaseGrowthMapper.unspecifiedValueType)\"")].contains(value))
         }
     }
+
+    /// Not content: it changes with every publish. Only asked for the fields of
+    /// the template, a condition, a parameter or a group, never for the names
+    /// of parameters or groups.
+    private static func isETag(_ key: String) -> Bool { key == "etag" }
 
     private static func isEmptyDescription(_ key: String, _ value: JSONTextNode) -> Bool {
         key == "description" && value == .scalar(#""""#)
