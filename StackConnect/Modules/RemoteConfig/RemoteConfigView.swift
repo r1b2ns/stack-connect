@@ -144,7 +144,7 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
 
     private func buildList() -> some View {
         List {
-            buildConditionsRow()
+            buildNavigationSection()
             buildParametersSection()
             buildVersionSection()
         }
@@ -200,9 +200,9 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
         }
     }
 
-    // MARK: - Conditions Row
+    // MARK: - Conditions and History Rows
 
-    private func buildConditionsRow() -> some View {
+    private func buildNavigationSection() -> some View {
         Section {
             StackNavigationLink {
                 RemoteConfigConditionsView(
@@ -216,28 +216,28 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
                     onDuplicate: { viewModel.duplicateCondition($0) }
                 )
             } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "line.3.horizontal.decrease.circle.fill")
-                        .font(.body)
-                        .foregroundStyle(.white)
-                        .frame(width: 32, height: 32)
-                        .background(Color.indigo)
-                        .clipShape(RoundedRectangle(cornerRadius: 7))
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(String(localized: "Conditions"))
-                            .font(.body)
-                            .fontWeight(.medium)
-                            .foregroundStyle(.primary)
-
-                        Text(viewModel.uiState.conditions.isEmpty
-                             ? String(localized: "No conditions")
-                             : String(localized: "\(viewModel.uiState.conditions.count) conditions"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                StackRowLabel(
+                    icon: "line.3.horizontal.decrease.circle.fill",
+                    iconColor: .indigo,
+                    title: String(localized: "Conditions"),
+                    subtitle: viewModel.uiState.conditions.isEmpty
+                        ? String(localized: "No conditions")
+                        : String(localized: "\(viewModel.uiState.conditions.count) conditions")
+                )
             }
+
+            // Pushed on top: the unpublished edits stay here.
+            StackNavigationLink {
+                RemoteConfigHistoryViewFactory.build(project: viewModel.uiState.project, account: viewModel.uiState.account)
+            } label: {
+                StackRowLabel(
+                    icon: "clock.arrow.circlepath",
+                    iconColor: .teal,
+                    title: RemoteConfigHistoryCopy.title,
+                    subtitle: viewModel.uiState.version.flatMap(RemoteConfigVersionInfo.init).map(RemoteConfigHistoryCopy.entrySubtitle)
+                )
+            }
+            .accessibilityIdentifier("remoteConfig.history")
         }
     }
 

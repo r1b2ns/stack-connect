@@ -15,10 +15,16 @@ public struct RemoteConfig {
     ///
     /// Returns the full template including parameters, conditions, and version metadata.
     /// The ETag is returned in the `ETag` response header and is required for updates.
-    public func get() -> Request<RemoteConfigTemplate> {
+    ///
+    /// - Parameter versionNumber: A past version instead of the active one
+    ///   (404 once it is no longer stored). Read it with
+    ///   `APIProviderFirebase.requestData(_:)`, which leaves the response's
+    ///   ETag out: publishing on top of a past version makes no sense.
+    public func get(versionNumber: String? = nil) -> Request<RemoteConfigTemplate> {
         Request(
             path: path,
             method: "GET",
+            query: versionNumber.map { [("versionNumber", $0)] },
             headers: ["Accept-Encoding": "gzip"],
             id: "remoteConfig_get",
             customBaseURL: remoteConfigBaseURL
@@ -63,13 +69,19 @@ public struct RemoteConfig {
     /// List all stored versions of the Remote Config template.
     ///
     /// `GET /v1/projects/{projectId}/remoteConfig:listVersions`
+    ///
+    /// Newest first, without the templates' content.
+    ///
+    /// - Parameter endVersionNumber: The newest version to include.
     public func listVersions(
         pageSize: Int? = nil,
-        pageToken: String? = nil
+        pageToken: String? = nil,
+        endVersionNumber: String? = nil
     ) -> Request<ListRemoteConfigVersionsResponse> {
         var query: [(String, String?)] = []
         if let pageSize { query.append(("pageSize", String(pageSize))) }
         if let pageToken { query.append(("pageToken", pageToken)) }
+        if let endVersionNumber { query.append(("endVersionNumber", endVersionNumber)) }
 
         return Request(
             path: path + ":listVersions",

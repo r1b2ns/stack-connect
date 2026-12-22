@@ -19,6 +19,8 @@ struct FirebaseAccessRequest: Hashable, Sendable {
         case analytics
         /// Messaging › Reports (Cloud Messaging delivery data).
         case messaging
+        /// Remote Config and its version history.
+        case remoteConfig
     }
 
     /// Where the access is missing.
@@ -103,6 +105,7 @@ struct FirebaseAccessRequest: Hashable, Sendable {
         case (.analyticsProperty, _):            return "analytics_property_viewer"
         case (.firebaseProject, .analytics):     return "firebase_analytics_viewer"
         case (.firebaseProject, .messaging):     return "firebase_messaging_access"
+        case (.firebaseProject, .remoteConfig):  return "firebase_remote_config_viewer"
         }
     }
 
@@ -122,6 +125,10 @@ struct FirebaseAccessRequest: Hashable, Sendable {
         case (.firebaseProject, .messaging):
             explanation = String(localized: "This account doesn't have access to Cloud Messaging reports in this Firebase project. An owner of the project can grant it access.",
                                  comment: "Messaging › Reports error: Google refused access to the Firebase project (403 PERMISSION_DENIED).")
+        case (.firebaseProject, .remoteConfig):
+            explanation = String(localized: "firebaseAccess.remoteConfig.message",
+                                 defaultValue: "This account doesn't have access to Remote Config in this Firebase project. An owner of the project can grant it the Firebase Remote Config Viewer role.",
+                                 comment: "Remote Config error: Google refused access to the Firebase project (403 PERMISSION_DENIED). 'Firebase Remote Config Viewer' is Google's role name: keep it.")
         }
         guard let member else { return explanation }
         let line = String(localized: "Account that needs access: \(member)",

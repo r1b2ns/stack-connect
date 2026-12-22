@@ -792,6 +792,9 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case remoteConfig = "remote_config"
     case messaging = "messaging"
     case parameter = "parameter"
+    /// Remote Config history: reads the version list again after a version
+    /// expired.
+    case reloadList = "reload_list"
     case duplicate = "duplicate"
 
     // Growth (flag `accountCategories`)

@@ -20,6 +20,10 @@ enum StackDiffPalette {
     /// "@@ -41,12 +41,20 @@": text and background.
     static let hunkText = dynamic(light: 0x0B3D7A, dark: 0xA9C9FF)
     static let hunkBackground = dynamic(light: 0xE5F0FF, dark: 0x172840)
+    /// Something changed in place (neither added nor removed): text and
+    /// background.
+    static let changedText = dynamic(light: 0x8A4B00, dark: 0xFFC27A)
+    static let changedBackground = dynamic(light: 0xFFF1DB, dark: 0x3D2A10)
 
     private static func dynamic(light: UInt32, dark: UInt32) -> Color {
         Color(UIColor { traits in

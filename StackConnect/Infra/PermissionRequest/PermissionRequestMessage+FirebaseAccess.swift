@@ -33,6 +33,13 @@ extension PermissionRequestMessage {
                               comment: "First line of the Ask an Admin message: an account has no access to Cloud Messaging in a Firebase project. 'Cloud Messaging' is Google's name: keep it.")
             roleStep = String(localized: "In Select a role, choose Firebase Cloud Messaging Admin (or Firebase Admin).",
                               comment: "Ask an Admin message step (Google Cloud IAM). 'Select a role', 'Firebase Cloud Messaging Admin' and 'Firebase Admin' are Google Cloud's names: keep them.")
+        case .remoteConfig:
+            greeting = String(localized: "firebaseAccess.remoteConfig.greeting",
+                              defaultValue: "Hi, could you give an account access to Remote Config in our Firebase project? I need it to see its parameters and versions in StackConnect.",
+                              comment: "First line of the Ask an Admin message: an account has no access to Remote Config in a Firebase project. 'Remote Config' is Google's name: keep it.")
+            roleStep = String(localized: "firebaseAccess.remoteConfig.role",
+                              defaultValue: "In Select a role, choose Firebase Remote Config Viewer (or Firebase Remote Config Admin to publish too).",
+                              comment: "Ask an Admin message step (Google Cloud IAM). 'Select a role', 'Firebase Remote Config Viewer' and 'Firebase Remote Config Admin' are Google Cloud's names: keep them.")
         }
         var values = [projectLine(request.projectId)]
         if let member = request.member {

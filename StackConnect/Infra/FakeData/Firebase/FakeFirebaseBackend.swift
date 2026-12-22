@@ -78,8 +78,8 @@ final class FakeFirebaseServer: @unchecked Sendable {
     private struct ProjectState {
         var project: FakeFirebaseCatalog.Project
         var removedAppIds: Set<String> = []
-        var template: [String: Any]
-        var versions: [[String: Any]]
+        /// Remote Config's versions, newest first: the first is the active one.
+        var versions: [FakeRemoteConfigHistory.Version]
     }
 
     private let lock = NSLock()
@@ -95,25 +95,9 @@ final class FakeFirebaseServer: @unchecked Sendable {
         self.deniesAnalyticsDetails = deniesAnalyticsDetails
         var projects: [String: ProjectState] = [:]
         for project in FakeFirebaseCatalog.projects {
-            var template = FakeFirebaseCatalog.remoteConfig(for: project.projectId)
-            var version = template["version"] as? [String: Any] ?? [:]
-            version["updateTime"] = clock.iso(daysAgo: 2, hoursAgo: 5)
-            template["version"] = version
-            let number = Int(version["versionNumber"] as? String ?? "1") ?? 1
-            let updateUser: Any = version["updateUser"] ?? [String: String]()
-            let latestDescription: Any = version["description"] ?? ""
-            var history: [[String: Any]] = []
-            for offset in 0..<5 {
-                var entry: [String: Any] = [:]
-                entry["versionNumber"] = String(number - offset)
-                entry["updateTime"] = clock.iso(daysAgo: 2 + Double(offset) * 6)
-                entry["updateOrigin"] = offset.isMultiple(of: 2) ? "CONSOLE" : "REST_API"
-                entry["updateType"] = offset == 4 ? "ROLLBACK" : "INCREMENTAL_UPDATE"
-                entry["updateUser"] = updateUser
-                entry["description"] = offset == 0 ? latestDescription : "Routine parameter update"
-                history.append(entry)
-            }
-            projects[project.projectId] = ProjectState(project: project, template: template, versions: history)
+            projects[project.projectId] = ProjectState(
+                project: project, versions: FakeRemoteConfigHistory.versions(for: project.projectId, clock: clock)
+            )
         }
         accounts = [FakeFirebaseCatalog.northwindClientEmail: projects]
     }
@@ -138,7 +122,7 @@ final class FakeFirebaseServer: @unchecked Sendable {
             case "firebase.googleapis.com":
                 return management(method: method, segments: segments, query: components.queryItems ?? [], body: body, projects: &projects)
             case "firebaseremoteconfig.googleapis.com":
-                return remoteConfig(method: method, segments: segments, body: request.httpBody, clientEmail: clientEmail, projects: &projects)
+                return remoteConfig(method: method, segments: segments, query: components.queryItems ?? [], body: request.httpBody, clientEmail: clientEmail, projects: &projects)
             case "analyticsdata.googleapis.com":
                 return analyticsData(segments: segments, body: body, projects: projects)
             case "fcm.googleapis.com":
@@ -363,6 +347,7 @@ final class FakeFirebaseServer: @unchecked Sendable {
     private func remoteConfig(
         method: String,
         segments: [String],
+        query: [URLQueryItem],
         body: Data?,
         clientEmail: String,
         projects: inout [String: ProjectState]
@@ -372,28 +357,41 @@ final class FakeFirebaseServer: @unchecked Sendable {
             return error(404, "Not found")
         }
         defer { projects[segments[2]] = state }
-        let last = segments[3]
-        if last.hasSuffix(":listVersions") {
-            return json(["versions": state.versions])
+        func parameter(_ name: String) -> String? { query.first { $0.name == name }?.value }
+
+        if segments[3].hasSuffix(":listVersions") {
+            return listVersions(state.versions, pageSize: parameter("pageSize"), pageToken: parameter("pageToken"),
+                                endVersionNumber: parameter("endVersionNumber"))
         }
         if method == "PUT", let body, var template = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] {
-            let current = state.template["version"] as? [String: Any]
-            let number = (Int(current?["versionNumber"] as? String ?? "0") ?? 0) + 1
-            let version: [String: Any] = [
+            let number = (state.versions.first?.number ?? 0) + 1
+            let metadata: [String: Any] = [
                 "versionNumber": String(number),
                 "updateTime": FakeClock.iso(Date()),
                 "updateOrigin": "REST_API",
                 "updateType": "INCREMENTAL_UPDATE",
                 "updateUser": ["email": clientEmail]
             ]
-            template["version"] = version
-            state.template = template
-            state.versions.insert(version, at: 0)
+            template["version"] = metadata
+            state.versions.insert(.init(number: number, metadata: metadata, template: template), at: 0)
         }
-        var reply = json(state.template)
-        let number = (state.template["version"] as? [String: Any])?["versionNumber"] as? String ?? "1"
-        reply.headers["ETag"] = "etag-\(segments[2])-\(number)"
+        let requested = parameter("versionNumber")
+        let version = requested.map { number in state.versions.first { String($0.number) == number } } ?? state.versions.first
+        guard let version, let template = version.template else { return error(404, "Version not found") }
+        var reply = json(template)
+        reply.headers["ETag"] = "etag-\(segments[2])-\(version.number)"
         return reply
+    }
+
+    private func listVersions(_ versions: [FakeRemoteConfigHistory.Version], pageSize: String?, pageToken: String?, endVersionNumber: String?) -> Reply {
+        let newest = endVersionNumber.flatMap(Int.init) ?? .max
+        // The token is the first version of the page.
+        let first = min(newest, pageToken.flatMap(Int.init) ?? .max)
+        let remaining = versions.filter { $0.number <= first }
+        let page = remaining.prefix(pageSize.flatMap(Int.init) ?? 300)
+        var body: [String: Any] = ["versions": page.map(\.metadata)]
+        if remaining.count > page.count { body["nextPageToken"] = String(remaining[page.count].number) }
+        return json(body)
     }
 
     // MARK: Analytics Data API

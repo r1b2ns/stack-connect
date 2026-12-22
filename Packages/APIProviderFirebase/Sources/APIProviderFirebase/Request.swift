@@ -77,6 +77,9 @@ extension Request {
         }
         if let query = query, !query.isEmpty {
             components.queryItems = query.map(URLQueryItem.init)
+            // `queryItems` leaves "+" as is and the server reads it as a
+            // space, which breaks a page token holding one.
+            components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         }
         guard let url = components.url else {
             throw URLError(.badURL)

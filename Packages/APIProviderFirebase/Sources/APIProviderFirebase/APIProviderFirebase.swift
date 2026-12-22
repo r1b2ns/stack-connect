@@ -177,6 +177,15 @@ public final class APIProviderFirebase: @unchecked Sendable {
         return try decodeBody(T.self, from: response)
     }
 
+    // MARK: - Request (Data)
+
+    /// Performs a request and returns the body as received, without its
+    /// headers: for a caller that needs the text besides the model (fields
+    /// this package doesn't know, numbers as written).
+    public func requestData<T>(_ endpoint: Request<T>) async throws -> Data {
+        try validBody(of: try await perform(endpoint))
+    }
+
     // MARK: - Execution
 
     /// Authenticates and executes `endpoint`. An HTTP 401 is retried once,
@@ -207,14 +216,19 @@ public final class APIProviderFirebase: @unchecked Sendable {
     }
 
     private func decodeBody<T: Decodable>(_ type: T.Type, from response: Response<Data>) throws -> T {
-        guard let data = response.data, 200..<300 ~= response.statusCode else {
-            throw Error.requestFailure(response.statusCode, decodeError(from: response.data), response.requestURL)
-        }
+        let data = try validBody(of: response)
         do {
             return try Self.jsonDecoder.decode(T.self, from: data)
         } catch {
             throw Error.decodingError(error, data)
         }
+    }
+
+    private func validBody(of response: Response<Data>) throws -> Data {
+        guard let data = response.data, 200..<300 ~= response.statusCode else {
+            throw Error.requestFailure(response.statusCode, decodeError(from: response.data), response.requestURL)
+        }
+        return data
     }
 
     // MARK: - Private
