@@ -149,6 +149,9 @@ enum FakeDataBootstrap {
             seedFirebaseWidgetProjects()
         }
         URLProtocol.registerClass(FakeNetworkURLProtocol.self)
+        // `-StackFakeLiveActivities YES`: the demo Live Activities (ends the
+        // running ones first), else the demo review hook leaves the App Group.
+        FakeLiveActivityStarter.startIfRequested(mode: mode)
 
         Log.print.notice("[FakeData] Fake data mode ON (store: \(directory.path, privacy: .public), reset: \(mode.shouldReset), home-screen widgets: \(mode.feedsHomeScreenWidgets), Play quota: \(mode.simulatesPlayQuota), Apple ID session: \(mode.seedsAppleIdSession), extra accounts: \(mode.extraAccounts))")
         return container

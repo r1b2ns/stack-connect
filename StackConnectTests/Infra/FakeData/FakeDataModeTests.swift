@@ -243,6 +243,38 @@ final class FakeDataBootstrapSeedTests: XCTestCase {
         XCTAssertFalse(off.deniesFirebaseAnalytics, "Only with the mode itself")
     }
 
+    func testLiveActivitiesSwitch() {
+        let on = FakeDataMode(arguments: ["-StackFakeData", "YES", "-StackFakeLiveActivities", "YES"], environment: [:])
+        let absent = FakeDataMode(arguments: ["-StackFakeData", "YES"], environment: [:])
+        let off = FakeDataMode(arguments: ["-StackFakeLiveActivities", "YES"], environment: [:])
+
+        XCTAssertTrue(on.startsLiveActivities)
+        XCTAssertFalse(absent.startsLiveActivities)
+        XCTAssertFalse(off.startsLiveActivities, "Only with the mode itself")
+    }
+
+    /// The demo activities carry what the push service writes for the fake data's
+    /// Running Pipelines run and Ledger Pocket's review.
+    @MainActor
+    func testDemoLiveActivitiesMatchTheFakeData() {
+        let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let run = FakeLiveActivityStarter.ciAttributes()
+        let runState = FakeLiveActivityStarter.ciState(now: now)
+        let review = FakeLiveActivityStarter.reviewAttributes()
+        let entry = FakeLiveActivityStarter.reviewHookEntry(now: now)
+
+        XCTAssertEqual(run.displayTitle, "Release #808")
+        XCTAssertEqual(run.footerLine, "GitHub · trailhead-ios")
+        XCTAssertEqual(run.triggerLine, "push by avery-j on release/3.2")
+        XCTAssertEqual(runState.knownStages.map(\.title), ["Build", "Archive and upload", "TestFlight"])
+        XCTAssertEqual(runState.knownStages.first(where: \.isHighlighted)?.title, "Archive and upload")
+        XCTAssertEqual(runState.statusLineNames(showsStageStrip: true), [])
+        XCTAssertEqual(entry.versions[review.versionId], "2.7.0")
+        XCTAssertEqual(entry.appName, "Ledger Pocket")
+        XCTAssertEqual(review.hookId, entry.hookId)
+        XCTAssertEqual(FakeLiveActivityStarter.reviewState(now: now).phase, .inReview)
+    }
+
     /// The in-memory App Store Connect starts empty at each launch: the
     /// stored apps' webhooks come back, and new ids never collide with them.
     @MainActor

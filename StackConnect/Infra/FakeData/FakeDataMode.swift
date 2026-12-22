@@ -48,6 +48,11 @@ import Foundation
 ///   Pocket is listed as on with a missing webhook. Only with the mode
 ///   itself.
 ///
+/// - `-StackFakeLiveActivities YES` starts the two demo Live Activities
+///   locally (a GitHub CI run and an App Review), so the widget extension
+///   draws them on the Lock Screen (App Store screenshots). See
+///   `FakeLiveActivityStarter`. Only with the mode itself.
+///
 /// The scheme "StackConnect Fake Data" (project.yml) pre-fills both arguments so
 /// they can be toggled in Xcode's scheme editor. See `docs/FAKE_DATA.md`.
 struct FakeDataMode: Equatable, Sendable {
@@ -68,6 +73,7 @@ struct FakeDataMode: Equatable, Sendable {
     static let ascWebhookRemovedArgumentKey = "StackFakeAscWebhookRemoved"
     static let firebaseAnalyticsDeniedArgumentKey = "StackFakeFirebaseAnalyticsDenied"
     static let projectIconsArgumentKey = "StackFakeProjectIcons"
+    static let liveActivitiesArgumentKey = "StackFakeLiveActivities"
 
     /// Run on fake data.
     let isEnabled: Bool
@@ -119,6 +125,10 @@ struct FakeDataMode: Equatable, Sendable {
     /// icon).
     let seedsProjectIcons: Bool
 
+    /// The demo Live Activities are started at launch (only meaningful when
+    /// enabled).
+    let startsLiveActivities: Bool
+
     /// The switches this process was launched with.
     static let current = FakeDataMode(
         arguments: ProcessInfo.processInfo.arguments,
@@ -138,7 +148,8 @@ struct FakeDataMode: Equatable, Sendable {
         extraAccounts: Int = 0,
         removesAscWebhook: Bool = false,
         deniesFirebaseAnalytics: Bool = false,
-        seedsProjectIcons: Bool = false
+        seedsProjectIcons: Bool = false,
+        startsLiveActivities: Bool = false
     ) {
         self.isEnabled = isEnabled
         self.shouldReset = isEnabled && shouldReset
@@ -153,6 +164,7 @@ struct FakeDataMode: Equatable, Sendable {
         self.removesAscWebhook = isEnabled && removesAscWebhook
         self.deniesFirebaseAnalytics = isEnabled && deniesFirebaseAnalytics
         self.seedsProjectIcons = isEnabled && seedsProjectIcons
+        self.startsLiveActivities = isEnabled && startsLiveActivities
     }
 
     /// Parses the launch arguments (`-Key value`, the `UserDefaults` argument
@@ -185,7 +197,8 @@ struct FakeDataMode: Equatable, Sendable {
                 .flatMap { $0 >= 0 ? $0 : nil } ?? 0,
             removesAscWebhook: Self.flag(Self.ascWebhookRemovedArgumentKey, in: arguments) ?? false,
             deniesFirebaseAnalytics: Self.flag(Self.firebaseAnalyticsDeniedArgumentKey, in: arguments) ?? false,
-            seedsProjectIcons: Self.flag(Self.projectIconsArgumentKey, in: arguments) ?? false
+            seedsProjectIcons: Self.flag(Self.projectIconsArgumentKey, in: arguments) ?? false,
+            startsLiveActivities: Self.flag(Self.liveActivitiesArgumentKey, in: arguments) ?? false
         )
     }
 
