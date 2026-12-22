@@ -125,6 +125,14 @@ final class FirebaseAccessRequestTests: XCTestCase {
         XCTAssertTrue(message.text.contains(String(localized: "In New principals, enter the email of the account that needs access.")))
     }
 
+    func testRemoteConfigAsksForItsViewerRole() {
+        let request = FirebaseAccessRequest(projectId: "demo", feature: .remoteConfig)
+
+        XCTAssertTrue(request.screenMessage.contains("Firebase Remote Config Viewer"))
+        XCTAssertTrue(PermissionRequestMessage.make(.firebaseAccess(request)).text.contains("Firebase Remote Config Viewer"))
+        XCTAssertEqual(request.permissionKind, "firebase_remote_config_viewer")
+    }
+
     func testAnalyticsPropertyMessagePointsToGoogleAnalytics() {
         let request = FirebaseAccessRequest(projectId: "demo", feature: .analytics, resource: .analyticsProperty(propertyId: "123456"), member: "dev@example.com")
 

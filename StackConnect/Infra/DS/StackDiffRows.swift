@@ -85,6 +85,16 @@ struct CodeDiffRows: Hashable, Sendable {
         self.numberDigits = max(2, String(largestNumber).count)
     }
 
+    /// Unchanged lines alone, for a text shown without a diff.
+    init(unchanged rows: [CodeDiffRow], lineCount: Int) {
+        all = rows
+        changes = []
+        additions = 0
+        deletions = 0
+        widestColumns = rows.reduce(0) { max($0, $1.text.count) }
+        numberDigits = max(2, String(lineCount).count)
+    }
+
     /// Tabs expanded, trailing carriage return dropped, cut at `maxColumns`.
     static func displayText(_ raw: String) -> String {
         var text = raw.hasSuffix("\r") ? String(raw.dropLast()) : raw
@@ -95,28 +105,5 @@ struct CodeDiffRows: Hashable, Sendable {
             text = String(text.prefix(maxColumns)) + "…"
         }
         return text
-    }
-}
-
-/// What the diff viewer shows for one file.
-enum CodeFileDiffContent: Hashable, Sendable {
-    case lines(CodeDiffRows)
-    /// No text to compare (an image, an archive).
-    case binary
-    /// Over the app's cap or left out by the host.
-    case tooLarge
-    /// No changed line: a rename alone, an empty file, a permission change.
-    case noChanges
-
-    init(_ diff: CodeDiff) {
-        if diff.isBinary {
-            self = .binary
-        } else if diff.isTooLarge {
-            self = .tooLarge
-        } else if diff.isEmpty {
-            self = .noChanges
-        } else {
-            self = .lines(CodeDiffRows(diff))
-        }
     }
 }

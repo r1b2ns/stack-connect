@@ -175,7 +175,7 @@ struct CodePullRequestFileDiffView<Diff: CodeFileDiffViewModelProtocol, Review: 
             accessibilityLabel: { _, label in CodeReviewCopy.lineButton(label) },
             selectedRowId: reviewState.composer?.rowId
         )
-        return CodeDiffLinesView(
+        return StackDiffLinesView(
             rows: annotations.visibleRows(of: rows, onlyChanges: state.showsOnlyChanges),
             metrics: CodeDiffMetrics(numberDigits: rows.numberDigits),
             widestColumns: rows.widestColumns,

@@ -75,7 +75,7 @@ final class RemoteConfigHistoryViewModel: RemoteConfigHistoryViewModelProtocol {
     let store: RemoteConfigHistoryStore
 
     private let analytics: AnalyticsTracking
-    private var subscription: AnyCancellable?
+    private var subscriptions: Set<AnyCancellable> = []
 
     /// How close to the end of the list the next page starts loading.
     private static let loadMoreThreshold = 5
@@ -85,9 +85,8 @@ final class RemoteConfigHistoryViewModel: RemoteConfigHistoryViewModelProtocol {
         self.analytics = analytics
         uiState = RemoteConfigHistoryUiState(project: store.project, account: store.account)
         // A page read, or a version found expired, by another screen.
-        subscription = store.$versions.sink { [weak self] versions in
-            self?.uiState.setVersions(versions)
-        }
+        store.$versions.sink { [weak self] in self?.uiState.setVersions($0) }.store(in: &subscriptions)
+        store.$hasMore.sink { [weak self] in self?.uiState.hasMore = $0 }.store(in: &subscriptions)
     }
 
     // MARK: - Load
@@ -115,7 +114,6 @@ final class RemoteConfigHistoryViewModel: RemoteConfigHistoryViewModelProtocol {
         } catch {
             show(error)
         }
-        uiState.hasMore = store.hasMore
         uiState.isLoading = false
     }
 
@@ -144,7 +142,6 @@ final class RemoteConfigHistoryViewModel: RemoteConfigHistoryViewModelProtocol {
             uiState.pageFailed = true
             _ = store.problem(for: error)
         }
-        uiState.hasMore = store.hasMore
         uiState.isLoadingMore = false
     }
 

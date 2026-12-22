@@ -386,6 +386,13 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case remoteConfigParameterDetail = "remote_config_parameter_detail"
     /// Remote Config's published versions.
     case remoteConfigVersions = "remote_config_versions"
+    /// What a published version changed.
+    case remoteConfigVersionDetail = "remote_config_version_detail"
+    /// A long value of a version, or its change line by line.
+    case remoteConfigValueDiff = "remote_config_value_diff"
+    /// A published version's whole template, read-only.
+    case remoteConfigVersionContents = "remote_config_version_contents"
+    case remoteConfigVersionParameter = "remote_config_version_parameter"
     case messaging = "messaging"
     case newCampaign = "new_campaign"
 

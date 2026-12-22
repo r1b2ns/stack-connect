@@ -29,6 +29,10 @@ enum RemoteConfigHistoryCopy {
         parts.compactMap { $0 }.joined(separator: " · ")
     }
 
+    static func sentences(_ parts: [String?]) -> String {
+        parts.compactMap { $0 }.joined(separator: " ")
+    }
+
     /// The day's header; with the year when it isn't this one (the active
     /// version is never deleted, so it can be old).
     static func dayTitle(_ day: Date?, calendar: Calendar = .current) -> String {
@@ -134,6 +138,122 @@ enum RemoteConfigHistoryCopy {
     static var openConsole: String {
         String(localized: "remoteConfig.history.openConsole", defaultValue: "Open in Firebase Console",
                comment: "Remote Config version history: button that opens the project's Remote Config in the Firebase console.")
+    }
+
+    // MARK: - Version detail
+
+    static func versionTitle(_ number: String) -> String {
+        String(localized: "remoteConfig.history.versionTitle", defaultValue: "Version #\(number)",
+               comment: "Remote Config version history: title of a version's screen. Argument: its number.")
+    }
+
+    /// "Mateus Rocha · Dec 22, 2026 at 10:12 · Console".
+    static func headerDetail(_ version: RemoteConfigVersionInfo) -> String {
+        let date = version.date.map { $0.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app)) } ?? dayTitle(nil)
+        return joined([author(version.author), date, version.origin.map(origin)])
+    }
+
+    static func changesSince(_ number: String) -> String {
+        String(localized: "remoteConfig.history.changesSince", defaultValue: "Changes Since #\(number)",
+               comment: "Remote Config version history: header above what changed from the version before. Argument: that version's number.")
+    }
+
+    static func rollbackNote(source: String, base: String) -> String {
+        String(localized: "remoteConfig.history.rollbackNote",
+               defaultValue: "This version has the same content as #\(source). Below is what changed for users, compared with #\(base).",
+               comment: "Remote Config version history: note on a rollback. Arguments: the version it went back to, the version before the rollback.")
+    }
+
+    /// "#46 → #47".
+    static func span(from old: RemoteConfigVersionInfo, to new: RemoteConfigVersionInfo) -> String {
+        "\(number(old.number)) → \(number(new.number))"
+    }
+
+    static func openVersion(_ number: String) -> String {
+        String(localized: "remoteConfig.history.openVersion", defaultValue: "View #\(number)",
+               comment: "Remote Config version history: button that shows another version. Argument: its number.")
+    }
+
+    static var forcedNote: String {
+        String(localized: "remoteConfig.history.forcedNote", defaultValue: "Published without checking for someone else's changes.",
+               comment: "Remote Config version history: what the Forced badge means.")
+    }
+
+    static var viewContents: String {
+        String(localized: "remoteConfig.history.viewContents", defaultValue: "View Contents",
+               comment: "Remote Config version history: button that shows the whole content of a version, read-only.")
+    }
+
+    static var noChangesTitle: String {
+        String(localized: "remoteConfig.history.noChanges.title", defaultValue: "Published With No Changes",
+               comment: "Remote Config version history: title when a version has the same content as the one before.")
+    }
+
+    static func noChangesMessage(_ number: String) -> String {
+        String(localized: "remoteConfig.history.noChanges.message", defaultValue: "The content is the same as #\(number).",
+               comment: "Remote Config version history: text when a version has the same content as another. Argument: that version's number.")
+    }
+
+    static var unrecognizedTitle: String {
+        String(localized: "remoteConfig.history.unrecognized.title", defaultValue: "Something Changed That StackConnect Can't Describe Yet",
+               comment: "Remote Config version history: title when only a field the app doesn't know changed.")
+    }
+
+    static var unrecognizedMessage: String {
+        String(localized: "remoteConfig.history.unrecognized.message", defaultValue: "See the difference in the template's original text.",
+               comment: "Remote Config version history: text when only a field the app doesn't know changed.")
+    }
+
+    static var viewJSONDiff: String {
+        String(localized: "remoteConfig.history.viewJSONDiff", defaultValue: "View Original JSON Diff",
+               comment: "Remote Config version history: opens the difference between the original JSON of two versions.")
+    }
+
+    static var noEarlierTitle: String {
+        String(localized: "remoteConfig.history.noEarlier.title", defaultValue: "No Earlier Version to Compare",
+               comment: "Remote Config version history: title of the oldest version kept.")
+    }
+
+    static var noEarlierMessage: String {
+        String(localized: "remoteConfig.history.noEarlier.message", defaultValue: "Firebase no longer keeps the version before this one.",
+               comment: "Remote Config version history: text of the oldest version kept.")
+    }
+
+    static var firstVersionTitle: String {
+        String(localized: "remoteConfig.history.first.title", defaultValue: "First Version",
+               comment: "Remote Config version history: header of the project's first version; its whole content follows.")
+    }
+
+    static var searchChanges: String {
+        String(localized: "remoteConfig.history.searchChanges", defaultValue: "Search parameters or conditions",
+               comment: "Remote Config version history: search field over what changed.")
+    }
+
+    // MARK: - Contents
+
+    static func contentsTitle(_ number: String) -> String {
+        String(localized: "remoteConfig.history.contentsTitle", defaultValue: "Contents of #\(number)",
+               comment: "Remote Config version history: title of a version's whole content. Argument: its number.")
+    }
+
+    static func contentsNote(_ date: Date?) -> String {
+        guard let date else {
+            return String(localized: "remoteConfig.history.readOnly", defaultValue: "Read-only.",
+                          comment: "Remote Config version history: note above a version's content, which can't be edited.")
+        }
+        let day = date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .app))
+        return String(localized: "remoteConfig.history.contentsNote", defaultValue: "As published on \(day). Read-only.",
+                      comment: "Remote Config version history: note above a version's content. Argument: a date.")
+    }
+
+    static var conditionsInOrder: String {
+        String(localized: "remoteConfig.history.conditionsInOrder", defaultValue: "Conditions, in Order",
+               comment: "Remote Config version history: section of a version's conditions, the first one evaluated first.")
+    }
+
+    static var emptyContents: String {
+        String(localized: "remoteConfig.history.emptyContents", defaultValue: "This version has no parameters or conditions.",
+               comment: "Remote Config version history: the content of a version is empty.")
     }
 
     // MARK: - Failures

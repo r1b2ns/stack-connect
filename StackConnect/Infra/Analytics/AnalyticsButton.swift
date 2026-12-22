@@ -795,6 +795,14 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Remote Config history: reads the version list again after a version
     /// expired.
     case reloadList = "reload_list"
+    /// Remote Config history: a long value, or its whole diff.
+    case openValue = "open_value"
+    /// Remote Config history: a version's whole template.
+    case viewContents = "view_contents"
+    /// Remote Config history: the version a rollback went back to.
+    case openVersion = "open_version"
+    /// Remote Config history: the diff of two templates' JSON.
+    case viewJSONDiff = "view_json_diff"
     case duplicate = "duplicate"
 
     // Growth (flag `accountCategories`)

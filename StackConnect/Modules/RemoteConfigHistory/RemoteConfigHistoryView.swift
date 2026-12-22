@@ -34,12 +34,14 @@ struct RemoteConfigHistoryView<ViewModel: RemoteConfigHistoryViewModelProtocol>:
 
     @ObservedObject var viewModel: ViewModel
     @Environment(\.openURL) private var openURL
+    @State private var route: RemoteConfigHistoryRoute?
 
     private var state: RemoteConfigHistoryUiState { viewModel.uiState }
 
     var body: some View {
         buildContent()
             .googleAccessPrompt(state.googleAccessPrompt) { await viewModel.resolveGoogleAccess() }
+            .remoteConfigHistoryDestination($route, store: viewModel.store)
             .navigationTitle(RemoteConfigHistoryCopy.title)
             .navigationBarTitleDisplayMode(.inline)
             .trackScreen(.remoteConfigVersions)
@@ -108,15 +110,22 @@ struct RemoteConfigHistoryView<ViewModel: RemoteConfigHistoryViewModelProtocol>:
     }
 
     private func buildRow(_ version: RemoteConfigVersionInfo) -> some View {
-        RemoteConfigVersionLabel(version: version, isCurrent: viewModel.store.isCurrent(version),
-                                 detail: RemoteConfigHistoryCopy.rowDetail(version))
-            .accessibilityIdentifier("remoteConfigHistory.version.\(version.number)")
+        StackNavigationLink {
+            RemoteConfigVersionDetailViewFactory.build(version: version, store: viewModel.store)
+        } label: {
+            RemoteConfigVersionLabel(version: version, isCurrent: viewModel.store.isCurrent(version),
+                                     detail: RemoteConfigHistoryCopy.rowDetail(version))
+        }
+        .accessibilityIdentifier("remoteConfigHistory.version.\(version.number)")
     }
 
     private func buildOnlyVersionSection() -> some View {
         Section {
             StackMessageCard(systemImage: "clock.arrow.circlepath", title: RemoteConfigHistoryCopy.onlyVersionTitle,
                              message: RemoteConfigHistoryCopy.onlyVersionMessage) {
+                if let version = state.versions.first {
+                    RemoteConfigViewContentsButton(role: .primary, screen: .remoteConfigVersions) { route = .contents(version) }
+                }
                 buildConsoleButton(.secondary)
             }
         }

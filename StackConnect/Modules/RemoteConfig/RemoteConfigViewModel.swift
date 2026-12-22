@@ -109,7 +109,9 @@ struct RemoteConfigUiState {
     var version: RemoteConfigVersion?
     var isLoading = false
     var isSaving = false
-    var error: String?
+    /// Why the template couldn't be read, with its way out.
+    var failure: RemoteConfigLoadFailure?
+    var error: String? { failure?.message }
     var toastMessage: ToastMessage?
     var selectedParameter: RemoteConfigParameterItem?
     var showCreateParameter = false
@@ -316,7 +318,7 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
 
     private func performLoad() async {
         uiState.isLoading = true
-        uiState.error = nil
+        uiState.failure = nil
         isPromptFromPublish = false
 
         // Google sign-in without Remote Config's scope: explain and ask first,
@@ -328,7 +330,7 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
         }
 
         guard let provider = createProvider() else {
-            uiState.error = String(localized: "No credentials found for this account.")
+            uiState.failure = .noCredentials
             uiState.isLoading = false
             return
         }
@@ -343,11 +345,12 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
             if let prompt = googleAccess.prompt(for: error, feature: .remoteConfig) {
                 uiState.googleAccessPrompt = prompt
                 Log.print.error("[RemoteConfig] Load failed: \(error.localizedDescription)")
-            } else if let message = googleAccess.unavailableMessage(for: error) {
-                uiState.error = message
             } else {
-                uiState.error = error.userFacingMessage
-                Log.print.error("[RemoteConfig] Load failed: \(error.localizedDescription)")
+                let failure = RemoteConfigLoadFailure.make(error, projectId: uiState.project.projectId, account: uiState.account,
+                                                           keychain: keychain, googleAuth: googleAuth, googleAccess: googleAccess)
+                uiState.failure = failure
+                // The category only: a decoding error's text holds the template.
+                Log.print.error("[RemoteConfig] Load failed: \(failure.category?.rawValue ?? "unknown", privacy: .public)")
             }
         }
 

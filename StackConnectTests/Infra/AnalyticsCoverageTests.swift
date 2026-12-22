@@ -397,6 +397,16 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertEqual(Set(payload.parameters.keys), ["action_name", "screen_name", "result", "condition_count"])
     }
 
+    func testRemoteConfigHistoryIsTrackable() {
+        let raws = [AnalyticsScreen.remoteConfigVersions, .remoteConfigVersionDetail, .remoteConfigValueDiff, .remoteConfigVersionContents,
+                    .remoteConfigVersionParameter].map(\.rawValue)
+            + [AnalyticsButton.reloadList, .openValue, .viewContents, .openVersion, .viewJSONDiff].map(\.rawValue)
+        for raw in raws {
+            XCTAssertNotNil(raw.range(of: "^[a-z][a-z0-9_]*$", options: .regularExpression), raw)
+            XCTAssertLessThanOrEqual(raw.count, FirebaseAnalyticsPayload.maxStringValueLength, raw)
+        }
+    }
+
     /// Each row of the Growth project menu reports its own tap.
     func testEveryGrowthMenuSectionHasItsOwnTap() {
         let buttons = GrowthMenuSection.allCases.map(\.analyticsButton)

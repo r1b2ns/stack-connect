@@ -123,22 +123,13 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
         if viewModel.uiState.isLoading && viewModel.uiState.parameters.isEmpty {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if let error = viewModel.uiState.error {
-            buildError(error)
+        } else if let failure = viewModel.uiState.failure {
+            RemoteConfigFailureView(failure: failure, screenTitle: String(localized: "Remote Config"), project: viewModel.uiState.project,
+                                    account: viewModel.uiState.account, screen: .remoteConfig,
+                                    onRetry: { Task { await viewModel.load() } })
+                .frame(maxHeight: .infinity)
         } else {
             buildList()
-        }
-    }
-
-    private func buildError(_ message: String) -> some View {
-        ContentUnavailableView {
-            Label(String(localized: "Error"), systemImage: "exclamationmark.triangle")
-        } description: {
-            Text(message)
-        } actions: {
-            StackTrackedButton(String(localized: "Retry"), button: .tryAgain, on: .remoteConfig) {
-                Task { await viewModel.load() }
-            }
         }
     }
 

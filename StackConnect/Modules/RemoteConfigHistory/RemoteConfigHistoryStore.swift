@@ -13,12 +13,16 @@ final class RemoteConfigHistoryStore: ObservableObject {
 
     /// Newest first: the first one is the active template.
     @Published private(set) var versions: [RemoteConfigVersionInfo] = []
+    /// There are older versions to read.
+    @Published private(set) var hasMore = false
 
     private let service: (any RemoteConfigHistoryFetching)?
     private let keychain: KeyStorable
     private let googleAuth: any GoogleAuthServicing
     private let googleAccess: GoogleAccessRecovery
-    private var nextPageToken: String?
+    private var nextPageToken: String? {
+        didSet { hasMore = nextPageToken != nil }
+    }
     /// The page being read: a second request for it waits for the same one.
     private var pageTask: Task<Void, Error>?
     /// Changes with each reload, so a page of the previous list is dropped.
@@ -53,7 +57,6 @@ final class RemoteConfigHistoryStore: ObservableObject {
 
     // MARK: - List
 
-    var hasMore: Bool { nextPageToken != nil }
     var current: RemoteConfigVersionInfo? { versions.first }
 
     func isCurrent(_ version: RemoteConfigVersionInfo) -> Bool { version.number == current?.number }

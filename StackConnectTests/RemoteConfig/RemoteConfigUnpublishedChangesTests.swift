@@ -93,6 +93,20 @@ final class RemoteConfigUnpublishedChangesTests: XCTestCase {
         XCTAssertFalse(fresh.uiState.canPublish)
     }
 
+    /// A 403 for lack of a role names the role and who has to get it.
+    func testAccessDeniedHasAWayOut() async {
+        executor.handler = { _ in (403, #"{"error": {"code": 403, "status": "PERMISSION_DENIED", "message": "The caller does not have permission"}}"#) }
+        await sut.load()
+        guard case .accessDenied(let request)? = sut.uiState.failure?.reason else { return XCTFail("Access denied") }
+        XCTAssertEqual(request.feature, .remoteConfig)
+        XCTAssertEqual(request.member, FakeFirebaseCatalog.northwindClientEmail)
+        XCTAssertEqual(sut.uiState.error, request.screenMessage)
+
+        answer(get: Self.templateJSON)
+        await sut.load()
+        XCTAssertNil(sut.uiState.failure)
+    }
+
     func testEditsCountAndUndoingThemByHandClearsThem() throws {
         try setValue("9", of: "alpha")
         XCTAssertEqual(count, 1)
