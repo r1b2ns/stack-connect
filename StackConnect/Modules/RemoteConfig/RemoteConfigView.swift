@@ -35,8 +35,15 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
 
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
         buildContent()
+            // Inside the fixed bar's inset, so the toast shows above Publish.
+            .toast(message: $viewModel.uiState.toastMessage)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if viewModel.uiState.canEdit { buildPublishBar() }
+            }
             .searchable(
                 text: $viewModel.uiState.searchQuery,
                 placement: .navigationBarDrawer(displayMode: .always),
@@ -51,8 +58,26 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
             .navigationTitle(String(localized: "Remote Config"))
             .trackScreen(.remoteConfig)
             .navigationBarTitleDisplayMode(.inline)
-            .task { await viewModel.load() }
-            .refreshable { await viewModel.refresh() }
+            // Outside the access prompt: the edits are still there behind it.
+            .stackGuardedBack(!viewModel.uiState.pendingChanges.isEmpty, identifier: "remoteConfig.back") {
+                if viewModel.requestLeave() { dismiss() }
+            }
+            .stackConfirmationAlert(
+                presenting: viewModel.uiState.discardRequest,
+                confirmation: RemoteConfigCopy.discard,
+                isPresented: Binding(
+                    get: { viewModel.uiState.discardRequest != nil },
+                    set: { if !$0 { viewModel.uiState.discardRequest = nil } }
+                ),
+                onCancel: { viewModel.keepEditing() },
+                onConfirm: { request in
+                    Task {
+                        if await viewModel.confirmDiscard(request) { dismiss() }
+                    }
+                }
+            )
+            .task { await viewModel.loadIfNeeded() }
+            .refreshable { await refresh() }
             .sheet(item: $viewModel.uiState.selectedParameter) { item in
                 RemoteConfigParameterDetailSheet(
                     item: item,
@@ -77,7 +102,18 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
                     viewModel.uiState.showCreateParameter = false
                 }
             }
-            .toast(message: $viewModel.uiState.toastMessage)
+            // The access prompt hides the content, and its toast with it.
+            .toast(message: viewModel.uiState.googleAccessPrompt == nil ? .constant(nil) : $viewModel.uiState.toastMessage)
+    }
+
+    /// Pull to refresh. While the discard question is open the refresh stays
+    /// open too: ending it as the alert comes up leaves the system spinner
+    /// stuck above the list.
+    private func refresh() async {
+        await viewModel.refresh()
+        while viewModel.uiState.discardRequest != nil || viewModel.uiState.isLoading {
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+        }
     }
 
     // MARK: - Content
@@ -111,26 +147,55 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
             buildConditionsRow()
             buildParametersSection()
             buildVersionSection()
-            buildPublishSection()
+        }
+        .safeAreaInset(edge: .top, spacing: 0) { buildUnpublishedNotice() }
+        .animation(.default, value: viewModel.uiState.pendingChanges.isEmpty)
+    }
+
+    // MARK: - Unpublished Changes
+
+    /// Fixed above the list: how many edits wait for Publish.
+    @ViewBuilder
+    private func buildUnpublishedNotice() -> some View {
+        let changes = viewModel.uiState.pendingChanges
+        if !changes.isEmpty {
+            StackNoteBox(
+                title: RemoteConfigCopy.unpublishedTitle(changes.count),
+                text: RemoteConfigCopy.unpublishedMessage,
+                systemImage: "pencil.circle.fill"
+            )
+            // Always on screen: the largest sizes would leave no room for the list.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .accessibilityIdentifier("remoteConfig.unpublished")
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(.bar)
+            .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
 
-    // MARK: - Publish Section
+    // MARK: - Publish Bar
 
-    /// The primary action, full width at the end of the list. `saveTemplate()`
-    /// tracks the tap itself, so this is a plain `Button`.
-    private func buildPublishSection() -> some View {
-        StackBigButtonSection(footer: String(localized: "Publishes all parameters and conditions to Firebase.")) {
+    /// Fixed at the bottom, enabled only with something to publish.
+    /// `saveTemplate()` tracks the tap itself, so this is a plain `Button`.
+    private func buildPublishBar() -> some View {
+        let isSaving = viewModel.uiState.isSaving
+        return StackActionBar(isBusy: isSaving) {
             Button {
                 Task { await viewModel.saveTemplate() }
             } label: {
-                StackBigButtonLabel(
+                StackActionButtonLabel(
                     title: String(localized: "Publish"),
-                    systemImage: "arrow.up.circle.fill",
-                    isLoading: viewModel.uiState.isSaving
+                    icon: "arrow.up.circle.fill",
+                    color: .accentColor,
+                    style: viewModel.uiState.canPublish ? .filled : .disabled
                 )
+                // While publishing, the bar's spinner takes the title's place.
+                .opacity(isSaving ? 0 : 1)
+                .background(isSaving ? StackActionButtonLabel.disabledFill : .clear, in: RoundedRectangle(cornerRadius: 12))
             }
-            .disabled(viewModel.uiState.isSaving)
+            .buttonStyle(StackActionButtonStyle())
+            .disabled(!viewModel.uiState.canPublish)
             .accessibilityIdentifier("remoteConfig.publish")
         }
     }
@@ -226,9 +291,7 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
                 .clipShape(RoundedRectangle(cornerRadius: 7))
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.name)
-                    .font(.body)
-                    .fontWeight(.medium)
+                buildParameterName(item)
 
                 HStack(spacing: 4) {
                     Text(item.displayValue)
@@ -253,12 +316,36 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
                         .lineLimit(1)
                 }
             }
+            .layoutPriority(1)
 
             Spacer()
 
             Image(systemName: "chevron.right")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
+        }
+    }
+
+    /// The name, with "Edited" beside it, or below when both don't fit.
+    @ViewBuilder
+    private func buildParameterName(_ item: RemoteConfigParameterItem) -> some View {
+        let name = Text(item.name)
+            .font(.body)
+            .fontWeight(.medium)
+        if viewModel.uiState.pendingChanges.editedParameters.contains(item.name) {
+            let badge = StackCapsuleBadge(title: RemoteConfigCopy.edited, color: .orange)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    name.lineLimit(1)
+                    badge
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    name
+                    badge
+                }
+            }
+        } else {
+            name
         }
     }
 
@@ -315,6 +402,7 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
                 Image(systemName: "plus")
             }
             .accessibilityLabel(String(localized: "New Parameter"))
+            .disabled(!viewModel.uiState.canEdit)
         }
     }
 }

@@ -83,10 +83,13 @@ extension View {
     /// the tapped button's action runs, so the action can no longer read the
     /// pending item from the owner's state (it is already `nil`). The item
     /// SwiftUI hands to the actions is the one captured at presentation.
+    ///
+    /// `onCancel` runs only for the cancel button (to track it, say).
     func stackConfirmationAlert<Item>(
         presenting item: Item?,
         confirmation: @escaping (Item) -> StackConfirmation,
         isPresented: Binding<Bool>,
+        onCancel: @escaping () -> Void = {},
         onConfirm: @escaping (Item) -> Void
     ) -> some View {
         alert(
@@ -104,6 +107,7 @@ extension View {
             .accessibilityIdentifier(confirmation.confirmIdentifier ?? "stackConfirmation.confirm")
             Button(confirmation.cancelTitle, role: .cancel) {
                 isPresented.wrappedValue = false
+                onCancel()
             }
         } message: { item in
             Text(confirmation(item).message)

@@ -7,8 +7,21 @@ import StackProtocols
 @MainActor
 protocol RemoteConfigViewModelProtocol: ObservableObject {
     var uiState: RemoteConfigUiState { get set }
+    /// Loads the first time the screen appears (or after a failure). Coming
+    /// back from a pushed screen reloads nothing.
+    func loadIfNeeded() async
+    /// Reads the template, keeping the unpublished edits on top of it.
     func load() async
+    /// Pull-to-refresh: with unpublished changes it only asks first
+    /// (`uiState.discardRequest`).
     func refresh() async
+    /// `true` when the screen can close at once; otherwise asks first.
+    func requestLeave() -> Bool
+    /// "Discard": drops the unpublished changes, then does what was asked.
+    /// `true` when the screen must close.
+    func confirmDiscard(_ request: RemoteConfigDiscardRequest) async -> Bool
+    /// "Keep Editing": everything stays as it was.
+    func keepEditing()
     func saveTemplate() async
     func addParameter(_ name: String, parameter: RemoteConfigParameter)
     /// Replaces the parameter named `name`, renaming it to `newName` in its
@@ -48,6 +61,9 @@ struct RemoteConfigParameterItem: Identifiable, Hashable {
     var parameter: RemoteConfigParameter
     /// The parameter group that owns it; `nil` for a top-level parameter.
     var group: String? = nil
+    /// Its name in the published template; `nil` for a new parameter. Another
+    /// `name` means it was renamed.
+    var publishedName: String? = nil
 
     var displayValue: String {
         if let managed = parameter.defaultValue.flatMap(FirebaseGrowthMapper.managedValue) {
@@ -69,6 +85,20 @@ struct RemoteConfigParameterItem: Identifiable, Hashable {
     }
 }
 
+// MARK: - Discard request
+
+/// What the user asked for that would drop the unpublished changes.
+struct RemoteConfigDiscardRequest: Equatable {
+    enum Action: Equatable {
+        case refresh
+        case leave
+    }
+
+    let action: Action
+    /// How many changes would be lost.
+    let changeCount: Int
+}
+
 // MARK: - UiState
 
 struct RemoteConfigUiState {
@@ -88,6 +118,17 @@ struct RemoteConfigUiState {
     /// Set instead of loading for a Google sign-in account that hasn't granted
     /// Remote Config's scope, or whose sign-in expired (`GoogleAccessRecovery`).
     var googleAccessPrompt: GoogleAccessPrompt?
+    /// A template was read: there is something to edit and publish on top of.
+    var hasLoaded = false
+    /// What differs from the template last read or published.
+    var pendingChanges = RemoteConfigPendingChanges()
+    /// Set while the "Discard changes?" question is on screen.
+    var discardRequest: RemoteConfigDiscardRequest?
+
+    /// Edits need a template to go on.
+    var canEdit: Bool { hasLoaded && error == nil }
+
+    var canPublish: Bool { canEdit && !pendingChanges.isEmpty && !isSaving && !isLoading }
 
     var filteredParameters: [RemoteConfigParameterItem] {
         let query = searchQuery.trimmingCharacters(in: .whitespaces).lowercased()
@@ -106,6 +147,39 @@ enum RemoteConfigCopy {
         String(localized: "A parameter with this name already exists.",
                comment: "Remote Config: the new name of a parameter is used by another parameter of the project.")
     }
+
+    static func unpublishedTitle(_ count: Int) -> String {
+        String(localized: "\(count) unpublished changes",
+               comment: "Remote Config: title of the notice at the top of the screen while there are edits not published yet.")
+    }
+
+    static var unpublishedMessage: String {
+        String(localized: "They only reach users once published.",
+               comment: "Remote Config: text of the notice about the edits not published yet.")
+    }
+
+    static var edited: String {
+        String(localized: "Edited", comment: "Remote Config: badge of a parameter whose changes aren't published yet.")
+    }
+
+    static var publishConflict: String {
+        String(localized: "Remote Config changed meanwhile. Your edits are kept until you refresh.",
+               comment: "Remote Config: toast when publishing is refused because someone else published first (412/409). Refreshing gets the latest version and discards the edits.")
+    }
+
+    static func discard(_ request: RemoteConfigDiscardRequest) -> StackConfirmation {
+        StackConfirmation(
+            title: String(localized: "Discard \(request.changeCount) changes?",
+                          comment: "Remote Config: title of the alert before a refresh or leaving the screen drops the edits not published yet."),
+            message: String(localized: "What wasn't published will be lost. This can't be undone.",
+                            comment: "Remote Config: message of the alert before dropping the edits not published yet."),
+            confirmTitle: String(localized: "projectPicker.discard", defaultValue: "Discard",
+                                 comment: "Projects: alert button that leaves the Link Items picker without applying the selection changes."),
+            isDestructive: true,
+            cancelTitle: String(localized: "Keep Editing", comment: "Projects: alert button that stays in the Link Items picker with the selection changes."),
+            confirmIdentifier: "remoteConfig.discard"
+        )
+    }
 }
 
 // MARK: - Implementation
@@ -123,8 +197,15 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
     /// (that would drop the unpublished edits), the user publishes again.
     private var isPromptFromPublish = false
 
-    // Internal template (the full template we work with)
-    private var currentTemplate: RemoteConfigTemplate = RemoteConfigTemplate()
+    /// The template last read or published, as the screen edits it.
+    private var published = RemoteConfigDraft()
+    /// Its parameter groups, all sent back on publish.
+    private var publishedGroups: [GrowthParameterGroup] = []
+
+    /// What the screen shows: `published` with the user's edits.
+    private var draft: RemoteConfigDraft {
+        RemoteConfigDraft(parameters: uiState.parameters, conditions: uiState.conditions)
+    }
 
     init(
         project: FirebaseProjectModel,
@@ -144,12 +225,23 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
 
     // MARK: - Load
 
+    func loadIfNeeded() async {
+        guard !uiState.hasLoaded || uiState.error != nil else { return }
+        await performLoad()
+    }
+
     func load() async {
         await performLoad()
     }
 
     /// Pull-to-refresh: same load, tracked as a `refresh` action with its outcome.
     func refresh() async {
+        // A publish is already bringing the latest template.
+        guard !uiState.isSaving else { return }
+        guard uiState.pendingChanges.isEmpty else {
+            ask(before: .refresh)
+            return
+        }
         await performLoad()
         let failed = uiState.error != nil || uiState.googleAccessPrompt != nil
         analytics.track(.action(.refresh, on: .remoteConfig, result: failed ? .failure : .success))
@@ -165,6 +257,61 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
         } else {
             await performLoad()
         }
+    }
+
+    // MARK: - Discard
+
+    func requestLeave() -> Bool {
+        guard !uiState.pendingChanges.isEmpty else { return true }
+        ask(before: .leave)
+        return false
+    }
+
+    private func ask(before action: RemoteConfigDiscardRequest.Action) {
+        uiState.discardRequest = RemoteConfigDiscardRequest(action: action, changeCount: uiState.pendingChanges.count)
+    }
+
+    func confirmDiscard(_ request: RemoteConfigDiscardRequest) async -> Bool {
+        analytics.track(.buttonTap(.discard, on: .remoteConfig))
+        uiState.discardRequest = nil
+        apply(published)
+        switch request.action {
+        case .leave:
+            return true
+        case .refresh:
+            await refresh()
+            return false
+        }
+    }
+
+    func keepEditing() {
+        analytics.track(.buttonTap(.keepEditing, on: .remoteConfig))
+        uiState.discardRequest = nil
+    }
+
+    // MARK: - Draft
+
+    /// Shows `draft` and recomputes what is left to publish.
+    private func apply(_ draft: RemoteConfigDraft) {
+        uiState.parameters = draft.parameters
+        uiState.conditions = draft.conditions
+        updatePendingChanges()
+    }
+
+    /// Call after every edit of the parameters or the conditions.
+    private func updatePendingChanges() {
+        uiState.pendingChanges = draft.pendingChanges(since: published)
+    }
+
+    /// `template` is now the published one: what `draft` changed since `base`
+    /// stays on top of it, unpublished.
+    private func adopt(_ template: RemoteConfigTemplate, etag: String, draft: RemoteConfigDraft, base: RemoteConfigDraft) {
+        published = RemoteConfigDraft(template: template)
+        publishedGroups = RemoteConfigTemplateService.groups(of: template)
+        uiState.etag = etag
+        uiState.version = template.version
+        uiState.hasLoaded = true
+        apply(draft.rebased(from: base, onto: published))
     }
 
     private func performLoad() async {
@@ -189,11 +336,7 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
         do {
             let (template, etag) = try await RemoteConfigTemplateService.fetch(provider: provider, projectId: uiState.project.projectId)
 
-            currentTemplate = template
-            uiState.etag = etag
-            uiState.version = template.version
-            uiState.conditions = template.conditions ?? []
-            uiState.parameters = buildParameterItems(from: template)
+            adopt(template, etag: etag, draft: draft, base: published)
 
             Log.print.info("[RemoteConfig] Loaded \(self.uiState.parameters.count) parameters, \(self.uiState.conditions.count) conditions for project \(self.uiState.project.projectId)")
         } catch {
@@ -214,6 +357,7 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
     // MARK: - Save
 
     func saveTemplate() async {
+        guard !uiState.isSaving else { return }
         analytics.track(.buttonTap(.publish, on: .remoteConfig))
         // Only the shape of the template (counts) — never parameter keys or values.
         let parameters: [String: AnalyticsValue] = [
@@ -222,33 +366,33 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
         ]
         guard let provider = createProvider() else {
             analytics.track(.action(.publishRemoteConfig, on: .remoteConfig, result: .failure, parameters: parameters))
+            uiState.toastMessage = ToastMessage(String(localized: "No credentials found for this account."), icon: "exclamationmark.triangle.fill")
             return
         }
+        // Without a template read first, publishing would replace the whole one.
+        guard uiState.canPublish else { return }
         uiState.isSaving = true
 
-        // Rebuild template from current state
-        let updatedTemplate = buildTemplate()
+        let sent = draft
 
         do {
             let (saved, etag) = try await RemoteConfigTemplateService.publish(
-                updatedTemplate,
+                sent.template(groups: publishedGroups),
                 etag: uiState.etag,
                 provider: provider,
                 projectId: uiState.project.projectId
             )
 
-            currentTemplate = saved
-            uiState.etag = etag
-            uiState.version = saved.version
-            uiState.conditions = saved.conditions ?? []
-            uiState.parameters = buildParameterItems(from: saved)
+            // An edit made while it was being published stays pending.
+            adopt(saved, etag: etag, draft: draft, base: sent)
 
             uiState.toastMessage = ToastMessage(String(localized: "Config published"), icon: "checkmark.circle.fill")
             Log.print.info("[RemoteConfig] Template saved for \(self.uiState.project.projectId)")
             analytics.track(.action(.publishRemoteConfig, on: .remoteConfig, result: .success, parameters: parameters))
         } catch {
             analytics.track(.action(.publishRemoteConfig, on: .remoteConfig, result: .failure, parameters: parameters))
-            uiState.toastMessage = ToastMessage(String(localized: "Failed to publish"), icon: "exclamationmark.triangle.fill")
+            let message = RemoteConfigTemplateService.isConflict(error) ? RemoteConfigCopy.publishConflict : String(localized: "Failed to publish")
+            uiState.toastMessage = ToastMessage(message, icon: "exclamationmark.triangle.fill")
             if let prompt = googleAccess.prompt(for: error, feature: .remoteConfig) {
                 isPromptFromPublish = true
                 uiState.googleAccessPrompt = prompt
@@ -265,6 +409,7 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
         let item = RemoteConfigParameterItem(id: name, name: name, parameter: parameter)
         uiState.parameters.append(item)
         uiState.parameters.sort { $0.name < $1.name }
+        updatePendingChanges()
     }
 
     @discardableResult
@@ -274,9 +419,11 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
             uiState.toastMessage = ToastMessage(RemoteConfigCopy.parameterNameTaken, icon: "exclamationmark.triangle.fill")
             return false
         }
-        let group = uiState.parameters[idx].group
-        uiState.parameters[idx] = RemoteConfigParameterItem(id: newName, name: newName, parameter: parameter, group: group)
+        let previous = uiState.parameters[idx]
+        uiState.parameters[idx] = RemoteConfigParameterItem(id: newName, name: newName, parameter: parameter,
+                                                            group: previous.group, publishedName: previous.publishedName)
         uiState.parameters.sort { $0.name < $1.name }
+        updatePendingChanges()
         return true
     }
 
@@ -285,6 +432,7 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
         if uiState.selectedParameter?.name == name {
             uiState.selectedParameter = nil
         }
+        updatePendingChanges()
     }
 
     // MARK: - Conditions
@@ -292,6 +440,7 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
     func addCondition(_ condition: RemoteConfigCondition) {
         guard !uiState.conditions.contains(where: { $0.name == condition.name }) else { return }
         uiState.conditions.append(condition)
+        updatePendingChanges()
     }
 
     func createCondition(_ condition: RemoteConfigCondition) async -> Bool {
@@ -347,27 +496,24 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
         do {
             let projectId = uiState.project.projectId
             let (saved, etag): (RemoteConfigTemplate, String)
-            if let originalName {
+            // A copy not published yet ("Duplicate") has nothing to replace
+            // there: it is published as a new condition.
+            if let originalName, published.conditions.contains(where: { $0.name == originalName }) {
                 (saved, etag) = try await RemoteConfigTemplateService.replaceCondition(
                     named: originalName, with: condition, provider: provider, projectId: projectId
                 )
             } else {
                 (saved, etag) = try await RemoteConfigTemplateService.appendCondition(condition, provider: provider, projectId: projectId)
             }
-            // The parameters keep the user's unpublished edits: only the
-            // template's revision and conditions follow the published one,
-            // plus a rename of the edited condition.
-            currentTemplate = saved
-            uiState.etag = etag
-            uiState.version = saved.version
-            uiState.conditions = saved.conditions ?? []
-            if let originalName, originalName != condition.name {
-                uiState.parameters = uiState.parameters.map { item in
-                    var item = item
-                    item.parameter = RemoteConfigTemplateService.renamingCondition(originalName, to: condition.name, in: item.parameter)
-                    return item
-                }
+            // Only this condition was published: every other edit stays
+            // pending, on top of the template it was published in.
+            var base = published
+            var edited = draft
+            if let originalName {
+                base.replaceCondition(named: originalName, with: condition)
+                edited.replaceCondition(named: originalName, with: condition)
             }
+            adopt(saved, etag: etag, draft: edited, base: base)
             uiState.toastMessage = ToastMessage(
                 originalName == nil ? String(localized: "Condition created") : String(localized: "Condition saved"),
                 icon: "checkmark.circle.fill"
@@ -403,43 +549,39 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
     func updateCondition(at index: Int, with condition: RemoteConfigCondition) {
         guard index < uiState.conditions.count else { return }
         uiState.conditions[index] = condition
+        updatePendingChanges()
     }
 
     func deleteCondition(at index: Int) {
         guard index < uiState.conditions.count else { return }
         uiState.conditions.remove(at: index)
+        updatePendingChanges()
     }
 
     func moveCondition(from source: IndexSet, to destination: Int) {
         uiState.conditions.move(fromOffsets: source, toOffset: destination)
+        updatePendingChanges()
     }
 
     func duplicateCondition(_ condition: RemoteConfigCondition) {
-        var copy = condition
-        copy = RemoteConfigCondition(
-            name: condition.name + "_copy",
+        // Names are unique: "_copy", then "_copy2", …
+        var name = condition.name + "_copy"
+        var suffix = 2
+        while uiState.conditions.contains(where: { $0.name == name }) {
+            name = condition.name + "_copy\(suffix)"
+            suffix += 1
+        }
+        let copy = RemoteConfigCondition(
+            name: name,
             expression: condition.expression,
             tagColor: condition.tagColor,
             description: condition.description
         )
         uiState.conditions.append(copy)
+        updatePendingChanges()
     }
 
     // MARK: - Private Helpers
-
-    private func buildParameterItems(from template: RemoteConfigTemplate) -> [RemoteConfigParameterItem] {
-        RemoteConfigTemplateService.entries(of: template).map {
-            RemoteConfigParameterItem(id: $0.name, name: $0.name, parameter: $0.parameter, group: $0.group)
-        }
-    }
-
-    private func buildTemplate() -> RemoteConfigTemplate {
-        RemoteConfigTemplateService.template(
-            entries: uiState.parameters.map { .init(name: $0.name, parameter: $0.parameter, group: $0.group) },
-            conditions: uiState.conditions,
-            groups: RemoteConfigTemplateService.groups(of: currentTemplate)
-        )
-    }
 
     private func createProvider() -> APIProviderFirebase? {
         guard let credentials: FirebaseCredentials = keychain.object(forKey: "credentials.\(uiState.account.id)") else { return nil }

@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// A short note in a tinted rounded box, outside a Form row: `{icon} {text}`.
+/// A short note in a tinted rounded box, outside a Form row: `{icon} {text}`,
+/// with an optional bold title above the text.
 /// For why a button is off or what it will do (the merge sheet's blocked
 /// reason above Merge). The text stays `.primary` on a light wash of
 /// `tint`, readable in light and dark.
 struct StackNoteBox: View {
 
+    var title: String? = nil
     let text: String
     var systemImage: String = "exclamationmark.circle.fill"
     var tint: Color = .orange
@@ -15,10 +17,17 @@ struct StackNoteBox: View {
             Image(systemName: systemImage)
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
-            Text(text)
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                if let title {
+                    Text(title)
+                        .fontWeight(.semibold)
+                }
+                Text(text)
+                    .font(title == nil ? .subheadline : .footnote)
+            }
+            .foregroundStyle(.primary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(.subheadline)
         .padding(.horizontal, 12)
@@ -31,6 +40,7 @@ struct StackNoteBox: View {
 #Preview {
     VStack(spacing: 12) {
         StackNoteBox(text: "Merging opens up once the required checks pass.")
+        StackNoteBox(title: "2 unpublished changes", text: "They only reach users once published.", systemImage: "pencil.circle.fill")
         StackNoteBox(text: "This token only reads.", systemImage: "lock.fill", tint: .blue)
     }
     .padding()
