@@ -1,0 +1,16 @@
+{
+  "Simulator Target Bundle": "zeroSixteen.stackconnect",
+  "aps": {
+    "alert": {
+      "title": "Mosaic Notes",
+      "body": "Uma build terminou de ser processada"
+    },
+    "sound": "default",
+    "thread-id": "asc-hook-mosaic",
+    "category": "ASC_ALERT"
+  },
+  "sc": {
+    "v": 1,
+    "fake": true
+  }
+}

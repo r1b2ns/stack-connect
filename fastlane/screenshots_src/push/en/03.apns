@@ -1,0 +1,17 @@
+{
+  "Simulator Target Bundle": "zeroSixteen.stackconnect",
+  "aps": {
+    "alert": {
+      "title": "Deployed to production",
+      "body": "v4.3.0 by northwind-dana",
+      "subtitle": "northwind/mobile/trailhead-api"
+    },
+    "sound": "default",
+    "thread-id": "gitlab-trailhead-api",
+    "category": "CODE_HOST_ALERT"
+  },
+  "sc": {
+    "v": 1,
+    "fake": true
+  }
+}

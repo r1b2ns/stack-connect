@@ -1,0 +1,17 @@
+{
+  "Simulator Target Bundle": "zeroSixteen.stackconnect",
+  "aps": {
+    "alert": {
+      "title": "Verificação falhou em #214",
+      "body": "PR Build falhou em feature/offline-sync",
+      "subtitle": "northwind/Mobile/amperia-ios"
+    },
+    "sound": "default",
+    "thread-id": "azure-amperia-ios",
+    "category": "CODE_HOST_ALERT"
+  },
+  "sc": {
+    "v": 1,
+    "fake": true
+  }
+}

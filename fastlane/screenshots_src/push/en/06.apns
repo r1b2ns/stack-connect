@@ -1,0 +1,16 @@
+{
+  "Simulator Target Bundle": "zeroSixteen.stackconnect",
+  "aps": {
+    "alert": {
+      "title": "Ledger Pocket",
+      "body": "Version 2.7.0 is now Pending Developer Release"
+    },
+    "sound": "default",
+    "thread-id": "asc-hook-ledger",
+    "category": "ASC_ALERT"
+  },
+  "sc": {
+    "v": 1,
+    "fake": true
+  }
+}

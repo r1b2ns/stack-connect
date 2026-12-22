@@ -160,6 +160,18 @@ const FRAMES = [
     crop: null, ring: null,
     en: { eyebrow: 'App Store', h: 'Reply to reviews in seconds', s: 'Read what users say and answer right from your iPhone.' },
     pt: { eyebrow: 'App Store', h: 'Responda avaliações em segundos', s: 'Leia o que os usuários dizem e responda direto do iPhone.' } },
+  // 3.0.0: Lock Screen with Live Activities + push alerts (fake payloads in push/, captured on a simulator).
+  // Position in the store order is still to be decided; it renders as the last frame for now.
+  { img: '11-lockscreen-push', store: 'apple', stage: '9', stageLabel: { en: 'Live Activity', pt: 'Atividade ao Vivo' },
+    crop: null, ring: null,
+    en: { eyebrow: 'Push alerts', h: 'Know the moment it happens', s: 'Pipelines, App Review and new sales, live on your Lock Screen.' },
+    pt: { eyebrow: 'Alertas push', h: 'Saiba na hora em que acontece', s: 'Pipelines, revisão da Apple e novas vendas, ao vivo na Tela Bloqueada.' } },
+  // 3.0.0: a project (App Store app + repositories, no Firebase/Play) and, in the card, Now's
+  // Project Spotlight widget for it (cropImg: the card comes from a second capture).
+  { img: '12-projects', cropImg: '12-project-spotlight', store: 'apple', stage: '10', stageLabel: { en: 'Project Spotlight · Trailhead', pt: 'Projeto em foco · Trailhead' },
+    crop: { x: 30, y: 1962, w: 1260, h: 592 }, cardTop: 1900, ring: null,
+    en: { eyebrow: 'Projects', h: 'Every product, in one place', s: 'Its app, repositories and pipelines together, from any account.' },
+    pt: { eyebrow: 'Projetos', h: 'Cada produto num só lugar', s: 'O app, os repositórios e os pipelines juntos, de qualquer conta.' } },
 ];
 
 const VARIANTS = [
@@ -236,7 +248,8 @@ function buildFrame(variantId, i, lang, device = 'iphone') {
     const card = el('div', 'callout');
     const crop = el('div', 'crop');
     crop.style.height = `${cr.h * scale}px`;
-    crop.style.backgroundImage = `url(${SHOT(f.img)})`;
+    // cropImg: the card shows a region of another capture (e.g. a widget seen elsewhere)
+    crop.style.backgroundImage = `url(${SHOT(f.cropImg || f.img)})`;
     crop.style.backgroundSize = `${D.srcW * scale}px auto`;
     crop.style.backgroundPosition = `${-cr.x * scale}px ${-cr.y * scale}px`;
     card.append(crop, el('div', 'label', `<i></i><span>${f.stageLabel[lang]}</span>`));
@@ -246,7 +259,8 @@ function buildFrame(variantId, i, lang, device = 'iphone') {
     const phoneTop = P.top + P.pad, phoneScale = (P.width - 2 * P.pad) / D.srcW;
     const regionTop = phoneTop + cr.y * phoneScale;
     const cardH = cr.h * scale + 100;
-    card.style.top = `${Math.max(C.minTop, Math.min(D.h - cardH - C.bottomGap, regionTop - 40))}px`;
+    // cardTop (iPhone only): a fixed top, for a card that does not match a region of the phone
+    card.style.top = `${(device !== 'ipad' && f.cardTop) || Math.max(C.minTop, Math.min(D.h - cardH - C.bottomGap, regionTop - 40))}px`;
     fr.append(card);
   }
   if (variantId === 'C') {

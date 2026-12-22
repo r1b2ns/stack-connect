@@ -1,0 +1,17 @@
+{
+  "Simulator Target Bundle": "zeroSixteen.stackconnect",
+  "aps": {
+    "alert": {
+      "title": "CI failed on main",
+      "body": "Tests #812 failed",
+      "subtitle": "northwind-labs/trailhead-ios"
+    },
+    "sound": "default",
+    "thread-id": "github-trailhead-ios",
+    "category": "CODE_HOST_ALERT"
+  },
+  "sc": {
+    "v": 1,
+    "fake": true
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "Simulator Target Bundle": "zeroSixteen.stackconnect",
+  "aps": {
+    "alert": {
+      "title": "Trailhead",
+      "body": "Nova assinatura: trailhead.pro.yearly · R$ 49,90"
+    },
+    "sound": "default",
+    "thread-id": "revenue|asc-hook-trailhead",
+    "category": "ASC_REVENUE"
+  },
+  "sc": {
+    "v": 1,
+    "fake": true
+  }
+}
