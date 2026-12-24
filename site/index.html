@@ -68,8 +68,8 @@
             "acceptedAnswer": { "@type": "Answer", "text": "Yes. StackConnect lets you edit version metadata, run a pre-submission checklist, submit for App Review, and cancel, release or resubmit a version from your iPhone or iPad." } },
           { "@type": "Question", "name": "Is StackConnect free?",
             "acceptedAnswer": { "@type": "Answer", "text": "Yes. StackConnect is free on the App Store and open source under the MIT license." } },
-          { "@type": "Question", "name": "Does StackConnect send my data to its own server?",
-            "acceptedAnswer": { "@type": "Answer", "text": "No. The app talks directly to the official APIs of Apple, Google, GitHub, GitLab and Azure DevOps. Credentials stay in the iOS Keychain, and Network Audit shows every request the app makes." } },
+          { "@type": "Question", "name": "Does StackConnect have its own server?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Only for push alerts, which are optional. That service identifies you by a random number and never receives your name, email address, Apple ID, keys, tokens or passwords. If you ask to be alerted only about your own pipeline runs, it also keeps your user name on that code host. Everything else goes directly from the app to the official APIs of Apple, Google, GitHub, GitLab and Azure DevOps, and your credentials stay in the iOS Keychain." } },
           { "@type": "Question", "name": "Does StackConnect work with Firebase?",
             "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can browse Firebase projects and apps, edit Remote Config parameters and conditions, and send Cloud Messaging notifications." } },
           { "@type": "Question", "name": "Does StackConnect work with GitHub, GitLab and Azure DevOps?",
@@ -174,7 +174,7 @@
     <section>
       <h2>Built to be verified</h2>
       <div class="grid">
-        <div class="card"><h3>No server in between</h3><p>The app talks directly to the official APIs of Apple, Google, GitHub, GitLab and Azure DevOps. There is no StackConnect backend.</p></div>
+        <div class="card"><h3>Your credentials never reach us</h3><p>The app talks directly to the official APIs of Apple, Google, GitHub, GitLab and Azure DevOps. Our only service delivers the optional push alerts, and it receives no credentials, name or email address.</p></div>
         <div class="card"><h3>Network Audit</h3><p>Settings › Privacy › Network Audit lists every request the app sends and receives, with secrets masked. Export the log and check it yourself.</p></div>
         <div class="card"><h3>Open source, MIT</h3><p>Read the code, build it yourself or send a fix on <a href="https://github.com/r1b2ns/stack-connect">GitHub</a>. Credentials stay in the iOS Keychain.</p></div>
       </div>
@@ -185,7 +185,7 @@
       <div class="grid">
         <div class="card"><h3>Can I submit an app for App Review from my iPhone?</h3><p>Yes. Edit version metadata, run a pre-submission checklist, submit for App Review, and cancel, release or resubmit a version from your iPhone or iPad.</p></div>
         <div class="card"><h3>Is StackConnect free?</h3><p>Yes. It is free on the App Store and open source under the MIT license.</p></div>
-        <div class="card"><h3>Does it send my data to its own server?</h3><p>No. The app talks directly to the official APIs of Apple, Google, GitHub, GitLab and Azure DevOps. Credentials stay in the iOS Keychain, and Network Audit shows every request the app makes.</p></div>
+        <div class="card"><h3>Does it have its own server?</h3><p>Only for push alerts, which are optional. That service identifies you by a random number and never receives your name, email address, Apple ID, keys, tokens or passwords. If you ask to be alerted only about your own pipeline runs, it also keeps your user name on that code host. Everything else goes directly from the app to the official APIs of Apple, Google, GitHub, GitLab and Azure DevOps, and your credentials stay in the iOS Keychain. The <a href="https://stackconnect.016.one/privacy/">privacy policy</a> lists all of it.</p></div>
         <div class="card"><h3>Does it work with Firebase?</h3><p>Yes. Browse Firebase projects and apps, edit Remote Config parameters and conditions, and send Cloud Messaging notifications.</p></div>
         <div class="card"><h3>Does it work with GitHub, GitLab and Azure DevOps?</h3><p>Yes. Browse repositories, branches and commits, review and merge pull requests, and follow, restart or cancel CI/CD pipelines.</p></div>
         <div class="card"><h3>Can it generate 2FA codes?</h3><p>Yes. The built-in authenticator generates two-factor codes for any account, and imports from Google Authenticator and Bitwarden.</p></div>

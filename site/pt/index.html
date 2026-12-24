@@ -58,8 +58,8 @@
             "acceptedAnswer": { "@type": "Answer", "text": "Sim. No StackConnect você edita os metadados da versão, roda um checklist antes do envio, envia para a App Review e cancela, libera ou reenvia uma versão pelo iPhone ou iPad." } },
           { "@type": "Question", "name": "O StackConnect é gratuito?",
             "acceptedAnswer": { "@type": "Answer", "text": "Sim. O StackConnect é gratuito na App Store e open source sob a licença MIT." } },
-          { "@type": "Question", "name": "O StackConnect envia meus dados para um servidor próprio?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Não. O app conversa direto com as APIs oficiais da Apple, do Google, do GitHub, do GitLab e do Azure DevOps. As credenciais ficam no Keychain do iOS, e a Auditoria de rede mostra cada requisição que o app faz." } },
+          { "@type": "Question", "name": "O StackConnect tem um servidor próprio?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Só para os alertas push, que são opcionais. Esse serviço identifica você por um número aleatório e nunca recebe seu nome, e-mail, Apple ID, chaves, tokens ou senhas. Se você pedir alertas só das suas próprias execuções de pipeline, ele também guarda o seu nome de usuário naquele serviço de código. Todo o resto vai direto do app para as APIs oficiais da Apple, do Google, do GitHub, do GitLab e do Azure DevOps, e as suas credenciais ficam no Keychain do iOS." } },
           { "@type": "Question", "name": "O StackConnect funciona com o Firebase?",
             "acceptedAnswer": { "@type": "Answer", "text": "Sim. Você navega pelos projetos e apps do Firebase, edita parâmetros e condições do Remote Config e envia notificações pelo Cloud Messaging." } },
           { "@type": "Question", "name": "O StackConnect funciona com GitHub, GitLab e Azure DevOps?",
@@ -163,7 +163,7 @@
     <section>
       <h2>Feito para ser verificado</h2>
       <div class="grid">
-        <div class="card"><h3>Nenhum servidor no meio</h3><p>O app conversa direto com as APIs oficiais da Apple, do Google, do GitHub, do GitLab e do Azure DevOps. Não existe backend do StackConnect.</p></div>
+        <div class="card"><h3>Suas credenciais nunca chegam até nós</h3><p>O app conversa direto com as APIs oficiais da Apple, do Google, do GitHub, do GitLab e do Azure DevOps. Nosso único serviço entrega os alertas push, que são opcionais, e não recebe credenciais, nome nem e-mail.</p></div>
         <div class="card"><h3>Auditoria de rede</h3><p>A Auditoria de rede nos Ajustes lista cada requisição que o app envia e recebe, com os segredos mascarados. Exporte o log e confira você mesmo.</p></div>
         <div class="card"><h3>Open source, MIT</h3><p>Leia o código, compile você mesmo ou envie uma correção no <a href="https://github.com/r1b2ns/stack-connect">GitHub</a>. As credenciais ficam no Keychain do iOS.</p></div>
       </div>
@@ -174,7 +174,7 @@
       <div class="grid">
         <div class="card"><h3>Dá para enviar um app para a App Review pelo iPhone?</h3><p>Sim. Edite os metadados da versão, rode um checklist antes do envio, envie para a App Review e cancele, libere ou reenvie uma versão pelo iPhone ou iPad.</p></div>
         <div class="card"><h3>O StackConnect é gratuito?</h3><p>Sim. É gratuito na App Store e open source sob a licença MIT.</p></div>
-        <div class="card"><h3>Ele envia meus dados para um servidor próprio?</h3><p>Não. O app conversa direto com as APIs oficiais da Apple, do Google, do GitHub, do GitLab e do Azure DevOps. As credenciais ficam no Keychain do iOS, e a Auditoria de rede mostra cada requisição.</p></div>
+        <div class="card"><h3>Ele tem um servidor próprio?</h3><p>Só para os alertas push, que são opcionais. Esse serviço identifica você por um número aleatório e nunca recebe seu nome, e-mail, Apple ID, chaves, tokens ou senhas. Se você pedir alertas só das suas próprias execuções de pipeline, ele também guarda o seu nome de usuário naquele serviço de código. Todo o resto vai direto do app para as APIs oficiais da Apple, do Google, do GitHub, do GitLab e do Azure DevOps, e as suas credenciais ficam no Keychain do iOS. A <a href="https://stackconnect.016.one/privacy/">política de privacidade</a> lista tudo.</p></div>
         <div class="card"><h3>Funciona com o Firebase?</h3><p>Sim. Navegue pelos projetos e apps do Firebase, edite parâmetros e condições do Remote Config e envie notificações pelo Cloud Messaging.</p></div>
         <div class="card"><h3>Funciona com GitHub, GitLab e Azure DevOps?</h3><p>Sim. Navegue por repositórios, branches e commits, revise e faça merge de pull requests e acompanhe, reinicie ou cancele pipelines de CI/CD.</p></div>
         <div class="card"><h3>Ele gera códigos 2FA?</h3><p>Sim. O autenticador embutido gera códigos de dois fatores para qualquer conta e importa do Google Authenticator e do Bitwarden.</p></div>
