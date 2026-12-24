@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>StackConnect: App Store Connect app for iPhone and iPad</title>
-  <meta name="description" content="Free, open-source App Store Connect app for iPhone and iPad. Submit releases, reply to reviews, manage TestFlight, review pull requests and follow CI/CD pipelines on GitHub, GitLab and Azure DevOps, and generate 2FA codes.">
+  <meta name="description" content="Free, open-source App Store Connect app for iPhone and iPad. Submit releases, reply to reviews, manage TestFlight, review pull requests and follow CI/CD pipelines on GitHub, GitLab and Azure DevOps, and generate 2FA codes. Android version coming soon.">
   <link rel="canonical" href="https://stackconnect.016.one/">
   <link rel="alternate" hreflang="en" href="https://stackconnect.016.one/">
   <link rel="alternate" hreflang="pt-BR" href="https://stackconnect.016.one/pt/">
@@ -55,6 +55,13 @@
         "targetProduct": { "@id": "https://stackconnect.016.one/#app" }
       },
       {
+        "@type": "SoftwareSourceCode",
+        "name": "StackConnect for Android source code",
+        "codeRepository": "https://github.com/r1b2ns/stack-connect-android",
+        "programmingLanguage": "Kotlin",
+        "license": "https://opensource.org/licenses/MIT"
+      },
+      {
         "@type": "FAQPage",
         "mainEntity": [
           { "@type": "Question", "name": "Is there an App Store Connect app that can submit apps for review from an iPhone?",
@@ -68,7 +75,9 @@
           { "@type": "Question", "name": "Does StackConnect work with GitHub, GitLab and Azure DevOps?",
             "acceptedAnswer": { "@type": "Answer", "text": "Yes. Browse repositories, branches and commits, review and merge pull requests, and follow, restart or cancel CI/CD pipelines on GitHub, GitLab and Azure DevOps." } },
           { "@type": "Question", "name": "Can StackConnect generate two-factor authentication codes?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes. The built-in authenticator generates two-factor codes for any account. Add codes with a QR code or setup key, or import them from Google Authenticator and Bitwarden." } }
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. The built-in authenticator generates two-factor codes for any account. Add codes with a QR code or setup key, or import them from Google Authenticator and Bitwarden." } },
+          { "@type": "Question", "name": "Is there an Android version?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes, it is coming soon to Google Play. StackConnect for Android is open source under the MIT license, and its code is on GitHub." } }
         ]
       }
     ]
@@ -101,20 +110,37 @@
       <a href="https://apps.apple.com/app/apple-store/id6761390987?pt=128637380&amp;ct=website&amp;mt=8">
         <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" height="54">
       </a>
+      <a class="soon" href="https://github.com/r1b2ns/stack-connect-android" aria-label="StackConnect for Android, coming soon to Google Play: see the code on GitHub"><small>Coming soon to</small>Google Play</a>
       <div class="qr">
         <img src="assets/qr.png" alt="QR code to StackConnect on the App Store" width="96" height="96">
         <span>Scan with your<br>iPhone camera</span>
       </div>
     </div>
-    <div class="shots">
-      <img src="assets/screen-1.jpg" alt="StackConnect Home on iPhone: apps in review and awaiting release" width="506" height="1100">
-      <img src="assets/screen-2.jpg" alt="App Store Connect version status on iPhone" width="506" height="1100" loading="lazy">
-      <img src="assets/screen-3.jpg" alt="StackConnect Authenticator on iPhone: two-factor codes next to your apps" width="506" height="1100" loading="lazy">
-      <img src="assets/screen-4.jpg" alt="StackConnect Home on iPhone: running CI/CD pipelines and realtime users" width="506" height="1100" loading="lazy">
-    </div>
   </header>
 
   <main class="wrap">
+    <section class="platform" id="iphone">
+      <h2>On iPhone and iPad</h2>
+      <p>Free on the App Store, for iOS and iPadOS 17 or later.</p>
+      <div class="shots">
+        <img src="assets/screen-1.jpg" alt="StackConnect Home on iPhone: apps in review and awaiting release" width="506" height="1100">
+        <img src="assets/screen-2.jpg" alt="App Store Connect version status on iPhone" width="506" height="1100" loading="lazy">
+        <img src="assets/screen-3.jpg" alt="StackConnect Authenticator on iPhone: two-factor codes next to your apps" width="506" height="1100" loading="lazy">
+        <img src="assets/screen-4.jpg" alt="StackConnect Home on iPhone: running CI/CD pipelines and realtime users" width="506" height="1100" loading="lazy">
+      </div>
+    </section>
+
+    <section class="platform" id="android">
+      <h2>On Android</h2>
+      <p>Coming soon to Google Play, with Material 3 and the same accounts and features. The code is already open: <a href="https://github.com/r1b2ns/stack-connect-android">see StackConnect for Android on GitHub</a>.</p>
+      <div class="shots">
+        <img src="assets/shots/android/en/1.jpg" alt="StackConnect on Android: apps in review on App Store Connect" width="600" height="1304" loading="lazy">
+        <img src="assets/shots/android/en/2.jpg" alt="App Store Connect app list on Android, with the status of every version" width="600" height="1304" loading="lazy">
+        <img src="assets/shots/android/en/3.jpg" alt="StackConnect Authenticator on Android: two-factor codes next to your apps" width="600" height="1304" loading="lazy">
+        <img src="assets/shots/android/en/4.jpg" alt="StackConnect on Android: running CI/CD pipelines" width="600" height="1304" loading="lazy">
+      </div>
+    </section>
+
     <section>
       <h2>An App Store Connect app that does the work, not just the monitoring</h2>
       <div class="grid">
@@ -163,6 +189,7 @@
         <div class="card"><h3>Does it work with Firebase?</h3><p>Yes. Browse Firebase projects and apps, edit Remote Config parameters and conditions, and send Cloud Messaging notifications.</p></div>
         <div class="card"><h3>Does it work with GitHub, GitLab and Azure DevOps?</h3><p>Yes. Browse repositories, branches and commits, review and merge pull requests, and follow, restart or cancel CI/CD pipelines.</p></div>
         <div class="card"><h3>Can it generate 2FA codes?</h3><p>Yes. The built-in authenticator generates two-factor codes for any account, and imports from Google Authenticator and Bitwarden.</p></div>
+        <div class="card"><h3>Is there an Android version?</h3><p>Yes, it is coming soon to Google Play. It is open source under the MIT license, and <a href="https://github.com/r1b2ns/stack-connect-android">its code is on GitHub</a>.</p></div>
       </div>
     </section>
   </main>
@@ -170,10 +197,11 @@
   <footer class="wrap">
     <nav>
       <a href="https://github.com/r1b2ns/stack-connect">GitHub</a>
+      <a href="https://github.com/r1b2ns/stack-connect-android">GitHub (Android)</a>
       <a href="https://stackconnect.016.one/privacy/">Privacy policy</a>
       <a href="https://github.com/r1b2ns/stack-connect/issues">Support</a>
     </nav>
-    StackConnect is an independent project and is not affiliated with, endorsed by or sponsored by Apple Inc., Google LLC, GitHub, Inc., GitLab Inc. or Microsoft Corporation. App Store Connect and TestFlight are trademarks of Apple Inc. Firebase is a trademark of Google LLC. GitHub is a trademark of GitHub, Inc., GitLab is a trademark of GitLab Inc., and Azure DevOps is a trademark of Microsoft Corporation.
+    StackConnect is an independent project and is not affiliated with, endorsed by or sponsored by Apple Inc., Google LLC, GitHub, Inc., GitLab Inc. or Microsoft Corporation. App Store Connect and TestFlight are trademarks of Apple Inc. Android, Google Play and Firebase are trademarks of Google LLC. GitHub is a trademark of GitHub, Inc., GitLab is a trademark of GitLab Inc., and Azure DevOps is a trademark of Microsoft Corporation.
     <p class="limited-use">StackConnect's use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
   </footer>
   <script>
