@@ -22,7 +22,7 @@ final class FakeAppStoreConnectProvider: FakeCoreProvider, @unchecked Sendable {
     override func capabilities() -> [Capability] {
         [.apps, .reviews, .appStoreVersions, .builds, .betaGroups, .betaBuildLocalizations,
          .betaAppLocalizations, .betaAppReviewDetail, .appMetadata, .accessibilityDeclarations,
-         .users, .devices, .bundleIds, .certificates, .profiles, .analytics, .betaFeedback]
+         .users, .devices, .bundleIds, .certificates, .profiles, .analytics, .betaFeedback, .offerCodes]
     }
 
     override func fetchApps() async throws -> [AppInfo] {
@@ -38,6 +38,7 @@ final class FakeAppStoreConnectProvider: FakeCoreProvider, @unchecked Sendable {
     override func betaBuildLocalizations() -> BetaBuildLocalizations? { FakeASCBetaBuildLocalizations(team: team) }
     override func betaFeedback() -> BetaFeedback? { FakeASCBetaFeedback(team: team) }
     override func betaGroups() -> BetaGroups? { FakeASCBetaGroups(team: team) }
+    override func offerCodes() -> OfferCodes? { FakeASCOfferCodes(team: team) }
     override func builds() -> Builds? { FakeASCBuilds(team: team) }
     override func bundleIds() -> BundleIds? { FakeASCBundleIds(team: team) }
     override func certificates() -> Certificates? { FakeASCCertificates(team: team) }

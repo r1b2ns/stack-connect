@@ -364,6 +364,16 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// One screenshot of a screenshot feedback downloaded and shared as an image.
     case shareFeedbackScreenshot = "share_feedback_screenshot"
 
+    // MARK: Subscription Offer Codes
+    case createOfferCode = "create_offer_code"
+    case deactivateOfferCode = "deactivate_offer_code"
+    case createCustomOfferCode = "create_custom_offer_code"
+    case deactivateCustomOfferCode = "deactivate_custom_offer_code"
+    case createOfferCodeBatch = "create_offer_code_batch"
+    case deactivateOfferCodeBatch = "deactivate_offer_code_batch"
+    /// The codes of a one-time-use batch downloaded and shared as CSV.
+    case shareOfferCodeBatch = "share_offer_code_batch"
+
     // MARK: Certificates / Identifiers / Profiles / Devices
     case importCsr = "import_csr"
     case createCertificate = "create_certificate"

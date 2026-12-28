@@ -221,6 +221,10 @@ enum HomeRoute: Hashable {
     case allBuilds(appId: String, account: AccountModel)
     case testFlightFeedback(kind: BetaFeedbackKind, appId: String, account: AccountModel)
     case testFlightFeedbackDetail(feedback: BetaFeedbackModel, appId: String, account: AccountModel)
+    /// App Detail → Offer Codes: the app's subscriptions and their offers.
+    case offerCodes(app: AppModel, account: AccountModel)
+    /// One subscription offer: its custom codes and one-time-use batches.
+    case offerCodeDetail(offer: OfferCodeModel, subscription: OfferCodeSubscriptionModel, appId: String, account: AccountModel)
     case buildDetail(build: BuildModel, appId: String, account: AccountModel)
     case userDetail(user: UserModel, account: AccountModel)
     case analyticsReports(appId: String, appName: String, account: AccountModel)
@@ -850,6 +854,20 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
 
     func navigateToTestFlightFeedbackDetail(feedback: BetaFeedbackModel, appId: String, account: AccountModel) {
         push(HomeRoute.testFlightFeedbackDetail(feedback: feedback, appId: appId, account: account))
+    }
+
+    /// App Detail's "Offer Codes": the subscriptions of the app and their offers.
+    func navigateToOfferCodes(app: AppModel, account: AccountModel) {
+        push(HomeRoute.offerCodes(app: app, account: account))
+    }
+
+    func navigateToOfferCodeDetail(
+        offer: OfferCodeModel,
+        subscription: OfferCodeSubscriptionModel,
+        appId: String,
+        account: AccountModel
+    ) {
+        push(HomeRoute.offerCodeDetail(offer: offer, subscription: subscription, appId: appId, account: account))
     }
 
     func navigateToBuildDetail(build: BuildModel, appId: String, account: AccountModel) {

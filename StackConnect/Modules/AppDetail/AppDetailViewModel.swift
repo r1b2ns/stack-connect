@@ -41,6 +41,13 @@ struct AppDetailUiState {
     /// The Revenue row (`RevenueAvailability`).
     var showsRevenue = false
 
+    /// The Offer Codes row: the provider has the `offerCodes` capability and
+    /// the app has auto-renewable subscriptions. Shown from the remembered
+    /// answer (`OfferCodesAvailabilityRecord`) as soon as App Detail opens,
+    /// then refreshed by a check that runs on its own, apart from the sync.
+    /// Decided on each sync (best effort: hidden when the check fails).
+    var showsOfferCodes = false
+
     // Version actions
     var isPerformingAction = false
     var actionError: String?
@@ -151,9 +158,17 @@ final class AppDetailViewModel: AppDetailViewModelProtocol {
 
     @Published var uiState: AppDetailUiState
 
+    typealias OfferCodesConnectionFactory = (AppleCredentials) -> any AppleOfferCodesConnecting
+    typealias AppConnectionFactory = (AppleCredentials) -> AppleAccountConnection
+
     private let storage: PersistentStorable
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
+    private let offerCodesConnectionFactory: OfferCodesConnectionFactory
+    private let appConnectionFactory: AppConnectionFactory
+    private let now: () -> Date
+    /// The Offer Codes check of the current sync, independent of it.
+    private var offerCodesTask: Task<Void, Never>?
 
     init(
         app: AppModel,
@@ -161,12 +176,18 @@ final class AppDetailViewModel: AppDetailViewModelProtocol {
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        featureFlags: FeatureFlags = .shared
+        featureFlags: FeatureFlags = .shared,
+        offerCodesConnectionFactory: @escaping OfferCodesConnectionFactory = { AppleAccountConnection(credentials: $0) },
+        appConnectionFactory: @escaping AppConnectionFactory = { AppleAccountConnection(credentials: $0) },
+        now: @escaping () -> Date = Date.init
     ) {
         self.uiState = AppDetailUiState(app: app, account: account)
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.analytics = analytics
+        self.offerCodesConnectionFactory = offerCodesConnectionFactory
+        self.appConnectionFactory = appConnectionFactory
+        self.now = now
         self.uiState.showsRevenue = RevenueAvailability.isAvailable(for: account, featureFlags: featureFlags)
     }
 
@@ -184,6 +205,16 @@ final class AppDetailViewModel: AppDetailViewModelProtocol {
     /// sync completed.
     private func sync() async -> Bool {
         let versionsLimit = 20
+
+        // 0. Offer Codes row: the remembered answer first, then a check that
+        // runs apart from the sync and publishes as soon as it returns.
+        await loadStoredOfferCodesAvailability()
+        if let credentials: AppleCredentials = keychain.object(forKey: "credentials.\(self.uiState.account.id)") {
+            offerCodesTask?.cancel()
+            offerCodesTask = Task { [weak self] in
+                await self?.refreshOfferCodesAvailability(credentials: credentials)
+            }
+        }
 
         // 1. Load cached versions from SwiftData FIRST (offline-first)
         do {
@@ -229,7 +260,7 @@ final class AppDetailViewModel: AppDetailViewModelProtocol {
                 return false
             }
 
-            let connection = AppleAccountConnection(credentials: credentials)
+            let connection = appConnectionFactory(credentials)
 
             // Fetch versions + icon/state + review submissions + builds in parallel
             async let versionsResult = connection.fetchAppStoreVersions(appId: self.uiState.app.id, limit: versionsLimit)
@@ -274,6 +305,57 @@ final class AppDetailViewModel: AppDetailViewModelProtocol {
 
         uiState.isLoading = false
         return true
+    }
+
+    // MARK: - Offer Codes row
+
+    /// Whether the Offer Codes row should show: the provider has the
+    /// `offerCodes` capability and the app has at least one auto-renewable
+    /// subscription. `false` for no capability, no subscriptions or a 403
+    /// (the key's role can't read subscriptions); `nil` when the check failed
+    /// otherwise (offline, a server error): the last known answer then stays.
+    func offerCodesAvailability(credentials: AppleCredentials) async -> Bool? {
+        let connection = offerCodesConnectionFactory(credentials)
+        guard connection.supportsOfferCodes() else { return false }
+        do {
+            let groups = try await connection.fetchSubscriptionGroups(appId: uiState.app.id)
+            return groups.contains { !$0.subscriptions.isEmpty }
+        } catch {
+            Log.print.info("[AppDetail] Offer codes check failed: \(error.localizedDescription)")
+            return OfferCodeErrorMessage.isForbidden(error) ? false : nil
+        }
+    }
+
+    /// Shows the remembered answer of this account and app, if any.
+    func loadStoredOfferCodesAvailability() async {
+        let id = OfferCodesAvailabilityRecord.storageId(accountId: uiState.account.id, appId: uiState.app.id)
+        if let stored = try? await storage.fetch(OfferCodesAvailabilityRecord.self, id: id) {
+            uiState.showsOfferCodes = stored.hasSubscriptions
+        }
+    }
+
+    /// Checks again, publishes the answer as soon as it returns and remembers
+    /// it. A failed check keeps the row as it is.
+    func refreshOfferCodesAvailability(credentials: AppleCredentials) async {
+        guard let available = await offerCodesAvailability(credentials: credentials) else { return }
+        guard !Task.isCancelled else { return }
+        uiState.showsOfferCodes = available
+        let record = OfferCodesAvailabilityRecord(
+            accountId: uiState.account.id,
+            appId: uiState.app.id,
+            hasSubscriptions: available,
+            checkedAt: now()
+        )
+        do {
+            try await storage.save(record, id: record.storageId)
+        } catch {
+            Log.print.error("[AppDetail] Failed to remember the offer codes answer: \(error.localizedDescription)")
+        }
+    }
+
+    /// Waits for the Offer Codes check the last sync started (tests).
+    func waitForOfferCodesCheck() async {
+        await offerCodesTask?.value
     }
 
     /// Opens the create-platform sheet, pre-filling the version field with the

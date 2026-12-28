@@ -32,6 +32,11 @@ struct FakeAppStoreConnectState {
     var crashFeedback: [String: [BetaFeedbackInfo]] = [:]                 // appId, newest first
     var screenshotFeedback: [String: [BetaScreenshotFeedbackInfo]] = [:]  // appId, newest first
     var crashLogs: [String: String] = [:]                                 // crash feedback id
+    var subscriptionGroups: [String: [SubscriptionGroupInfo]] = [:]       // appId
+    var offerCodes: [String: [OfferCodeInfo]] = [:]                       // subscriptionId
+    var offerCodeCustomCodes: [String: [OfferCodeCustomCodeInfo]] = [:]   // offerCodeId
+    var offerCodeBatches: [String: [OfferCodeOneTimeUseBatchInfo]] = [:]  // offerCodeId
+    var offerCodeBatchValues: [String: [String]] = [:]                    // batchId
     var reviews: [String: [CustomerReview]] = [:]                         // appId
     var submissions: [String: [ReviewSubmission]] = [:]                   // appId
     var appInfos: [String: AppInfoDetails] = [:]                          // appId

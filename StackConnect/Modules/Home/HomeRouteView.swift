@@ -266,6 +266,10 @@ struct HomeRouteView: View {
             TestFlightFeedbackViewFactory.build(kind: kind, appId: appId, account: account)
         case .testFlightFeedbackDetail(let feedback, let appId, let account):
             TestFlightFeedbackDetailViewFactory.build(feedback: feedback, appId: appId, account: account)
+        case .offerCodes(let app, let account):
+            OfferCodesViewFactory.build(app: app, account: account)
+        case .offerCodeDetail(let offer, let subscription, let appId, let account):
+            OfferCodeDetailViewFactory.build(offer: offer, subscription: subscription, appId: appId, account: account)
         case .buildDetail(let build, let appId, let account):
             BuildDetailViewFactory.build(build: build, appId: appId, account: account)
         case .submissions(let appId, let appName, let account):

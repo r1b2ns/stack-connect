@@ -212,6 +212,18 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case testFlightCrashFeedbackDetail = "testflight_crash_feedback_detail"
     /// One screenshot feedback: comment, tester, device and the screenshots.
     case testFlightScreenshotFeedbackDetail = "testflight_screenshot_feedback_detail"
+
+    // MARK: Subscription Offer Codes
+    /// The subscriptions of an app and their offers (App Detail → Offer Codes).
+    case offerCodes = "offer_codes"
+    /// The new free offer form.
+    case offerCodeCreate = "offer_code_create"
+    /// One offer: its custom codes and one-time-use batches.
+    case offerCodeDetail = "offer_code_detail"
+    /// The new custom code form of an offer.
+    case offerCodeCustomCodeCreate = "offer_code_custom_code_create"
+    /// The one-time-use batch form of an offer.
+    case offerCodeBatchCreate = "offer_code_batch_create"
     case availableBuilds = "available_builds"
     case buildDetail = "build_detail"
     case testFlight = "test_flight"

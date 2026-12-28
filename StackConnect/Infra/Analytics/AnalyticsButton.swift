@@ -700,6 +700,26 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case shareLogs = "share_logs"
     /// "Share All (.zip)" on a screenshot feedback (detail menu, list row).
     case shareAll = "share_all"
+
+    // MARK: Subscription Offer Codes
+    /// App Detail's "Offer Codes" row (opens `AnalyticsScreen.offerCodes`).
+    case offerCodes = "offer_codes"
+    /// "New Offer" (opens `AnalyticsScreen.offerCodeCreate`).
+    case newOffer = "new_offer"
+    /// An offer row (opens `AnalyticsScreen.offerCodeDetail`).
+    case offerCodeItem = "offer_code_item"
+    /// "New Custom Code" on an offer.
+    case newCustomCode = "new_custom_code"
+    /// "Generate One-Time Codes" on an offer.
+    case generateOneTimeCodes = "generate_one_time_codes"
+    /// Shares a custom code with its redemption link.
+    case shareOfferCode = "share_offer_code"
+    /// Shares the codes of a one-time-use batch as a CSV file.
+    case shareBatchCodes = "share_batch_codes"
+    /// "Deactivate" on an offer, a custom code or a batch (asks first).
+    case deactivate = "deactivate"
+    /// Confirms a deactivation.
+    case confirmDeactivate = "confirm_deactivate"
     /// Share the screenshot on screen (feedback gallery, full-screen viewer).
     case shareScreenshot = "share_screenshot"
     case expire = "expire"

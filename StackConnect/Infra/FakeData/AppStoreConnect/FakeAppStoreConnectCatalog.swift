@@ -205,6 +205,9 @@ enum FakeAppStoreConnectCatalog {
         // TestFlight tester feedback (crashes and screenshots) on those builds.
         addFeedback(app: app, primaryPlatform: primaryPlatform, to: &state, clock: clock)
 
+        // Subscriptions with offer codes.
+        addOfferCodes(app: app, to: &state, clock: clock)
+
         // Reviews
         state.reviews[app.id] = app.reviews.enumerated().map { index, review in
             CustomerReview(

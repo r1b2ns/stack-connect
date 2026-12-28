@@ -567,6 +567,18 @@ struct AppDetailView<ViewModel: AppDetailViewModelProtocol>: View {
                 }
                 .accessibilityIdentifier("appDetail.revenue")
             }
+            if viewModel.uiState.showsOfferCodes {
+                StackTrackedButton(.offerCodes, on: .appDetail) {
+                    guard account.canEdit(.apps) else {
+                        denyPermission(String(localized: "You don't have permission to manage offer codes.", comment: "App Detail: the account's permissions don't allow opening Offer Codes."))
+                        return
+                    }
+                    homeCoordinator.navigateToOfferCodes(app: viewModel.uiState.app, account: account)
+                } label: {
+                    StackListRow(icon: "giftcard.fill", iconColor: .pink, title: OfferCodesCopy.title, isNew: true)
+                }
+                .accessibilityIdentifier("appDetail.offerCodes")
+            }
         } header: {
             Text("App Store")
         } footer: {
