@@ -12,7 +12,8 @@ import Foundation
 /// 1. the account's apps (`"<accountId>.<appId>"`) and those apps' versions
 ///    (`"version.<versionId>"`);
 /// 2. the account's reply templates (`ReplyTemplateModel.id`) — templates of
-///    other accounts are left untouched;
+///    other accounts are left untouched — and App Detail's remembered Offer
+///    Codes answers (`OfferCodesAvailabilityRecord`);
 /// 3. the account's cached Google Play app list
 ///    (`GooglePlayAppItem.cacheKey(accountId:)`, a no-op for other providers);
 /// 4. the account's per-app Google Play caches — app details, store listings,
@@ -152,6 +153,9 @@ enum AccountCascadeDeleter {
         let accountTemplates = try await storage.fetchAll(ReplyTemplateModel.self)
             .filter { $0.accountId == account.id }
 
+        let offerCodesAnswers = try await storage.fetchAll(OfferCodesAvailabilityRecord.self)
+            .filter { $0.accountId == account.id }
+
         // The code host's repository list, read before it goes: the relay
         // hooks of its repositories go with the account even when the push
         // subscription list lost track of them (step 9).
@@ -227,6 +231,9 @@ enum AccountCascadeDeleter {
         begin(.clearingCache)
         for template in accountTemplates {
             try? await storage.delete(ReplyTemplateModel.self, id: template.id)
+        }
+        for answer in offerCodesAnswers {
+            try? await storage.delete(OfferCodesAvailabilityRecord.self, id: answer.storageId)
         }
 
         // Before the app list goes: it names the packages whose reviews to drop.

@@ -481,6 +481,148 @@ final class AppleAccountConnection: AccountConnectionProtocol, @unchecked Sendab
         return feedback
     }
 
+    // MARK: - Subscriptions: Offer Codes
+
+    /// Whether the provider offers subscription offer codes (`offerCodes`);
+    /// `false` when the provider can't be built.
+    func supportsOfferCodes() -> Bool {
+        guard let provider = try? rustCoreProvider() else { return false }
+        return provider.capabilities().contains(.offerCodes)
+    }
+
+    func fetchSubscriptionGroups(appId: String) async throws -> [OfferCodeSubscriptionGroupModel] {
+        let offerCodes = try offerCodesCapability()
+        let groups = try await callRustCore { try await offerCodes.fetchSubscriptionGroups(appId: appId) }
+        Log.print.info("[Apple] Fetched \(groups.count) subscription groups of app \(appId) (Rust core)")
+        return groups.map(OfferCodeCoreMapper.group)
+    }
+
+    func fetchOfferCodes(subscriptionId: String) async throws -> [OfferCodeModel] {
+        let offerCodes = try offerCodesCapability()
+        let offers = try await callRustCore { try await offerCodes.fetchOfferCodes(subscriptionId: subscriptionId) }
+        Log.print.info("[Apple] Fetched \(offers.count) offer codes of subscription \(subscriptionId) (Rust core)")
+        return offers.map(OfferCodeCoreMapper.offer)
+    }
+
+    func createFreeOfferCode(
+        subscriptionId: String,
+        name: String,
+        eligibilities: [OfferCodeEligibility],
+        stacking: OfferCodeStacking,
+        duration: OfferCodeFreeDuration
+    ) async throws -> OfferCodeModel {
+        try requireOnline()
+        let offerCodes = try offerCodesCapability()
+        let created = try await callRustCore {
+            try await offerCodes.createFreeOfferCode(
+                subscriptionId: subscriptionId,
+                name: name,
+                customerEligibilities: eligibilities.map(OfferCodeCoreMapper.core),
+                offerEligibility: OfferCodeCoreMapper.core(stacking),
+                duration: OfferCodeCoreMapper.core(duration)
+            )
+        }
+        Log.print.info("[Apple] Created free offer code \(created.id) on subscription \(subscriptionId) (Rust core)")
+        return OfferCodeCoreMapper.offer(created)
+    }
+
+    func deactivateOfferCode(offerCodeId: String) async throws -> OfferCodeModel {
+        try requireOnline()
+        let offerCodes = try offerCodesCapability()
+        let offer = try await callRustCore { try await offerCodes.deactivateOfferCode(offerCodeId: offerCodeId) }
+        Log.print.info("[Apple] Deactivated offer code \(offerCodeId) (Rust core)")
+        return OfferCodeCoreMapper.offer(offer)
+    }
+
+    func fetchCustomCodes(offerCodeId: String) async throws -> [OfferCodeCustomCodeModel] {
+        let offerCodes = try offerCodesCapability()
+        let codes = try await callRustCore { try await offerCodes.fetchCustomCodes(offerCodeId: offerCodeId) }
+        Log.print.info("[Apple] Fetched \(codes.count) custom codes of offer \(offerCodeId) (Rust core)")
+        return codes.map(OfferCodeCoreMapper.customCode)
+    }
+
+    func createCustomCode(
+        offerCodeId: String,
+        code: String,
+        numberOfCodes: Int,
+        expirationDate: String?
+    ) async throws -> OfferCodeCustomCodeModel {
+        try requireOnline()
+        let offerCodes = try offerCodesCapability()
+        let created = try await callRustCore {
+            try await offerCodes.createCustomCode(
+                offerCodeId: offerCodeId,
+                customCode: code,
+                numberOfCodes: UInt32(max(numberOfCodes, 1)),
+                expirationDate: expirationDate
+            )
+        }
+        Log.print.info("[Apple] Created custom code \(created.id) on offer \(offerCodeId) (Rust core)")
+        return OfferCodeCoreMapper.customCode(created)
+    }
+
+    func deactivateCustomCode(customCodeId: String) async throws -> OfferCodeCustomCodeModel {
+        try requireOnline()
+        let offerCodes = try offerCodesCapability()
+        let code = try await callRustCore { try await offerCodes.deactivateCustomCode(customCodeId: customCodeId) }
+        Log.print.info("[Apple] Deactivated custom code \(customCodeId) (Rust core)")
+        return OfferCodeCoreMapper.customCode(code)
+    }
+
+    func fetchOneTimeUseBatches(offerCodeId: String) async throws -> [OfferCodeBatchModel] {
+        let offerCodes = try offerCodesCapability()
+        let batches = try await callRustCore { try await offerCodes.fetchOneTimeUseBatches(offerCodeId: offerCodeId) }
+        Log.print.info("[Apple] Fetched \(batches.count) one-time-use batches of offer \(offerCodeId) (Rust core)")
+        return batches.map(OfferCodeCoreMapper.batch)
+    }
+
+    func createOneTimeUseBatch(
+        offerCodeId: String,
+        numberOfCodes: Int,
+        expirationDate: String
+    ) async throws -> OfferCodeBatchModel {
+        try requireOnline()
+        let offerCodes = try offerCodesCapability()
+        let created = try await callRustCore {
+            try await offerCodes.createOneTimeUseBatch(
+                offerCodeId: offerCodeId,
+                numberOfCodes: UInt32(max(numberOfCodes, 1)),
+                expirationDate: expirationDate,
+                environment: nil
+            )
+        }
+        Log.print.info("[Apple] Created a one-time-use batch \(created.id) on offer \(offerCodeId) (Rust core)")
+        return OfferCodeCoreMapper.batch(created)
+    }
+
+    func fetchOneTimeUseCodeValues(batchId: String) async throws -> [String] {
+        let offerCodes = try offerCodesCapability()
+        let values = try await callRustCore { try await offerCodes.fetchOneTimeUseCodeValues(batchId: batchId) }
+        // Never log the values: each one is a redeemable code.
+        Log.print.info("[Apple] Fetched \(values.count) code values of batch \(batchId) (Rust core)")
+        return values
+    }
+
+    func deactivateOneTimeUseBatch(batchId: String) async throws -> OfferCodeBatchModel {
+        try requireOnline()
+        let offerCodes = try offerCodesCapability()
+        let batch = try await callRustCore { try await offerCodes.deactivateOneTimeUseBatch(batchId: batchId) }
+        Log.print.info("[Apple] Deactivated one-time-use batch \(batchId) (Rust core)")
+        return OfferCodeCoreMapper.batch(batch)
+    }
+
+    func redemptionURL(appId: String, code: String) -> String {
+        StackCoreRust.offerCodeRedemptionUrl(appId: appId, code: code)
+    }
+
+    private func offerCodesCapability() throws -> StackCoreRust.OfferCodes {
+        let provider = try rustCoreProvider()
+        guard let offerCodes = provider.offerCodes() else {
+            throw translate(.Unsupported(message: "Offer Codes capability is not available for this provider."))
+        }
+        return offerCodes
+    }
+
     // MARK: - TestFlight: Beta Testers
 
     func fetchTesterCount(groupId: String) async throws -> Int {
