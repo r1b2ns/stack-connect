@@ -33,8 +33,8 @@
     <h1>StackConnect Privacy Policy</h1>
   </header>
   <main class="wrap policy prose">
-<p><em>Last updated: December 21, 2026</em></p>
-<p>StackConnect is an open-source iOS app for managing App Store Connect, Firebase and Google Play accounts from your iPhone or iPad. This policy explains what data the app handles, where it goes, and the choices you have.</p>
+<p><em>Last updated: December 29, 2026</em></p>
+<p>StackConnect is an open-source app for iOS and Android for managing App Store Connect, Firebase and Google Play accounts from your phone or tablet. This policy explains what data the app handles, where it goes, and the choices you have.</p>
 <p><strong>In short:</strong> your credentials and your app data stay on your device and are sent only to Apple and Google, the services you connected. StackConnect has no user accounts. Only if you use StackConnect Push (optional push alerts, see section 6) does its push service keep the little it needs to deliver your alerts, tied to an anonymous identifier and never to your credentials. Otherwise, the only data that reaches the developer is anonymous usage analytics and crash reports, and you can turn both off in Settings.</p>
 <h2>1. Data that stays on your device</h2>
 <div class="table"><table>
@@ -48,6 +48,7 @@
 <tr><td>Settings and preferences</td><td>On-device storage (UserDefaults)</td><td>No</td></tr>
 <tr><td>Spotlight index of your apps (app name and bundle ID), so searching an app name in Spotlight opens it in StackConnect</td><td>The system Spotlight index on this device; rebuilt after each sync and cleared for an account when you delete it</td><td>No</td></tr>
 </tbody></table></div>
+<p><strong>On Android</strong> the same rules apply, with Android's own storage: credentials, sessions and Google sign-in records are encrypted with a key from the Android Keystore, and the data loaded from your services is in the app's private on-device database. Android's cloud backup and device transfer are turned off for the app.</p>
 <p>Credentials and sessions written while the device is locked are kept in the app's memory and saved to the Keychain as soon as the device is unlocked; they are never written anywhere else.</p>
 <p>Deleting an account in the app removes its credentials from the Keychain and its data from the database. The session and the saved password of an Apple ID are removed with the last account that uses them. Deleting the app removes all of it.</p>
 <h3>Signing in with email and password (App Store Connect)</h3>
@@ -76,12 +77,13 @@
 <li>your Google account's email address and account identifier, only to tell your Google logins apart in the app;</li>
 <li>your Firebase projects and apps, and Firebase Cloud Messaging, to list your projects and send the notifications you write;</li>
 <li>your Google Play developer account: the apps, releases, tracks, store listings, reviews, users and reports you can see in Play Console, to show them and to carry out the actions you choose (for example replying to a review or changing a release);</li>
-<li>only if you allow it later, when you open those screens: your Firebase Remote Config (Google Cloud access) and your Google Analytics reports (read-only).</li>
+<li>only if you allow it later, when you open Remote Config: Google's "Google Cloud" permission. Google offers no smaller permission for Remote Config. StackConnect uses it only to read your Firebase Remote Config, to publish the changes you make, and to read your Firebase App Distribution releases and Cloud Messaging delivery statistics. It accesses no other Google Cloud service or data;</li>
+<li>only if you allow it later, when you open Analytics: your Google Analytics reports (read-only), to show them to you.</li>
 </ul>
 </li>
 <li><strong>How it is used:</strong> only to show this data to you in the app and to perform the actions you ask for. It is not used for advertising, it is not sold, and it is not used to build user profiles or to train artificial intelligence or machine learning models. No person reads it.
 </li>
-<li><strong>Where it is stored:</strong> the sign-in token Google returns is kept in the iOS Keychain on this device only, and the data loaded from Google in the app's on-device database (section 1). The access token used for each request is kept in memory only.
+<li><strong>Where it is stored:</strong> on iOS, the sign-in token Google returns is kept in the iOS Keychain on this device only. On Android, Google Play services manages the sign-in, and the app keeps only which account signed in and what it allowed, encrypted with a key from the Android Keystore. The data loaded from Google is kept in the app's on-device database (section 1). The access token used for each request is kept in memory only.
 </li>
 <li><strong>Who receives it:</strong> only Google, in the requests your device makes to Google's APIs. It is never sent to the developer, to the StackConnect Push service or to any other third party, and it is never included in analytics or crash reports or in exported account files (section 5).
 </li>
